@@ -1,50 +1,65 @@
-# QETRCMac — 私有开发快照
+<p align="center">
+  <img src="Packaging/ReleaseAssets/qETRC-logo-v4-20261118.png" width="128" alt="qETRC 图标">
+</p>
 
-macOS 原生 SwiftUI 运行图项目，最低声明 macOS 14，使用 Swift 6。本仓库按负责人要求保持 Private，暂不公开；未创建公开Pages、公开Release或更改其他仓库可见性。
+# qETRC for macOS
 
-## 当前实现
+qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运行图的查看、编制、分析和导出。
 
-包含当前工作区全部Swift生产源码、测试和夹具，覆盖文件兼容、秒级时间、文档事务/保存与多窗口安全、统一绑定、算法、Renderer、交互及输出等限定实现。
+## 主要功能
 
-历史正式S6回归为612通过、0失败、0跳过；不是本次上传重新执行的结果，不代表全部Windows功能等价或发布级无缺陷。
+- **运行图绘制**：多线路、多页面、跨午夜运行线，以及车次、时刻和站名标注。
+- **列车与时刻表编辑**：秒级到发时刻、运行线拖动、复制、拆分、合并和区间换线。
+- **线路管理**：维护车站、里程、上下行方向、标尺和天窗。
+- **交路与径路**：编排列车接续，设置列车经由的线路和区段。
+- **排图工具**：从列车时刻提取标尺、时刻插值与修正，以及基于标尺的贪心排图。
+- **查询分析**：车站事件、断面事件、区间对数、冲突诊断和运行图对比。
+- **文件交换**：读取和保存 `.pyetgr`、TRC 运行图，导入 TRF 列车，以及 CSV 数据交换。
+- **出图与打印**：导出 PNG、向量 PDF，支持完整页面、当前视图和分页输出。
 
-## 构建
+支持 macOS 多窗口、原生菜单与快捷键、撤销重做，以及关闭和退出时的未保存提醒。
+
+## 界面预览
+
+![运行图界面](Docs/UserGuide/20261118/assets/界面_密集运行图.png)
+
+## 构建与运行
+
+需要 macOS 14 或更高版本，以及 Swift 6 工具链。
+
+```sh
+git clone https://github.com/MRJimmy511/QETRCMac.git
+cd QETRCMac
+swift run QETRCMac
+```
+
+构建 Release 版本：
 
 ```sh
 swift build -c release
-swift run QETRCMac
+```
+
+运行测试：
+
+```sh
 swift test
 ```
 
-普通测试与正式Qt对照验收不同。Qt参考探针需要冻结官方源码、依赖和已校验探针环境；缺失探针时的可选测试不能冒充完整零跳过验收。原始探针脚本保留了一些本机路径，其他机器需按环境适配，不能仅复制旧/tmp二进制。
+Qt 参考测试的环境配置见 [Tests/QtReference](Tests/QtReference/README.md)。
 
-## 官方基准
+## 使用文档
 
-CDK6182CHR/qETRC，1.9.10 / R81，commit `8c83b979046224fa6152b1c45b43c61c5fedaf16`。官方普通文件的710项校验清单位于`Docs/Baselines/upstream-s0.sha256`。外部upstream树没有提交，可从固定提交取得源码并按清单核验；不能以本地父仓库的git rev-parse结果冒充upstream身份。
+- [使用说明书（PDF）](Docs/UserGuide/20261118/QETRCMac使用说明书.pdf)
+- [教程、可编辑文档与教学 CSV](Docs/UserGuide/20261118/)
+- [开发与验收记录](Docs/)
 
-```sh
-git clone https://github.com/CDK6182CHR/qETRC.git upstream
-git -C upstream checkout --detach 8c83b979046224fa6152b1c45b43c61c5fedaf16
-python3 Tests/QtReference/verify_frozen_reference.py
-```
+## 近期计划
 
-参考环境并非只靠一次普通swift test就可重建，相关CMake/对照脚本和历史限制保留于Tests/QtReference及Docs。
+- 优化大型运行图的滚动、缩放和选择性能。
+- 增加修饰键＋滚轮操作，分别调整时间轴和里程轴。
 
-## 文档
+## 项目来源
 
-- 使用说明书：`Docs/UserGuide/20261118/`，含PDF、HTML、Word、Markdown和虚构教学CSV。
-- 各阶段最终验收/Astra审查/已知问题：`Docs/`。
-- 最后完整回归摘要与输入清单：`Docs/Evidence/S6Integration/60-full-composite-viewport-20261118/`。
-- 过程证据仅保留必要参考源代码与精选记录；完整原始证据仍在本地，不声称本仓库含完整历史证据链。
+本项目基于 [CDK6182CHR/qETRC](https://github.com/CDK6182CHR/qETRC) 进行 macOS 原生重构，文件格式与业务逻辑参考 qETRC 1.9.10 / R81。
 
-## 已披露限制
-
-修饰键＋滚轮分别缩放两轴尚未实现；约200条以上运行线卡顿待性能专项；部分原生另存面板焦点流程待验。Intel实体机、所有macOS版本、云盘/网络盘、全部字体/打印硬件未全面验证。测试分发应用无Developer ID和公证，不等同于正式发布。
-
-## 快照与历史
-
-这是包含大量已验收未提交成果的独立上传快照，不从旧HEAD重建。原始本地仓库、历史Git/Codex引用及原始资料全部保留。未上传map中的私人原件、构建缓存、DMG、巨大恢复归档或凭据。详见`PRIVATE_UPLOAD.md`。
-
-## 许可与来源
-
-保留上游GPLv3许可证及已有第三方声明，见LICENSE。仓库当前私有，不代表移除既有第三方许可。
+许可证见 [LICENSE](LICENSE)。
