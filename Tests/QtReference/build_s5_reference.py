@@ -16,7 +16,7 @@ SPECS = {
  'QETRC_QT_TYPE_CONFIG_PROBE': ('type_config_probe','Tests/QtReference/type_config_probe.cpp'),
  'QETRC_QT_SEMANTICS_PROBE': ('compat_semantics_probe','Tests/QtReference/compat_semantics_probe.cpp'),
  'QETRC_QT_TRAIN_TIME_PROBE': ('train_time_probe','Tests/QtReference/train_time_probe.cpp'),
- 'QETRC_QT_ENDPOINT_PROBE': ('endpoint_probe','Docs/Evidence/S1Close001/official_endpoint_probe.cpp'),
+ 'QETRC_QT_ENDPOINT_PROBE': ('endpoint_probe','Tests/QtReference/endpoint_probe.cpp'),
  'QETRC_QT_TIME_INTEGRATION_PROBE': ('time_integration_probe','Tests/QtReference/time_integration_probe.cpp'),
  'QETRC_QT_BINDING_PROBE': ('binding_probe','Tests/QtReference/binding_probe.cpp'),
  'QETRC_QT_ALGORITHM_PROBE': ('algorithm_probe','Tests/QtReference/algorithm_probe.cpp')}
@@ -30,10 +30,10 @@ def main():
  baseline=verify(ROOT)
  paths=[ROOT/line.split('  ',1)[1] for line in (ROOT/'Docs/Baselines/upstream-s0.sha256').read_text().splitlines()]
  paths += [ROOT/source for _,source in SPECS.values()]
- paths += [Path(__file__).resolve(),ROOT/'Tests/QtReference/verify_frozen_reference.py',ROOT/'Docs/Baselines/upstream-s0.sha256',ROOT/'Docs/Evidence/S5Integration/01-reference/CMakeLists.txt']
+ paths += [Path(__file__).resolve(),ROOT/'Tests/QtReference/verify_frozen_reference.py',ROOT/'Docs/Baselines/upstream-s0.sha256',ROOT/'Tests/QtReference/CMake/Algorithms/CMakeLists.txt']
  before={str(path):sha256(path) for path in paths}
  command=['/opt/homebrew/bin/cmake','--build',str(build),'-j','4']
- (evidence/'command.json').write_text(json.dumps({'argv':command,'build_directory':str(build),'source_project':str(ROOT/'Docs/Evidence/S5Integration/01-reference')},indent=2))
+ (evidence/'command.json').write_text(json.dumps({'argv':command,'build_directory':str(build),'source_project':str(ROOT/'Tests/QtReference/CMake/Algorithms')},indent=2))
  with (evidence/'build.log').open('xb') as log:
   process=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT)
  (evidence/'exit-code.txt').write_text(str(process.returncode)+'\n')

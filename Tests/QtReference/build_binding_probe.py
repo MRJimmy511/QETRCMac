@@ -47,7 +47,7 @@ def main():
             log.write(shlex.join(argv)+'\n'); log.flush()
             subprocess.run(argv, cwd=CORE, stdout=log, stderr=subprocess.STDOUT, check=True)
     inputs = [source, Path(__file__), archive, CORE/'CMakeFiles/endpoint_probe.dir/link.txt',
-              CORE/'CMakeFiles/endpoint_probe.dir/flags.make', ROOT/'Docs/Evidence/S3Integration/reference_core/CMakeLists.txt',
+              CORE/'CMakeFiles/endpoint_probe.dir/flags.make', ROOT/'Tests/QtReference/CMake/Core/CMakeLists.txt',
               ROOT/'Docs/Baselines/upstream-s0.sha256']
     # Record actual runtime Qt inputs as well as the static official-domain core.
     inputs += [Path(value) for value in link if value.endswith('.dylib') and Path(value).is_file()]

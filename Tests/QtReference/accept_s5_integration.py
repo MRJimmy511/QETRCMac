@@ -27,7 +27,7 @@ EXPECTED = {
     "QETRC_QT_TYPE_CONFIG_PROBE": "type_config_probe.cpp",
     "QETRC_QT_SEMANTICS_PROBE": "compat_semantics_probe.cpp",
     "QETRC_QT_TRAIN_TIME_PROBE": "train_time_probe.cpp",
-    "QETRC_QT_ENDPOINT_PROBE": "../../Docs/Evidence/S1Close001/official_endpoint_probe.cpp",
+    "QETRC_QT_ENDPOINT_PROBE": "endpoint_probe.cpp",
     "QETRC_QT_TIME_INTEGRATION_PROBE": "time_integration_probe.cpp",
     BINDING_KEY: "binding_probe.cpp", ALGORITHM_KEY: "algorithm_probe.cpp"
 }

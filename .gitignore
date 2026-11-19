@@ -14,6 +14,8 @@ xcuserdata/
 # Do not import or modify their repositories from the native Swift repository.
 /upstream/
 /legacy-mac/
+/upstream
+/legacy-mac
 
 # Local agent settings, credentials and secrets
 /.codex/
@@ -22,13 +24,16 @@ xcuserdata/
 .env
 .env.*
 
-# Private-upload snapshot: keep original railway data and runtime artifacts local.
-/map/
+# Local records and private data (kept on disk, never uploaded)
+/Local/
+/Data/Private/
+/Data/Generated/
+/Docs/Evidence
+/Packaging/ReleaseAssets
+/map
 /AA-QETRC-*/
-*.tar.gz
-*.bundle
-*.dmg
-*.app/
+__pycache__/
+*.py[cod]
 *.dSYM/
 *.p12
 *.pfx

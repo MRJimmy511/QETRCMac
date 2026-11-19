@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Packaging/ReleaseAssets/qETRC-logo-v4-20261118.png" width="128" alt="qETRC 图标">
+  <img src="Packaging/Assets/Logo.png" width="128" alt="qETRC 图标">
 </p>
 
 # qETRC for macOS
@@ -45,13 +45,27 @@ swift build -c release
 swift test
 ```
 
-Qt 参考测试的环境配置见 [Tests/QtReference](Tests/QtReference/README.md)。
+Qt 参考测试的构建和完整回归入口见 [Scripts](Scripts/README.md)。
 
 ## 使用文档
 
 - [使用说明书（PDF）](Docs/UserGuide/20261118/QETRCMac使用说明书.pdf)
-- [教程、可编辑文档与教学 CSV](Docs/UserGuide/20261118/)
-- [开发与验收记录](Docs/)
+- [教程与可编辑文档](Docs/UserGuide/)
+- [教学 CSV 示例](Data/Examples/)
+- [开发文档与项目结构](Docs/README.md)
+
+## 项目目录
+
+|目录|内容|
+|---|---|
+|`Sources/`|Swift 应用与业务代码|
+|`Tests/`|自动化测试、回归夹具和 Qt 对照工具|
+|`Packaging/`|应用打包配置和图标|
+|`Data/`|教学示例及本机原始资料|
+|`Docs/`|使用说明、设计依据和最终验收摘要|
+|`Scripts/`|构建、打包和验证入口|
+|`dist/`|本机构建产物，不进 Git|
+|`Local/`|本机归档与过程证据，不进 Git|
 
 ## 近期计划
 

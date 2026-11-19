@@ -1,9 +1,10 @@
-# 私有上传范围
+# 私有开发仓库
 
-源项目：/Users/jim/QETRCMac。历史HEAD ffcd778c3018982f89c89d23c55043e8a57e8ba8；实现以当前工作区文件为准。
+本仓库保存当前 macOS 应用源码、测试工具、使用说明和最终验收摘要。
 
-上传：Sources、Tests及夹具、Packaging、Scripts、Package.swift、使用说明书、根目录阶段报告、官方校验基线、必要Qt参考源代码和精选验收记录。
+- 官方参考版本：qETRC 1.9.10 / R81，`8c83b979046224fa6152b1c45b43c61c5fedaf16`。
+- 目录整理后的回归：612 通过、0 失败、0 跳过；九个 Qt 探针成功执行 304 次。
+- 构建入口：`Scripts/README.md`；源码目录：`Docs/Architecture/SourceLayout.md`。
+- `UPLOAD-SHA256SUMS` 记录本次上传文件的 SHA-256。
 
-留在本地：原.git与全部历史/Codex检查点、Docs/Evidence完整4.6GB原始记录和恢复归档、map原始XLSX及用户提供运行图、dist、临时应用、构建缓存、凭据。没有删除这些文件，也没有改写原Git历史。
-
-仓库必须以private创建，并在推送前后通过GitHub返回的private/visibility字段复核；不得通过先公开后改私有的方式上传。后续是否公开另行授权。
+真实时刻表、原始点单、Qt/legacy 参考树、过程审计、GUI 原始证据和构建产物留在本机。Qt 正式对照测试需另备冻结参考树与对应开发环境，配置见构建入口。

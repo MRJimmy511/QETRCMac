@@ -53,7 +53,7 @@ def validate_identities(selected):
         raise ValueError("Binding reference requires complete source/library/build input hashes")
     required = {str(BINDING_SOURCE), str(ROOT / "Tests/QtReference/build_binding_probe.py"),
                 str(ROOT / "Docs/Baselines/upstream-s0.sha256"),
-                str(ROOT / "Docs/Evidence/S3Integration/reference_core/CMakeLists.txt"),
+                str(ROOT / "Tests/QtReference/CMake/Core/CMakeLists.txt"),
                 "/private/tmp/qetrc-s3-core-20261029/libreference_core.a",
                 "/private/tmp/qetrc-s3-core-20261029/CMakeFiles/endpoint_probe.dir/link.txt",
                 "/private/tmp/qetrc-s3-core-20261029/CMakeFiles/endpoint_probe.dir/flags.make"}

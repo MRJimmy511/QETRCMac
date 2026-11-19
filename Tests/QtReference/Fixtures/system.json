@@ -1,0 +1,22 @@
+{
+    "app_style": "windowsvista",
+    "auto_highlight_on_selected": true,
+    "default_file": "sample.pyetgr",
+    "default_raildb_file": "CRPassengerMileage.pyetlib",
+    "drag_time": true,
+    "history": [
+    ],
+    "inform_dragging": true,
+    "language": 58,
+    "last_file": "",
+    "ribbon_align_center": false,
+    "ribbon_style": 18,
+    "ribbon_theme": 0,
+    "show_start_page": true,
+    "show_train_tooltip": true,
+    "table_row_height": 20,
+    "transparent_config": true,
+    "two_part_compare_train_names": false,
+    "use_central_widget": true,
+    "weaken_unselected": true
+}
