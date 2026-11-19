@@ -1,0 +1,45 @@
+{
+  "at": "2026-11-18T21:51:48.264221+08:00",
+  "head": "ffcd778c3018982f89c89d23c55043e8a57e8ba8",
+  "checks": {
+    "upstream": {
+      "count": 710,
+      "matched": 710,
+      "mismatches": []
+    },
+    "formal_inputs": {
+      "count": 165,
+      "matched": 165,
+      "mismatches": []
+    }
+  },
+  "original_build_inputs_unchanged": 166,
+  "new_user_maps_unchanged": 5,
+  "original_workbook_unchanged": true,
+  "historical_full_test_result": {
+    "passed": 612,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log_sha256": "d8d245b3f9ec2aab4b0170d70994b016bcc3808a6a756c64c0dd60656b80a149",
+    "rerun_this_batch": false
+  },
+  "dmg": {
+    "path": "/Users/jim/QETRCMac/dist/qETRC-Release-20261118/qETRC-macOS.dmg",
+    "bytes": 15824030,
+    "sha256": "6f0ab51b01604e517c8bc6a791bdd0e0e44e7de46cd537ce645d6f8915540820",
+    "format": "UDZO",
+    "mounted_and_detached": true,
+    "integrity_verify_exit": 0
+  },
+  "application_binary_sha256": "e7b9b09ff3f43068094dfe592126ece7ab194679bb308c31d125d561bdff53db",
+  "signature": "ad-hoc; strict verification passed; not Developer ID",
+  "notarization": false,
+  "gatekeeper_assess_exit": 3,
+  "GUI_results_file": "GUIValidationDistribution/results.json",
+  "03_save_reopen": "PENDING",
+  "new_native_GUI_file": "UserNativeGUI/results.json",
+  "staged_files": [],
+  "production_changed_this_batch": false,
+  "test_process_cleanup": "both exact test executable paths have zero running instances; public AX query count 0; no force kill"
+}

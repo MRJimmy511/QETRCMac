@@ -1,0 +1,22 @@
+{
+  "QETRC_QT_CONFIG_PROBE": {
+    "path": "/private/tmp/qetrc-qt-reference.IBK3fA/qetrc_config_probe",
+    "sha256": "c6c14e1f7c69d2dba9b568cc58ed063ce1b53118b2c7efda0782a8229844fcd7"
+  },
+  "QETRC_QT_TYPE_CONFIG_PROBE": {
+    "path": "/private/tmp/qetrc-type-reference.DcqTTT/qetrc_type_config_probe",
+    "sha256": "104aff3d2dea198a87910c1395ee094c1136a9bbe119ea316619b2329fbb6a4a"
+  },
+  "QETRC_QT_SEMANTICS_PROBE": {
+    "path": "/private/tmp/qetrc-s1closure.To4SVu/compat_semantics_probe",
+    "sha256": "c57ea8cf10e9c4c50f275b2480de3ef850c5ffe2a1d6612e2699f1e60554ab74"
+  },
+  "QETRC_QT_ENDPOINT_PROBE": {
+    "path": "/private/tmp/qetrc-s1-close001.pHaUPR/official_endpoint_probe",
+    "sha256": "a0b34394c9f64e3ff9aaf596556e0d6ff1067cb1c48982967a1438aa75d241a9"
+  },
+  "QETRC_QT_TRAIN_TIME_PROBE": {
+    "path": "/private/tmp/qetrc-train-time.lCYG4t/qetrc_train_time_probe",
+    "sha256": "dc0ba316a8ddf900efe7e8758c0c326f8445c459438653387b39487e1ed79669"
+  }
+}

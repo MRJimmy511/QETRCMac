@@ -1,0 +1,20 @@
+{
+  "types": [
+    {"name":"missing","root":{}},
+    {"name":"empty","root":{"config":{}}},
+    {"name":"missing-regex","root":{"config":{"default_colors":{"通勤":"#123456"}}}},
+    {"name":"explicit","root":{"config":{"type_regex":[["通勤","^8",true]],"default_colors":{"通勤":"#654321","default":"#112233"},"line_styles":{"通勤":[2,2.75],"default":[3,4]}}}},
+    {"name":"empty-rules-fallback","root":{"config":{"type_regex":[]}}},
+    {"name":"empty-maps-fallback","root":{"config":{"type_regex":[],"default_colors":{},"line_styles":{}}}},
+    {"name":"transparent","root":{"config":{"transparent_types":true,"type_regex":[["通勤","^8",true]],"default_colors":{"通勤":"#654321"}}}}
+  ],
+  "pages": [
+    {"name":"missing","page":{}},
+    {"name":"empty","page":{"config":{}}},
+    {"name":"partial","page":{"config":{"start_hour":7}}},
+    {"name":"transparent","page":{"config":{"transparent_config":true,"seconds_per_pix":99}}},
+    {"name":"opaque","page":{"config":{"transparent_config":false,"start_hour":7}}},
+    {"name":"absent-flag","page":{"config":{"seconds_per_pix":99}}},
+    {"name":"zero","page":{"config":{"start_hour":0,"seconds_per_pix":0,"margins":{"left":0,"extension_margin":0},"extension_page":false}}}
+  ]
+}

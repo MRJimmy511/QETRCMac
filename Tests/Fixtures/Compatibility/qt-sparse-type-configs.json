@@ -1,0 +1,10 @@
+[
+  {"name":"missing", "config":{"extension_config":{"keep":true}}},
+  {"name":"empty", "config":{"type_regex":[],"default_colors":{},"line_styles":{}}},
+  {"name":"rules-only", "config":{"type_regex":[["客运测试","^G",true],["货运测试","^H",false]],"default_keche_width":2.75,"default_huoche_width":0.75}},
+  {"name":"color-only", "config":{"type_regex":[["客运测试","^G",true]],"default_colors":{"客运测试":"#123456"},"default_keche_width":2.75}},
+  {"name":"line-only", "config":{"type_regex":[["客运测试","^G",true]],"line_styles":{"客运测试":[2,3.5]}}},
+  {"name":"explicit-zero", "config":{"type_regex":[["客运测试","^G",true]],"default_colors":{"客运测试":"#123456"},"line_styles":{"客运测试":[0,0]},"default_keche_width":0}},
+  {"name":"global-inheritance", "config":{"default_colors":{"客运测试":"#123456"}}},
+  {"name":"transparent", "config":{"transparent_types":true,"type_regex":[["客运测试","^G",true]],"default_colors":{"客运测试":"#123456"}}}
+]

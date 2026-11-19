@@ -1,0 +1,362 @@
+{
+  "line": {
+    "name": "S6-成都点单-羊木至广元西（等距测试）",
+    "stations": [
+      {
+        "zhanming": "羊木",
+        "licheng": 0,
+        "dengji": 4
+      },
+      {
+        "zhanming": "广元252#岔",
+        "licheng": 10,
+        "dengji": 4
+      },
+      {
+        "zhanming": "广元254#岔",
+        "licheng": 20,
+        "dengji": 4
+      },
+      {
+        "zhanming": "广元兰渝宝成场",
+        "licheng": 30,
+        "dengji": 4
+      },
+      {
+        "zhanming": "广元西",
+        "licheng": 40,
+        "dengji": 4
+      }
+    ]
+  },
+  "trains": [
+    {
+      "checi": [
+        "D752",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "19:15:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "19:25:00",
+          "cfsj": "19:32:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "C10"
+      }
+    },
+    {
+      "checi": [
+        "D754",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "12:33:30"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "12:44:00",
+          "cfsj": "12:52:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "D10"
+      }
+    },
+    {
+      "checi": [
+        "D762",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "10:34:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "10:44:00",
+          "cfsj": "10:50:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "E10"
+      }
+    },
+    {
+      "checi": [
+        "Z224",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "01:04:00",
+          "cfsj": "01:06:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "01:23:00",
+          "cfsj": "02:05:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "F10"
+      }
+    },
+    {
+      "checi": [
+        "Z324",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "01:04:00",
+          "cfsj": "01:06:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "01:23:00",
+          "cfsj": "01:50:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "G10"
+      }
+    },
+    {
+      "checi": [
+        "K195",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "00:04:14"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "00:21:00",
+          "cfsj": "00:29:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "H10"
+      }
+    },
+    {
+      "checi": [
+        "K454",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "05:25:00",
+          "cfsj": "05:26:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "05:43:00",
+          "cfsj": "05:55:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "I10"
+      }
+    },
+    {
+      "checi": [
+        "K544",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "06:42:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "06:57:00",
+          "cfsj": "07:20:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "J10"
+      }
+    },
+    {
+      "checi": [
+        "K652",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "13:27:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "13:44:00",
+          "cfsj": "14:09:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "K10"
+      }
+    },
+    {
+      "checi": [
+        "K778",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "14:02:00",
+          "cfsj": "14:10:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "14:27:00",
+          "cfsj": "14:49:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "L10"
+      }
+    },
+    {
+      "checi": [
+        "K858",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "05:44:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "05:59:00",
+          "cfsj": "06:10:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "M10"
+      }
+    },
+    {
+      "checi": [
+        "K988",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "07:15:00",
+          "cfsj": "07:41:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "07:58:00",
+          "cfsj": "08:26:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "N10"
+      }
+    },
+    {
+      "checi": [
+        "K1060",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "cfsj": "06:54:30"
+        },
+        {
+          "zhanming": "广元252#岔",
+          "cfsj": "07:05:30"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "07:10:00",
+          "cfsj": "07:29:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "O10"
+      }
+    },
+    {
+      "checi": [
+        "K1504",
+        "",
+        ""
+      ],
+      "timetable": [
+        {
+          "zhanming": "羊木",
+          "ddsj": "05:11:00",
+          "cfsj": "05:15:00"
+        },
+        {
+          "zhanming": "广元兰渝宝成场",
+          "ddsj": "05:32:00",
+          "cfsj": "05:55:00"
+        }
+      ],
+      "_s6_source": {
+        "sheet": "1",
+        "train_cell": "P10"
+      }
+    }
+  ],
+  "config": {
+    "seconds_per_pix": 30
+  },
+  "_s6_source": {
+    "workbook_sha256": "f0b1727199afda83b7d9aec2bdcce4c65f4a0cb14f7482cc933396e1af4931b2",
+    "sheet": "1",
+    "mileage": "SYNTHETIC equal 10-unit spacing; not surveyed railway mileage",
+    "partial": true,
+    "endpoints": "not inferred or declared"
+  }
+}

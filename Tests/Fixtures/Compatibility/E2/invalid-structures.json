@@ -1,0 +1,535 @@
+[
+  {
+    "name": "trains-object",
+    "path": "$.trains",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": {}
+    }
+  },
+  {
+    "name": "train-member",
+    "path": "$.trains[0]",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        false
+      ]
+    }
+  },
+  {
+    "name": "timetable-object",
+    "path": "$.trains[0].timetable",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "timetable": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "timetable-member",
+    "path": "$.trains[0].timetable[0]",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "timetable": [
+            42
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "line-array",
+    "path": "$.line",
+    "document": {
+      "line": [],
+      "trains": []
+    }
+  },
+  {
+    "name": "lines-member",
+    "path": "$.lines[0]",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "lines": [
+        1
+      ]
+    }
+  },
+  {
+    "name": "stations-object",
+    "path": "$.line.stations",
+    "document": {
+      "line": {
+        "stations": {}
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "station-name-missing",
+    "path": "$.line.stations[0].zhanming",
+    "document": {
+      "line": {
+        "stations": [
+          {
+            "licheng": 0
+          }
+        ]
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "rulers-object",
+    "path": "$.line.rulers",
+    "document": {
+      "line": {
+        "rulers": {}
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "ruler-nodes-object",
+    "path": "$.line.rulers[0].nodes",
+    "document": {
+      "line": {
+        "rulers": [
+          {
+            "nodes": {}
+          }
+        ]
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "ruler-node-name",
+    "path": "$.line.rulers[0].nodes[0].fazhan",
+    "document": {
+      "line": {
+        "rulers": [
+          {
+            "nodes": [
+              {
+                "daozhan": "B"
+              }
+            ]
+          }
+        ]
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "forbid-array",
+    "path": "$.line.forbid",
+    "document": {
+      "line": {
+        "forbid": []
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "forbid-nodes-object",
+    "path": "$.line.forbid.nodes",
+    "document": {
+      "line": {
+        "forbid": {
+          "nodes": {}
+        }
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "forbid-time-invalid",
+    "path": "$.line.forbid.nodes[0].begin",
+    "document": {
+      "line": {
+        "forbid": {
+          "nodes": [
+            {
+              "fazhan": "A",
+              "daozhan": "B",
+              "begin": "bad",
+              "end": "01:00"
+            }
+          ]
+        }
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "pages-object",
+    "path": "$.pages",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "pages": {}
+    }
+  },
+  {
+    "name": "page-config-array",
+    "path": "$.pages[0].config",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "pages": [
+        {
+          "config": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "page-railways-object",
+    "path": "$.pages[0].railways",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "pages": [
+        {
+          "railways": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "routings-object",
+    "path": "$.routings",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "routings": {}
+    }
+  },
+  {
+    "name": "routing-order-object",
+    "path": "$.circuits[0].order",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "circuits": [
+        {
+          "order": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "routing-train-missing",
+    "path": "$.routings[0].order[0].checi",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "routings": [
+        {
+          "order": [
+            {}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "paths-object",
+    "path": "$.paths",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "paths": {}
+    }
+  },
+  {
+    "name": "path-segments-member",
+    "path": "$.paths[0].segments[0]",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "paths": [
+        {
+          "segments": [
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "path-rulers-object",
+    "path": "$.paths[0].rulers",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "paths": [
+        {
+          "rulers": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "path-ruler-segments-object",
+    "path": "$.paths[0].rulers[0].segments",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "paths": [
+        {
+          "rulers": [
+            {
+              "segments": {}
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "filters-object",
+    "path": "$.filters",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "filters": {}
+    }
+  },
+  {
+    "name": "filter-list-object",
+    "path": "$.filters[0].includes",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "filters": [
+        {
+          "includes": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "tag-manager-array",
+    "path": "$.tag_manager",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "tag_manager": []
+    }
+  },
+  {
+    "name": "tags-object",
+    "path": "$.tag_manager.tags",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "tag_manager": {
+        "tags": {}
+      }
+    }
+  },
+  {
+    "name": "tag-name-missing",
+    "path": "$.tag_manager.tags[0].name",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "tag_manager": {
+        "tags": [
+          {}
+        ]
+      }
+    }
+  },
+  {
+    "name": "train-tags-object",
+    "path": "$.trains[0].tags",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "tags": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "train-name-container",
+    "path": "$.trains[0].checi",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": "G1"
+        }
+      ]
+    }
+  },
+  {
+    "name": "train-ui-array",
+    "path": "$.trains[0].UI",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "UI": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "config-array",
+    "path": "$.config",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "config": []
+    }
+  },
+  {
+    "name": "margins-array",
+    "path": "$.config.margins",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "config": {
+        "margins": []
+      }
+    }
+  },
+  {
+    "name": "options-array",
+    "path": "$.options",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "options": []
+    }
+  },
+  {
+    "name": "stations-null",
+    "path": "$.line.stations",
+    "document": {
+      "line": {
+        "stations": null
+      },
+      "trains": []
+    }
+  },
+  {
+    "name": "tracks-member",
+    "path": "$.line.stations[0].tracks",
+    "document": {
+      "line": {
+        "stations": [
+          {
+            "zhanming": "A",
+            "tracks": [
+              1
+            ]
+          }
+        ]
+      },
+      "trains": []
+    }
+  }
+]

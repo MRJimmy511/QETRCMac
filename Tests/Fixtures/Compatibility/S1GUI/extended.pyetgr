@@ -1,0 +1,129 @@
+{
+  "line": {
+    "name": "S1GUI-extended",
+    "stations": [
+      {
+        "zhanming": "甲站",
+        "licheng": 0,
+        "dengji": 4,
+        "show": true,
+        "passenger": true,
+        "freight": false,
+        "counter": 0,
+        "direction": 3,
+        "s1gui_station_extension": "保留"
+      },
+      {
+        "zhanming": "乙（测试）",
+        "licheng": 10,
+        "dengji": 4,
+        "show": true,
+        "passenger": true,
+        "freight": false,
+        "counter": 10,
+        "direction": 3,
+        "s1gui_station_extension": "保留"
+      },
+      {
+        "zhanming": "终点::场",
+        "licheng": 20,
+        "dengji": 4,
+        "show": true,
+        "passenger": true,
+        "freight": false,
+        "counter": 20,
+        "direction": 3,
+        "s1gui_station_extension": "保留"
+      }
+    ],
+    "notes": {
+      "author": "测试",
+      "version": "1",
+      "note": "线路备注"
+    },
+    "s1gui_line_extension": 17
+  },
+  "trains": [
+    {
+      "checi": [
+        "G1",
+        "G1下",
+        "G1上"
+      ],
+      "type": "客运测试",
+      "passenger": 2,
+      "sfz": "甲站",
+      "zdz": "终点::场",
+      "shown": true,
+      "autoItem": true,
+      "UI": {
+        "Color": "#fedcba",
+        "LineWidth": 0,
+        "LineStyle": 0,
+        "s1gui_pen_extension": "keep"
+      },
+      "timetable": [
+        {
+          "zhanming": "甲站",
+          "ddsj": "25:10:12",
+          "cfsj": "26:05:34",
+          "business": false,
+          "track": "Ⅰ",
+          "note": "停站备注"
+        },
+        {
+          "zhanming": "乙（测试）",
+          "ddsj": "08:00:01",
+          "cfsj": "08:01:02",
+          "business": true,
+          "track": "Ⅰ",
+          "note": "停站备注"
+        },
+        {
+          "zhanming": "终点::场",
+          "ddsj": "09:00:01",
+          "cfsj": "09:01:02",
+          "business": false,
+          "track": "Ⅰ",
+          "note": "停站备注"
+        }
+      ],
+      "s1gui_train_extension": {
+        "keep": true
+      }
+    }
+  ],
+  "markdown": "运行图备注—中文",
+  "config": {
+    "seconds_per_pix": 30,
+    "start_hour": 0,
+    "end_hour": 24,
+    "type_regex": [
+      [
+        "客运测试",
+        "^G",
+        true
+      ],
+      [
+        "货运测试",
+        "^H",
+        false
+      ]
+    ],
+    "default_colors": {
+      "default": "#008000",
+      "客运测试": "#123456"
+    },
+    "extension_config": {
+      "zero": 0,
+      "flag": false
+    }
+  },
+  "s1gui_root_extension": {
+    "keep": [
+      0,
+      false,
+      "未知字段"
+    ]
+  }
+}

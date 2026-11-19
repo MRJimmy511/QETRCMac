@@ -1,0 +1,35 @@
+# Build products, caches and local IDE state
+.build/
+.swiftpm/
+dist/
+DerivedData/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.vscode/
+*.log
+*.tmp
+
+# External reference trees are pinned by Docs/Baselines/upstream-s0.sha256.
+# Do not import or modify their repositories from the native Swift repository.
+/upstream/
+/legacy-mac/
+
+# Local agent settings, credentials and secrets
+/.codex/
+/.agents/
+/.aws/
+.env
+.env.*
+
+# Private-upload snapshot: keep original railway data and runtime artifacts local.
+/map/
+/AA-QETRC-*/
+*.tar.gz
+*.bundle
+*.dmg
+*.app/
+*.dSYM/
+*.p12
+*.pfx
+*.mobileprovision

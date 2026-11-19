@@ -1,0 +1,141 @@
+[
+  {
+    "name": "missing",
+    "document": {
+      "line": {
+        "name": "缺省"
+      },
+      "extension": {
+        "keep": [
+          0,
+          false,
+          null
+        ]
+      }
+    }
+  },
+  {
+    "name": "empty-containers",
+    "document": {
+      "line": {
+        "name": "空",
+        "stations": [],
+        "rulers": [],
+        "forbid": {},
+        "forbid2": {},
+        "ordinate": null
+      },
+      "lines": [],
+      "trains": [],
+      "pages": [],
+      "routings": [],
+      "circuits": [],
+      "paths": [],
+      "filters": [],
+      "tag_manager": {
+        "tags": []
+      },
+      "options": {},
+      "config": {
+        "margins": {},
+        "not_show_types": []
+      }
+    }
+  },
+  {
+    "name": "nested-defaults",
+    "document": {
+      "line": {
+        "name": "嵌套",
+        "stations": [
+          {
+            "zhanming": "A",
+            "licheng": 0,
+            "tracks": []
+          }
+        ],
+        "rulers": [
+          {
+            "name": "R",
+            "nodes": [
+              {
+                "fazhan": "A",
+                "daozhan": "B",
+                "interval": 0
+              }
+            ]
+          }
+        ],
+        "forbid": {
+          "nodes": [
+            {
+              "fazhan": "A",
+              "daozhan": "B",
+              "begin": "00:00:00",
+              "end": "00:00:00"
+            }
+          ]
+        }
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "passenger": 0,
+          "timetable": [],
+          "UI": {
+            "LineWidth": 0,
+            "LineStyle": 0
+          }
+        }
+      ],
+      "pages": [
+        {
+          "railways": [],
+          "config": {
+            "margins": {
+              "left": 0
+            },
+            "not_show_types": []
+          }
+        }
+      ],
+      "routings": [
+        {
+          "order": [
+            {
+              "checi": "G1"
+            }
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "segments": [],
+          "rulers": [
+            {
+              "segments": []
+            }
+          ],
+          "trains": []
+        }
+      ],
+      "filters": [
+        {
+          "name": "F",
+          "types": [],
+          "includes": [],
+          "excludes": []
+        }
+      ],
+      "tag_manager": {
+        "tags": [
+          {
+            "name": "T"
+          }
+        ]
+      }
+    }
+  }
+]

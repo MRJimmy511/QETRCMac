@@ -1,0 +1,2083 @@
+Building for debugging...
+[1 / 1]
+Build complete! (0.47秒)
+Test Suite 'All tests' started at 2026-11-18 10:26:46.046.
+Test Suite 'All tests' passed at 2026-11-18 10:26:46.047.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test nativeLifecycleSaveAsCancelKeepsWindow() started.
+◇ Test decodesGB18030TRC() started.
+◇ Test importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test registryTargetAliasChangedDuringEncodingCannotReachOtherOwner() started.
+◇ Test terminationDiscardThenCancelPreservesBothDocuments() started.
+◇ Test editsTrainStopOrderAndTerminals() started.
+◇ Test lifecycleCoordinatorMissingOrDeallocatedTargetRecovers() started.
+◇ Test sparseMalformedMembersAreNotSilentlyReplaced() started.
+◇ Test mergesRoutingEntriesAndRemovesSourceRouting() started.
+◇ Test transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test registryCloseDuringEncodingReleasesAfterOperationReturns() started.
+◇ Test windowStateOpenNewPreserveOriginalResetRules() started.
+◇ Test terminationUndoRedoSameStateStillInvalidatesDecision() started.
+◇ Test s5QtGlobalInterpolationBridgesTransferAndEmptySegments() started.
+◇ Test separateWindowStoresKeepDocumentsAndUndoIndependent() started.
+◇ Test s6AbsentAndEmptyPagesInheritRootThroughSaveEditAndHistory(_:) started.
+◇ Test lifecycleAttachmentCanInstallBeforeFirstActivationAfterDelegateIsReady() started.
+◇ Test sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test s4ExplicitAssignmentCancellationRestoresMemberPositionOnUndo() started.
+◇ Test s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s3IntegrationQtJSONRoundTripAndCrossCycleRuntime(_:) started.
+◇ Test s3IntegrationRefusedAndNoOpEditsKeepRedo() started.
+◇ Test nativeLifecycleSaveFailureKeepsDirtyHistoryAndURL(_:) started.
+◇ Test roundTripsAndCopiesDiagramPageNote() started.
+◇ Test s4AutomaticBindingUsesDirectionalChainsForGapThreshold() started.
+◇ Test automaticBindingCountsCoincidentRailwayStations() started.
+◇ Test registryE2ProtectedOriginalRemainsGloballyProtectedAfterSaveAs() started.
+◇ Test s4AmbiguousTrainNamesRefusePathResolutionWithoutDroppingTrains() started.
+◇ Test importsRealLegacySampleWhenAvailable() started.
+◇ Test transactionBoundedHistoryDoesNotReuseOrConfuseSavedIDs() started.
+◇ Test terminationUndoAfterDecisionInvalidatesEvenWhenClean() started.
+◇ Test s4DirectDocumentWriteInvalidatesBindingCacheAndDirtyIdentity() started.
+◇ Test s5RulerUndefinedModeTieAndInvalidOptionsAreExplicit() started.
+◇ Test s3BoundaryNormalizedShiftChecksAdditionBeforeModulo() started.
+◇ Test s4RenameFollowsIdentityThroughRealSaveReopenAndUndo() started.
+◇ Test batchSetsCategoryForFilteredTrains() started.
+◇ Test appliesOnlyActivePageDisplaySettingsAcrossPagesWithUndo() started.
+◇ Test terminationEarlierDecisionInvalidatedByNewEdit() started.
+◇ Test registryReplacementCloseAndReleaseCleanup() started.
+◇ Test keepsExplicitZeroPageSettingsAndOptionsDistinctFromMissingDefaults() started.
+◇ Test s6ZoomIsOneSceneToViewTransform() started.
+◇ Test s4FieldMatchingIsDirectionalAndExactNameTakesPriority() started.
+◇ Test workspaceSessionObservationWorksInBothDirections() started.
+◇ Test roundTripsQtPageDrawingColors() started.
+◇ Test s5QtRuler(_:) started.
+◇ Test roundTripsForbidDisplaySettingsIncludingEmptySets() started.
+◇ Test generatesTimetableFromRuler() started.
+◇ Test writesNewPathAndRouting() started.
+◇ Test s1FallsBackPerFieldOnlyWhenAbsent() started.
+◇ Test s4AuditNewPathSegmentFreezesRailwayIdentity() started.
+◇ Test case passing 1 argument index → 0 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument index → 1 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s4AuditSegmentPayloadFollowsReversalAndCopy() started.
+◇ Test case passing 1 argument index → 2 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test saveAsCancelPreservesEveryDocumentAndHistoryState() started.
+◇ Test case passing 1 argument index → 3 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test roundTripsQtOrdinateRulerSelection() started.
+◇ Test s4RuntimePathAssignmentOrderFollowsUserActionAndUndoRedo() started.
+◇ Test case passing 1 argument index → 4 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test workspaceSessionFailedSaveRetainsDirtyDocumentAndHistory() started.
+◇ Test lifecycleCoordinatorCleanAuthorizationIsBoundAndSingleUse() started.
+◇ Test selectsAllRailwaysConfiguredOnPage() started.
+◇ Test sectionCountsFollowOneWayStationIntervalChains() started.
+◇ Test respectsMaximumPassedStationsWhenRenderingAndHitTesting() started.
+◇ Test case passing 1 argument index → 5 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument index → 6 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test saveAtomicPermissionFailurePreservesExistingFile() started.
+◇ Test case passing 1 argument index → 7 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test roundTripsQtTimeMarkSettingThroughStore() started.
+◇ Test s5InterpolationMergesUnboundRowsWithoutLosingMetadata() started.
+◇ Test persistsTrainTags() started.
+◇ Test case passing 1 argument index → 8 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test appliesOrderedQtTypeRegexRulesInsteadOfFixedPrefixes() started.
+◇ Test s3IntegrationJSONSecondCarryUsesOfficialParser() started.
+◇ Test synthesizesMedianRulerFromTrains() started.
+◇ Test zeroMileageScaleDoesNotInventStationSpacing() started.
+◇ Test s3IntegrationCompletedEditorInput(_:) started.
+◇ Test registryFileIdentityUsesVolumeCaseRulesAndUncertainty() started.
+◇ Test case passing 1 argument index → 9 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s4PathNoOpPreservesRevisionAndRedo() started.
+◇ Test case passing 1 argument index → 11 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument index → 10 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test terminationNativeDelegatePairsOneLaterWithOneReply() started.
+◇ Test case passing 1 argument index → 12 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test lifecycleBridgeWindowIsolationAndReattachment() started.
+◇ Test registryExportCannotOverwriteAnotherSession() started.
+◇ Test zeroGridWidthsRemainCosmeticPenWidths() started.
+◇ Test filtersStationDisplayByQtLevelAndVisibility() started.
+◇ Test s4QtActualAutomaticBindings(_:) started.
+◇ Test encodesNativeTrainColor() started.
+◇ Test s3BoundaryNonASCIIIsExplicitlyUnsupported() started.
+◇ Test preservesAndRendersQtThreeLevelVerticalGrid() started.
+◇ Test s1ReadsStandardQtTypeConfigAndPreservesExtensions() started.
+◇ Test case passing 1 argument operation → "inspector" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test s3QtASCIIParsingReportsUnsafeOverflow() started.
+◇ Test case passing 1 argument index → 15 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test addsAndRemovesRailways() started.
+◇ Test case passing 1 argument index → 14 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test sparsePreservesIndependentGlobalDefaults() started.
+◇ Test s3IntegrationLegacyExpandedAlgorithmCandidatesAreNotCommittedAsClocks() started.
+◇ Test case passing 1 argument operation → "add-train" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test case passing 1 argument index → 13 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument index → 16 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test lifecycleCoordinatorBusySaveCannotGrantCleanDocumentPermission() started.
+◇ Test case passing 1 argument operation → "visibility" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test s5GreedyAxisRetainsCalculatedPassAtEqualOrdinate() started.
+◇ Test case passing 1 argument index → 18 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument index → 17 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test normalisesSameMinuteSecondWrapAgainstQtTrainTime() started.
+◇ Test case passing 1 argument operation → "update-rule" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test lifecycleCoordinatorUnverifiedSaveSuccessCannotGrantPermission() started.
+◇ Test case passing 1 argument index → 19 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test saveReentrantEncodingCannotReverseWriteOrder() started.
+◇ Test batchCopiesFilteredTrainsWithDistinctNumbersAndOperationalFields() started.
+◇ Test case passing 1 argument operation → "remove-rule" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test registryRemovedSourceParentDoesNotBlockUnrelatedTargets() started.
+◇ Test importSafetyWrongTrainContainerMustNotReplaceCurrentSession() started.
+◇ Test preservesTrainStopOperationalFields() started.
+◇ Test case passing 1 argument operation → "move-rule" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test windowStatePersistedVisibilityPageSettingsAndFiltersRemainDocumentData() started.
+◇ Test s4ConsumerAllExplicitPathsContributeWithoutRebindingSubset() started.
+◇ Test closureTypeConfigurationEditSurvivesFallbackAndUndo() started.
+◇ Test case passing 1 argument index → 20 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument operation → "add-rule" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test s5QtGreedyEngine(_:) started.
+◇ Test terminationFinalCheckRejectsReentrantRosterChange() started.
+◇ Test saveLegacyFalseDirtyFlagCannotInventDiskCheckpoint() started.
+◇ Test case passing 1 argument index → 22 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument operation → "type-style" to transactionActualWorkspaceCommandsCommitExactlyOnce(_:) started.
+◇ Test case passing 1 argument index → 21 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s4NegativeAutoThresholdPreservesExplicitPathAndEmptyDeclaration() started.
+◇ Test case passing 1 argument emptyArray → false to s6AbsentAndEmptyPagesInheritRootThroughSaveEditAndHistory(_:) started.
+◇ Test importSafetyLossyOpenDirectSaveCannotOverwriteOriginal() started.
+◇ Test lifecycleCoordinatorFailedSaveStillReportsErrorWhenRevisionChanged() started.
+◇ Test s4InvalidPersistedPathFlagAndDirectionAreRecomputedLikeQt() started.
+◇ Test case passing 1 argument emptyArray → true to s6AbsentAndEmptyPagesInheritRootThroughSaveEditAndHistory(_:) started.
+◇ Test importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test editsActivePageRailwayMembershipWithUndoState() started.
+◇ Test case passing 1 argument index → 23 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s5PlannerUsesOfficialGapRatherThanMinuteScanning() started.
+◇ Test importsSecondPrecisionAndDirectionalNamesFromTRF() started.
+◇ Test case passing 1 argument index → 24 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s3BoundaryNegativeExplicitPeriodsRemainSigned() started.
+◇ Test s4AuditRailwayDeletionPreservesInvalidDeclarationAndUndoRestoresIdentity() started.
+◇ Test case passing 1 argument index → 25 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s1StandardEmptyConfigWinsOverConflictingLegacyFields() started.
+◇ Test importSafetyUnknownDiagnosticDefaultsToProtectedRegardlessOfSeverity() started.
+◇ Test case passing 1 argument index → 26 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test interpolatesMissingStationsByMileage() started.
+◇ Test investigationLiteralColonDestinationIsDistinctFromIntendedPath() started.
+◇ Test case passing 1 argument name → "missing" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument index → 27 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test nativeLifecycleMalformedReplacementRetainsDocumentBeforePrompt() started.
+◇ Test case passing 1 argument index → 28 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test workspaceSessionForwardsReplacementAndNestedWriteback() started.
+◇ Test s5CorrectionDoesNotRewriteClocksOrUndeclaredEndpoints() started.
+◇ Test case passing 1 argument index → 29 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s4ConsumerFieldedStationsUseBoundCanonicalStation() started.
+◇ Test case passing 1 argument name → "rules-only" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument name → "empty" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test s5GreedyOverflowInputFailsWithoutArithmeticTrap() started.
+◇ Test documentSessionOwnsValueSnapshotsIndependently() started.
+◇ Test case passing 1 argument name → "color-only" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument index → 30 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test lifecycleCoordinatorAuthorizationCallbacksCanConsumeAndReenterWithoutCompletingTwice() started.
+◇ Test case passing 1 argument scenario → 0 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument name → "line-only" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument index → 31 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument hours → 24 to s3IntegrationQtJSONRoundTripAndCrossCycleRuntime(_:) started.
+◇ Test case passing 1 argument scenario → 1 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument name → "explicit-zero" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test s1MigratesLegacyRootConfigWithoutLosingOtherFields() started.
+◇ Test case passing 1 argument index → 32 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument hours → 48 to s3IntegrationQtJSONRoundTripAndCrossCycleRuntime(_:) started.
+◇ Test case passing 1 argument name → "global-inheritance" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument scenario → 2 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test transactionSaveCheckpointTracksActualFileSuccessAndFailure() started.
+◇ Test s1MissingPassengerDefaultsToAutoAndUnknownIntegerSurvives() started.
+◇ Test case passing 1 argument index → 33 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test case passing 1 argument name → "transparent" to sparseNoEditPreservesPresenceAndValues(_:) started.
+◇ Test case passing 1 argument scenario → 3 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument index → 34 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test preservesUnknownPayloadAndMultipleRailwaysOnSave() started.
+◇ Test case passing 1 argument scenario → 4 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test closureAllBuiltinTypesAndRulesMatchFrozenQt() started.
+◇ Test exportWidthIncludesQtMarginsAndFullTimeRange() started.
+◇ Test case passing 1 argument index → 35 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test s5CorrectionReordersRowsPreservingTheirWholePayload() started.
+◇ Test case passing 1 argument scenario → 5 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s5GreedyPreservesWholeOriginalRowsAndUndeclaredEndpoints() started.
+◇ Test sparseLocalDefaultWidthsAreResolvedWithoutBecomingOverrides() started.
+◇ Test case passing 1 argument index → 36 to importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) started.
+◇ Test saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test s4AuditSegmentPayloadFollowsRemovalAndUndo() started.
+◇ Test s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) started.
+◇ Test terminationDocumentReplacementInvalidatesWholeRound() started.
+◇ Test s3IntegrationRealMidnightIsKnownAndMissingRemainsMissing() started.
+◇ Test case passing 1 argument scenario → 7 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument kind → "encode" to nativeLifecycleSaveFailureKeepsDirtyHistoryAndURL(_:) started.
+◇ Test s4StickyAmbiguousReferenceDoesNotResolveAfterDuplicateRemoved() started.
+◇ Test importSafetyLegalDefaultsZeroAndUnknownFieldsRemainAllowed(_:) started.
+◇ Test s4QtActualExplicitBindings(_:) started.
+◇ Test case passing 1 argument scenario → 8 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test terminationSingleSaveUsesActualDiskAndCheckpoint() started.
+◇ Test renamesStationAndSynchronizesOperationalReferences() started.
+◇ Test removesConsecutiveDuplicateStops() started.
+◇ Test case passing 1 argument kind → "write" to nativeLifecycleSaveFailureKeepsDirtyHistoryAndURL(_:) started.
+◇ Test case passing 1 argument scenario → 9 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test separatesQtUpDownIntervalCountColumns() started.
+◇ Test duplicatesRulerWithIntervals() started.
+◇ Test case passing 1 argument scenario → 6 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument scenario → 10 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4AllExplicitPathsParticipateInBinding() started.
+◇ Test case passing 1 argument scenario → 11 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s3TrainTimeUnknownAndExtendedHours() started.
+◇ Test lifecycleBridgeDefaultModePreservesExistingPermission() started.
+◇ Test case passing 1 argument scenario → 12 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test roundTripsQtSavedTrainFilters() started.
+◇ Test sidebarUsesSelectedRulerAndAggregatesHiddenStationIntervals() started.
+◇ Test batchResetsPenOnlyForFilteredTrains() started.
+◇ Test registryMissingTargetReservesParentAndName() started.
+◇ Test s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument scenario → 13 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test sparseColorEditDoesNotFreezeInheritedWidthOrTrainPen() started.
+◇ Test s1PassengerEnumLabelsAndRawValuesMatchQt() started.
+◇ Test nativeLifecycleOriginalDelegateVetoDoesNotReleaseRegistryOrLeaveReusableGate() started.
+◇ Test saveUndoRedoDuringWriteUsesActualDiskCheckpoint(_:) started.
+◇ Test investigationSaveAsSeparatesActiveClaimFromImportProvenance(_:) started.
+◇ Test case passing 1 argument scenario → 14 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test registryLifecycleDefaultConflictHookChecksRealPermits() started.
+◇ Test appliesQtStyleSavedFilterAndRestoresVisibility() started.
+◇ Test roundTripsDirectionalTrainNumbersWithoutOverwritingAliases() started.
+◇ Test close001ExplicitResetCommandStillDeclaresEndpointsAndUndoes() started.
+◇ Test s4PathAssignmentOrderOverflowRefusesWithoutHistory() started.
+◇ Test registryFailuresAndCancellationDoNotLeak(_:) started.
+◇ Test case passing 1 argument scenario → 15 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4ReassignmentAppendsWithoutCanonicalizingRenameOrSave() started.
+◇ Test inspectorDeletionConfirmationUsesExistingUndoRedo() started.
+◇ Test lifecycleCoordinatorTRCSourceUsesFullSaveDestinationWithoutOverwritingSource() started.
+◇ Test workspaceSessionSaveUsesLatestValueAndKeepsUndoHistory() started.
+◇ Test preventsRemovingStationWithLiveReferences() started.
+◇ Test s6PaginationRebuildsEachTimeWindowWithoutEditing() started.
+◇ Test case passing 1 argument scenario → 16 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test terminationWindowGoneInvalidatesWholeRound() started.
+◇ Test copiesSideBarVisibilityWithPageDisplaySettingsAndUndo() started.
+◇ Test s3IntegrationAppendStopKeepsSecondsAndRejectsUnknownWithoutHistory() started.
+◇ Test terminationBothDiscardConsumesTogetherWithoutClosingWindows() started.
+◇ Test lifecycleCoordinatorSaveFailurePreservesFileCheckpointAndCanRetry(_:) started.
+◇ Test s4DuplicateTrainRenameRefusesWithoutChangingRelationOrHistory() started.
+◇ Test nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) started.
+◇ Test case passing 1 argument scenario → 17 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test workspaceSessionStateRemainsWindowLocal() started.
+◇ Test windowStateFacadeBindingsAndNestedObservationRemainLive() started.
+◇ Test s4EncoderRefusesStickyMissingReferenceThatWouldReconnectOnReopen() started.
+◇ Test s4AuditAmbiguousRailwayReferenceRemainsUnresolvedAfterDeletion() started.
+◇ Test lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test integrationEditHistorySaveCloseAndReopen() started.
+◇ Test s3IntegrationInvalidOriginalSurvivesUnrelatedEdit() started.
+◇ Test lifecycleSaveIdleWaitsForUnpreparedHeadDuringEncoderReentry() started.
+◇ Test case passing 1 argument scenario → 18 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4CopyInheritsPathMembershipAndUndoRestoresExactOrder() started.
+◇ Test s4MetadataNoOpPreservesCompleteHistoryState() started.
+◇ Test s4AuditRailwayIdentitySurvivesLegacyRenameAndNewSameNamedRailway() started.
+◇ Test closureRealSaveServiceWritesAndReopensCompatibleFiles() started.
+◇ Test s3IntegrationExchangePreservesExcludedBoundarySeconds() started.
+◇ Test case passing 1 argument scenario → 19 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s3IntegrationEventsUse48HourPeriodAndExactStopTime() started.
+◇ Test lifecycleCoordinatorLateSaveResultCannotCompleteNewRequest() started.
+◇ Test s5InterpolationTransactionUndoRedoAndNoOpPreserveHistory() started.
+◇ Test mergesRulerIntervalsWithOptionalOverwrite() started.
+◇ Test preservesTrainPassengerProperty() started.
+◇ Test automaticallySetsPenStylesFromCategory() started.
+◇ Test case passing 1 argument scenario → 20 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test lifecycleCoordinatorActualWriterReentryCoalescesRequestsUntilIdle() started.
+◇ Test windowStateUndoAddedEntitiesClearsOnlyInvalidSelections() started.
+◇ Test roundTripsQtSideBarVisibilityAndUsesPassengerFreightCounts() started.
+◇ Test resolvesPathGeometryAndHitTestingAcrossSharedStation() started.
+◇ Test s3BoundaryPeriodEdgesPreserveRecordedClocks() started.
+◇ Test case passing 1 argument scenario → 21 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test decodesLegacySingleLineDocument() started.
+◇ Test s5QtInterpolation(_:) started.
+◇ Test s4AuditUpMileageNeverMixesCounterAndOrdinaryCoordinates() started.
+◇ Test nativeLifecycleLatePromptAndDuplicateDuringSaveAreHarmless() started.
+◇ Test s4ConsumerUnknownTimeDoesNotBridgeBoundMetricRecords() started.
+◇ Test s5InterpolationEqualTimesMeansOneFullPeriod() started.
+◇ Test workspaceSessionSwiftUIBindingsWriteBackToOwner() started.
+◇ Test s3TrainTimeCodableCannotBypassClockInvariant() started.
+◇ Test case passing 1 argument scenario → 22 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test importSafetyUnknownDiagnosticAlsoEnforcesPhysicalWriteBoundary() started.
+◇ Test splitsTrainAndUpdatesRoutingAndPathReferences() started.
+◇ Test exchangesRulerAndForbidCSV() started.
+◇ Test validatesPathReferences() started.
+◇ Test case passing 1 argument scenario → 23 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test duplicatesSelectedTrainWithOffset() started.
+◇ Test saveServiceRejectsNonFileURLWithoutCallingWriter() started.
+◇ Test s4AuditRailwayReverseRetainsIdentityBindingAndHistory() started.
+◇ Test duplicatesActiveRailwayAsIndependentBaseline() started.
+◇ Test wrapsTrainTranslationAndRangeAdjustmentsAtConfiguredPeriod() started.
+◇ Test close001ExplicitEndpointTransactionAndUndoRedo() started.
+◇ Test case passing 1 argument scenario → 24 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test sparseEditedRawConfigKeepsQtInheritedWidth() started.
+◇ Test terminationDiscardThenFailedSaveDoesNotDiscardFirst() started.
+◇ Test lifecycleCoordinatorPromptChangedBeforeReplyIsInvalidated() started.
+◇ Test registryAtomicSaveRefreshesIdentityAndDuplicateDetection() started.
+◇ Test terminationFileOperationBeforeOrDuringQuitBlocksExit() started.
+◇ Test registryOpenReservationAndFailureRecovery() started.
+◇ Test greedilyFindsConflictFreeDeparture() started.
+◇ Test selectsAndRenamesRailwayAcrossPageAndPathReferences() started.
+◇ Test removesRuler() started.
+◇ Test case passing 1 argument scenario → 25 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test batchSetsVisibilityOnlyForFilteredTrains() started.
+◇ Test renamesTrainThroughStoreAndKeepsReferencesConsistent() started.
+◇ Test nativeLifecycleLateSaveDestinationCannotWriteReplacementOrCloseOtherWindow() started.
+◇ Test saveUntitledUsesDestinationPickerAndFullDocument() started.
+◇ Test exportsAndImportsTrainInfoCSV() started.
+◇ Test transactionRejectsStaleSaveCheckpointEvenAfterUndoToSameState() started.
+◇ Test preservesStopOperationalFieldsDuringShiftAndCSVExchange() started.
+◇ Test neverConnectsIndependentRailwaysAcrossPageGap() started.
+◇ Test case passing 1 argument scenario → 26 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test parsesRoutingTextAndMarksVirtualEntries() started.
+◇ Test editsQtTypeRulesThroughStoreWithUndo() started.
+◇ Test correctsTimetableOrderAcrossMidnight() started.
+◇ Test s3QtASCIIParsingRetainsNull(_:) started.
+◇ Test registryNativeRouterDecodeFailureReleasesAndCanRetry() started.
+◇ Test case passing 1 argument scenario → 27 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test preservesTrainPenStyle() started.
+◇ Test transactionBranchEditGetsNewIDAndClearsRedoOnlyOnCommit() started.
+◇ Test selectsOrdinateRulerThroughStoreWithUndo() started.
+◇ Test s6ExplicitOutputPageUsesItsOwnRailwayOrder() started.
+◇ Test case passing 1 argument scenario → 28 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4InvalidPathEditsAndDuplicateNamesDoNotConsumeRedo() started.
+◇ Test copiesPageMarginsWithUndo() started.
+◇ Test transactionCommitHasIdentityAndMonotonicGeneration() started.
+◇ Test exchangesTrainIntervalsWithQtBoundaryTimeSemanticsAndUndo() started.
+◇ Test importsHeaderlessQtTimetableCSVByAppending() started.
+◇ Test s6PageRailwayOrderAndEmptyPageAreExplicit() started.
+◇ Test case passing 1 argument scenario → 29 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test inspectorDeletionCancellationDoesNotEditDocument() started.
+◇ Test terminationDuplicateRequestsHaveOnePromptAndOneReply() started.
+◇ Test s4CacheRebuildsAfterUndoRestoresStateIDWithNewGeneration() started.
+◇ Test sparsePartialTrainPenDoesNotFreezeUnspecifiedMembers() started.
+◇ Test case passing 1 argument scenario → 30 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test editsStationOrder() started.
+◇ Test s5InterpolationNormalizesAcrossMidnight() started.
+◇ Test calculatesRoutingMileage() started.
+◇ Test appliesQtTypeDefaultColorsAndLineStyles() started.
+◇ Test nativeLifecycleOpenHandlerDefersPastFilePanelCompletion() started.
+◇ Test queriesQtIntervalPairsOnlyAtRecordedTimetableStations() started.
+◇ Test rendersMultiRailwayPageWithPathAssignment() started.
+◇ Test windowStateObservationCrossesFacadeWithoutNotifyingDocument() started.
+◇ Test transactionUndoRedoRestoreIDsButNeverRewindGeneration() started.
+◇ Test case passing 1 argument scenario → 31 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s6ViewportRejectsTransientInvalidMeasurementsAndPreservesScrollOffsets() started.
+◇ Test usesPageSecondsPerPixelForGeometryAndRoundTrip() started.
+◇ Test case passing 1 argument scenario → 32 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test s3BoundaryClockUpperLimitAndHMSIntermediateOverflow() started.
+◇ Test lifecycleAttachmentWaitsForActivationAndCapturesLaterDelegate() started.
+◇ Test lifecycleCoordinatorCancellationDoesNotMutateWorkspaceOrUndoRedo() started.
+◇ Test externalEvidenceChangedActiveFileIsRefusedWithoutLosingEdits(_:) started.
+◇ Test importSafetyRejectedSaveDoesNotEncodeAndFIFOContinuesToSafeCopy() started.
+◇ Test lifecycleCoordinatorDiscardAuthorizationRejectsSameStateDifferentGeneration() started.
+◇ Test saveReentrantRequestsAreFIFOForSameAndDifferentTargets(_:) started.
+◇ Test case passing 1 argument scenario → 33 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test roundTripsQtDashedSecondaryVerticalGridSetting() started.
+◇ Test workspaceSessionCommandsUndoRedoUseSameOwner() started.
+◇ Test preservesSecondsNamesAndStationFlagsInTRC() started.
+◇ Test rendersDiagramForExport() started.
+◇ Test joinsRailwayBaselineWithoutConsumingSourceRailway() started.
+◇ Test s5QtRulerTargetMatchesAdjacentStationBeforeDistantExactName(_:) started.
+◇ Test case passing 1 argument scenario → 34 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test roundTripsQtPageMarginsAndUsesThemInGeometry() started.
+◇ Test s4CopyRetainsSourceRuntimePathSequence() started.
+◇ Test preservesTrainLineColor() started.
+◇ Test batchSetsPenOnlyForFilteredTrains() started.
+◇ Test registryReplacementDuringEncodingCannotReleaseNewPermit() started.
+◇ Test case passing 1 argument scenario → 35 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test savedFilterKeepsQtPassengerPredicateQuirk() started.
+◇ Test respectsQtDirectionalForbidDisplaySettings() started.
+◇ Test transactionLegacyAndMigratedCommandsUseOneSnapshotHistory() started.
+◇ Test case passing 1 argument scenario → 36 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test integrationAliasesAtomicSaveAndOwnerRelease() started.
+◇ Test close001StationRenameOnlyUpdatesDeclaredMatchingBoundary(_:) started.
+◇ Test transactionUnchangedDiscardsCandidateWithoutHistoryOrNotification() started.
+◇ Test preservesAndEditsVirtualRoutingTerminals() started.
+◇ Test windowStateSaveAndExportRemainIndependentOfTemporaryFilters() started.
+◇ Test registryReservationsDoNotMutateSessionOrWindowState() started.
+◇ Test automaticBindingCountsUnboundTimetableStopsLikeQt() started.
+◇ Test openingFileRequiresConfirmationBeforeReplacingDirtyWindow() started.
+◇ Test s3TrainTimeRejectsUnknownZeroPeriodAndOverflow() started.
+◇ Test case passing 1 argument scenario → 37 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test exchangesLegacyTRC() started.
+◇ Test integrationSavedStateUndoRedoInvalidatesQuitBatch() started.
+◇ Test editsRulerMetadataAndIntervalsThroughStoreWithUndo() started.
+◇ Test case passing 1 argument scenario → 38 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test integrationSaveOneCancelOtherThenIndependentClose() started.
+◇ Test managesTagDirectoryWithTrainReferences() started.
+◇ Test s4EncoderRefusesDanglingResolvedTrainIdentity() started.
+◇ Test case passing 1 argument scenario → 39 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test transactionInspectorValidationPreservesRedoAndReferencesAreAtomic() started.
+◇ Test closurePageInheritanceAndPresenceMatchOfficialQt() started.
+◇ Test nativeLifecycleE2ProtectedSourceMustSaveAsAndCannotReselectOriginal() started.
+◇ Test terminationRegistryOccupiedSaveCannotExit() started.
+◇ Test roundTripsDiagramOptionsAndUsesConfiguredPeriodForMidnight() started.
+◇ Test countsTrainThroughUnlistedIntermediateStations() started.
+◇ Test batchRemovesTagOnlyFromFilteredTrains() started.
+◇ Test saveFailedFirstRequestDoesNotBlockQueuedSuccess() started.
+◇ Test case passing 1 argument scenario → 40 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test intervalPairDetailsPreserveCrossMidnightTimingAndExport() started.
+◇ Test s3BoundaryCodableRoundTripsUnknownMidnightAndLimit() started.
+◇ Test nativeLifecycleBackgroundAttachmentStillGuardsBeforeFirstActivation() started.
+◇ Test registrySaveAndExportRejectAnotherOwnersAliases(_:) started.
+◇ Test case passing 1 argument scenario → 41 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test nativeLifecycleCleanCloseUsesOneShotRecheck() started.
+◇ Test preservesQtTagDirectoryAndNotes() started.
+◇ Test case passing 1 argument scenario → 42 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test importsHeaderlessQtTrainInfoCSVWithoutLosingTimetable() started.
+◇ Test s4CacheRebuildsAfterReplacingDocumentWithSameRuntimeTrainID() started.
+◇ Test s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) started.
+◇ Test roundTripsQtStationDwellLineSettingThroughStore() started.
+◇ Test case passing 1 argument scenario → 43 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test copiesArrivalAndDepartureWithinStop() started.
+◇ Test lifecycleCoordinatorReentrantPromptDismissalCannotAuthorizeChangedState() started.
+◇ Test saveImportedTRCRoutesToFullSaveAsWithoutOverwritingExchange(_:) started.
+◇ Test case passing 1 argument scenario → 44 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test registryNativeRouterRequestsEachWindowOnceAndOldCancellationIsHarmless() started.
+◇ Test appliesBatchTrainOperations() started.
+◇ Test close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument scenario → 45 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) started.
+◇ Test usesQtMileageCoefficientWithoutArtificialStationSpacing() started.
+◇ Test s4RulerNoOpPreservesCompleteHistoryState() started.
+◇ Test case passing 1 argument scenario → 46 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test workspaceSessionSuccessfulOpenReplacesSameOwnerAndClearsHistory() started.
+◇ Test updatesPageMetadataThroughStoreWithUndo() started.
+◇ Test registryDuplicateOpenPreservesOriginalWorkspace() started.
+◇ Test windowStateDeletePageReconcilesRailwayWithoutChangingOtherUIState() started.
+◇ Test case passing 1 argument scenario → 47 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test closureDefaultTypeAliasEditMatchesQtInMemoryAndOnDisk() started.
+◇ Test case passing 1 argument scenario → 48 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test terminationNativeExistingClosePromptIsNotStolen() started.
+◇ Test s4ConsumerDeletedExplicitSourceNeverFallsBack() started.
+◇ Test case passing 1 argument scenario → 49 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s3BoundaryForwardWithinPeriodSuccessAndRejection() started.
+◇ Test roundTripsQtBoldStationLineLevelAndUsesItsOwnThreshold() started.
+◇ Test s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test editsRulerIntervals() started.
+◇ Test case passing 1 argument scenario → 50 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument scenario → 51 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s1ReportsExistingLossyImportFallbacksWithoutChangingTimeRules() started.
+◇ Test case passing 1 argument scenario → 52 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4AuditLocalInterpolationCannotBypassInvalidExplicitBinding() started.
+◇ Test registryReentrantOtherSessionCannotTakeReservedTarget(_:) started.
+◇ Test s6OverlappingTrainsHonorPaintOrderAndVisibleHandles() started.
+◇ Test case passing 1 argument scenario → 53 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument scenario → 54 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument scenario → 55 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test terminationLateCancelledPromptCannotAffectNextRound() started.
+◇ Test case passing 1 argument scenario → 56 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test transactionSupersededCandidateDoesNotOverwriteLegacyWrite() started.
+◇ Test case passing 1 argument scenario → 57 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+◇ Test case passing 1 argument scenario → 58 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test s4AuditDuplicateRailwayNamesKeepSeparateGeometryAndCounts() started.
+◇ Test case passing 1 argument scenario → 59 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test case passing 1 argument scenario → 60 to s6FrozenQtVisiblePathGeometry(_:) started.
+◇ Test findsStationAndIntervalHeadwayConflicts() started.
+◇ Test s4BindingDoesNotRewriteUnknownTimesOrUndeclaredTerminals() started.
+◇ Test case passing 1 argument scenario → "mode" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "three-types" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "four-means" to s5QtRuler(_:) started.
+◇ Test lifecycleSaveIdleNotificationPreservesFIFOAndWaitsThroughQueuedWrites() started.
+◇ Test case passing 1 argument scenario → "cut-seconds" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "cut-std" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "no-samples" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "filtered" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "precision" to s5QtRuler(_:) started.
+◇ Test case passing 1 argument scenario → "zero" to s5QtRuler(_:) started.
+◇ Test savedFilterEditorRetainsTypingLineButOmitsBlankRegexOnSave() started.
+◇ Test s6NewDocumentWritesOfficialRoutingKeyAndPreservesLoadedAlias() started.
+◇ Test decodesAndEncodesForbidWindows() started.
+◇ Test windowStateHasOneIndependentStorePerWorkspace() started.
+◇ Test globallyInterpolatesOnlyRailwaysBoundByTrainPath() started.
+◇ Test documentSessionPublishesNestedMutations() started.
+◇ Test preservesTypedPathSegmentsAndRulers() started.
+◇ Test s4InvalidExplicitPathNeverFallsBackToAutomatic() started.
+◇ Test s4SplitClearsOriginalAssignmentsAndRestoresObjectsOnUndoRedo() started.
+◇ Test s4EncoderRefusesStickyAmbiguityMadeUniqueBeforeSave() started.
+◇ Test transactionSavedCheckpointUsesStateIdentityNotGeneration() started.
+◇ Test terminationNativeQuitBlocksCloseAndReplacementThenRestoresClose() started.
+◇ Test parsesClockTime() started.
+◇ Test terminationRegistryIncludesBackgroundAndMinimizedWindows() started.
+◇ Test mergesTrainsAndCoalescesHandoverReferences() started.
+◇ Test s4AuditRailwayJoinRetainsIdentityAndSaveableAssignments() started.
+◇ Test s3IntegrationRecordedTimeCodablePreservesClassification() started.
+◇ Test rendersCrossMidnightPageUsingConfiguredPeriod() started.
+◇ Test s5GreedyDoesNotFallbackFromInvalidExplicitPath() started.
+◇ Test duplicatesActivePageConfiguration() started.
+◇ Test closureTypeMatrixMatchesOfficialQtBeforeAndAfterSave() started.
+◇ Test adjustsTimetableRangeUsingQtBoundarySemanticsAndUndo() started.
+◇ Test integrationMalformedReplaceKeepsProtectedSessionAndWindowState() started.
+◇ Test case passing 1 argument text → "08:00" to s3IntegrationCompletedEditorInput(_:) started.
+◇ Test importSafetyOrdinarySaveRedirectsToSafeDestinationAndProtectsOriginalAfterward() started.
+◇ Test case passing 1 argument text → "08:00:17" to s3IntegrationCompletedEditorInput(_:) started.
+◇ Test case passing 1 argument text → "47:59:50" to s3IntegrationCompletedEditorInput(_:) started.
+◇ Test nativeLifecycleOtherWindowOwnershipBlocksCloseSave() started.
+◇ Test exportsAndImportsTimetableCSV() started.
+◇ Test restoresDocumentHistory() started.
+◇ Test s6DwellStrokeCanBeSelected() started.
+◇ Test s4EncoderRefusesResolvedIdentityWithAmbiguousWireName() started.
+◇ Test s3IntegrationRealSaveServiceKeepsRawAndProtectsOriginal() started.
+◇ Test saveAsFailureDoesNotMoveTargetOrCheckpoint() started.
+◇ Test s5RulerUsesOfficialModeAndSeparatesAttachments() started.
+◇ Test s4DuplicatingPathAppendsUniquePerTrainOrder() started.
+◇ Test lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test nativeLifecycleTargetVersionChangeWhilePromptingPreservesCurrentDocument() started.
+◇ Test s3IntegrationEditsUndoRedoPreserveInvalidProvenanceAndEndpoints() started.
+◇ Test registryDirectSaveCannotOverwriteAnotherSession() started.
+◇ Test lifecycleBridgeForwardsOptionalCallbacksAndCloseNotification() started.
+◇ Test s4AutomaticBindingKeepsBothRailwaysWithSharedStationNames() started.
+✔ Test decodesGB18030TRC() passed after 0.405 seconds.
+◇ Test s6InvalidClockDragIsAtomicAndCannotClearRedo() started.
+◇ Test preservesStationAttributes() started.
+◇ Test importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) started.
+◇ Test case passing 1 argument fixture → "normal" to s4QtActualAutomaticBindings(_:) started.
+◇ Test validatesMileageAndUnknownStation() started.
+◇ Test case passing 1 argument fixture → "two-railways-same-stations" to s4QtActualAutomaticBindings(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test transactionRejectedNestedWorkspaceCommandKeepsWindowState() started.
+◇ Test case passing 1 argument fixture → "station-field-exact-first" to s4QtActualAutomaticBindings(_:) started.
+◇ Test automaticallySetsBusinessStopsFromPassengerStations() started.
+◇ Test case passing 1 argument fixture → "station-field-bare-contains" to s4QtActualAutomaticBindings(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument fixture → "station-field-qualified-not-bare" to s4QtActualAutomaticBindings(_:) started.
+◇ Test sparseWidthEditDoesNotInventColor() started.
+◇ Test case passing 1 argument fixture → "station-field-multiple" to s4QtActualAutomaticBindings(_:) started.
+◇ Test rejectsQtTimetableCSVWithoutValidRows() started.
+◇ Test transactionLegacyWritesInvalidateStateButDoNotInventUndo() started.
+◇ Test case passing 1 argument fixture → "down-only" to s4QtActualAutomaticBindings(_:) started.
+◇ Test lifecycleCoordinatorDiscardDoesNotChangeCheckpointOrHistory() started.
+◇ Test case passing 1 argument fixture → "up-only-skipped" to s4QtActualAutomaticBindings(_:) started.
+◇ Test case passing 1 argument fixture → "withdraw-first" to s4QtActualAutomaticBindings(_:) started.
+◇ Test case passing 1 argument fixture → "opposite-singleway" to s4QtActualAutomaticBindings(_:) started.
+◇ Test case passing 1 argument fixture → "equal-mile" to s4QtActualAutomaticBindings(_:) started.
+◇ Test importSafetySaveAsReSelectingOriginalOrCancellingPreservesState() started.
+◇ Test case passing 1 argument fixture → "repeat-at-start" to s4QtActualAutomaticBindings(_:) started.
+◇ Test importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument fixture → "repeat-in-middle" to s4QtActualAutomaticBindings(_:) started.
+◇ Test s4BatchCopyPreservesSourceSpecificAssignments() started.
+◇ Test interpolatesAcrossDiagramPeriodAndAnnotatesEstimatedPasses() started.
+◇ Test close001SplitStillIntentionallyDefinesFragmentEndpoints() started.
+◇ Test case passing 1 argument fixture → "turnback" to s4QtActualAutomaticBindings(_:) started.
+◇ Test windowStateDeletionAndUndoPreserveRemainingValidSelection() started.
+◇ Test s6MacCommandMapsToFrozenQtLogicalControl() started.
+◇ Test closureBuiltinDefaultTypeIsEffectiveButNotMaterialized() started.
+◇ Test s5PartialGreedyCandidateDoesNotDestroyRowsOrHistory() started.
+◇ Test case passing 1 argument fixture → "reverse" to s4QtActualAutomaticBindings(_:) started.
+◇ Test inspectorDeletionCannotDeleteChangedSelection() started.
+◇ Test case passing 1 argument fixture → "gap-negative" to s4QtActualAutomaticBindings(_:) started.
+◇ Test registryWindowAttachmentUsesNotificationsWithoutReplacingDelegate() started.
+◇ Test workspaceSessionFailedOpenRetainsDocumentAndHistory() started.
+◇ Test case passing 1 argument fixture → "gap-zero" to s4QtActualAutomaticBindings(_:) started.
+◇ Test case passing 1 argument fixture → "gap-one" to s4QtActualAutomaticBindings(_:) started.
+◇ Test findsShortestRouteAcrossRailways() started.
+◇ Test case passing 1 argument fixture → "gap-two" to s4QtActualAutomaticBindings(_:) started.
+◇ Test case passing 1 argument fixture → "gap-three" to s4QtActualAutomaticBindings(_:) started.
+◇ Test importSafetyLifecycleSaveAdapterSelectsSafeDestinationWithoutChangingDecisionSemantics() started.
+◇ Test terminationBothSaveActuallyWritesBothBeforeReply() started.
+◇ Test case passing 1 argument fixture → "empty-table" to s4QtActualAutomaticBindings(_:) started.
+◇ Test comparesTimetables() started.
+◇ Test s6ZeroLabelStepTerminatesAndSeparatesLabels() started.
+◇ Test s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument fixture → "single-table" to s4QtActualAutomaticBindings(_:) started.
+◇ Test terminationSessionReplacementInvalidatesWholeRound() started.
+◇ Test s4AuditAmbiguousRailwayRenamePreservesRevisionAndRawReference() started.
+◇ Test s4AuditSidebarUsesWholeDocumentBindingOnPartialRailwayPage() started.
+◇ Test s4ConsumerMetricDoesNotGuessAmongMultipleRailways() started.
+◇ Test updatesStationMetadataThroughStoreWithUndo() started.
+◇ Test s4LocalRailwayRenameDoesNotRewriteTrainRecords() started.
+◇ Test explicitPathBindingRestoresCursorAfterSingleStationSegment() started.
+◇ Test importSafetyProtectionIsSessionLocalNotACrossWindowRegistry() started.
+◇ Test saveExportCannotOverwriteActiveFullDocument(_:) started.
+◇ Test s5CrossCycleForbidUnsafeOfficialCandidateCannotOverwriteOriginal() started.
+◇ Test terminationFailedSaveThenActualRetrySucceeds() started.
+◇ Test lifecycleCoordinatorCancelRestoresIdleAndIgnoresOldPrompt() started.
+◇ Test lifecycleCoordinatorDuplicateAndConflictingIntentsDoNotDuplicatePrompt() started.
+◇ Test lifecycleBridgeDoesNotClobberDelegateReplacementOnDetach() started.
+◇ Test s6RealWorkbookSamplePreservesClocksAndMatchesNativePaths() started.
+◇ Test sparseRawQtConfigDirectlyThroughSwift(_:) started.
+◇ Test s4AutomaticBindingTurnbackSharesRecordAndSuppressesLabels() started.
+◇ Test nativeLifecycleRealSaveClosesOnlyAfterConfirmation() started.
+◇ Test registryNativeRouterColdLaunchCoalescesAliasesAndProtectsPendingOpen() started.
+◇ Test s4ConsumerSharedGraphQualifiesEventsAndConflictsByRailway() started.
+◇ Test terminationBatchFailureConsumesNoPartialAuthorization() started.
+◇ Test updatesTimetableStopThroughStoreAndSynchronizesTerminals() started.
+◇ Test windowStateChangesPreserveDocumentRevisionCheckpointAndHistory() started.
+◇ Test s3IntegrationMinimalStatusFileSaveCheckpointsAndUndo() started.
+◇ Test saveSameStateDifferentGenerationRecordsDiskButRejectsCurrentRevisionClaim() started.
+◇ Test saveOldDocumentCompletionCannotChangeReplacement(_:) started.
+◇ Test lifecycleCoordinatorExternalConflictAndFakeCapabilityCannotBypassChecks() started.
+◇ Test inspectorRowsKeepStopValuesAfterTimetableShrinks() started.
+◇ Test s4StickyMissingReferenceDoesNotAttachNewSameNamedObject() started.
+◇ Test nativeLifecycleDiscardDoesNotAdvanceCheckpoint() started.
+◇ Test countsIntervalTrafficByCategory() started.
+◇ Test appliesQtTimeMarkDisplayModes() started.
+◇ Test s3IntegrationAmbiguousCleanupAndMergeRefuseWithoutLosingFields() started.
+◇ Test saveAsPanelFromOldDocumentCannotSaveReplacement() started.
+◇ Test saveQueuedOldDocumentRequestIsRejectedBeforeWriting() started.
+◇ Test lifecycleCoordinatorLateDestinationCannotWriteAfterCancelOrReplacement() started.
+◇ Test case passing 1 argument scenario → "clear" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "gap" to s5QtGreedyEngine(_:) started.
+◇ Test documentSessionReplacementPublishesAndRetainsSnapshot() started.
+◇ Test case passing 1 argument scenario → "cover" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "opposing" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "midnight" to s5QtGreedyEngine(_:) started.
+◇ Test rejectsHeaderedTimetableCSVWithoutValidTimes() started.
+◇ Test case passing 1 argument scenario → "middle-anchor" to s5QtGreedyEngine(_:) started.
+◇ Test s5QtCorrection(_:) started.
+◇ Test preservesQtNoPenStyleForTypeAndTrain() started.
+◇ Test case passing 1 argument scenario → "stop-adjust" to s5QtGreedyEngine(_:) started.
+◇ Test changesAllTrainVisibilityThroughStoreWithUndo() started.
+◇ Test case passing 1 argument scenario → "fixed" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "partial" to s5QtGreedyEngine(_:) started.
+◇ Test transactionThrowRollsBackCandidateAndPreservesRedo() started.
+◇ Test case passing 1 argument scenario → "hidden" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "forbid" to s5QtGreedyEngine(_:) started.
+◇ Test case passing 1 argument scenario → "cross-forbid" to s5QtGreedyEngine(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test s4DeletingTrainClearsPathAndDoesNotReattachSameName() started.
+◇ Test case passing 1 argument scenario → "middle-anchor-gap" to s5QtGreedyEngine(_:) started.
+◇ Test investigationCancelledOrFailedSaveAsPreservesOriginalRegistration(_:) started.
+◇ Test case passing 1 argument scenario → "anchor-arrival" to s5QtGreedyEngine(_:) started.
+◇ Test savePropagatesOriginalDependencyError(_:) started.
+◇ Test inspectorRowsSurviveSelectedTrainUndoAndReplacement() started.
+◇ Test integrationLegacyWritesDuringFIFOAreTrackedAndBlockQuit(_:) started.
+◇ Test lifecycleCoordinatorDuplicateWhileSavingJoinsAndExitConflicts() started.
+◇ Test s6OutputScopePreservesDocumentAndWholeBinding() started.
+◇ Test intervalPairQueryUsesExplicitMultiRailwayPath() started.
+◇ Test workspaceSessionNewDocumentRetainsOwnerAndResetsHistory() started.
+◇ Test decodesLegacyCircuitAsRouting() started.
+◇ Test case passing 1 argument alias → "same" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test importsAndReplacesTrainsByNumber() started.
+◇ Test case passing 1 argument alias → "normalized" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test case passing 1 argument alias → "symlink" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test case passing 1 argument alias → "hardlink" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test importSafetyCapturedAndLiveSourceIdentityBothRemainProtected(_:) started.
+◇ Test case passing 1 argument alias → "parent-symlink" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test case passing 1 argument alias → "symlink-dotdot" to importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) started.
+◇ Test s6DragScopesMatchFrozenPointForwardAndBackwardRules() started.
+◇ Test lifecycleCoordinatorQueuedLaterSaveCannotMasqueradeAsFirstSaveResult() started.
+◇ Test s6SecondDragIsAtomicAndStaleRequestsCannotEdit() started.
+◇ Test nativeLifecycleOpenExistingOtherWindowActivatesWithoutPrompt() started.
+◇ Test s4AuditMissingRailwayReferenceDoesNotAttachNewSameNamedRailway() started.
+◇ Test externalEvidenceUnownedTargetChangedAfterReservationIsRefused() started.
+◇ Test terminationSaveWithReentrantEditCannotExit() started.
+◇ Test usesOrdinateRulerForVerticalGeometry() started.
+◇ Test terminationSaveThenCancelKeepsDiskFactAndAllWindows() started.
+◇ Test matchesOriginalQtConfigGeometryFixtures() started.
+◇ Test lifecycleCoordinatorUntitledSaveAndDestinationCancellation() started.
+◇ Test s3TrainTimeClockRolesStaySeparate() started.
+◇ Test invertsConfiguredTrainLineColorsWithPagePalette() started.
+◇ Test roundTripsAndAppliesQtStartEndLabelVisibilityRules() started.
+◇ Test saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test s4AuditUnrepresentableReferenceSaveFailurePreservesFileAndCheckpoint() started.
+◇ Test importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test s6ExtremeFontWeightsAreBoundedAndDiagnosed() started.
+◇ Test s4ConsumerSameNamedDistinctTrainsAreNotTheSameConflictObject() started.
+◇ Test terminationNewWindowInvalidatesCollectedDecisions() started.
+◇ Test importSafetyWriteBoundaryRechecksAliasAfterEncoding() started.
+◇ Test terminationBatchGrantCannotBeConsumedTwiceOrForClose() started.
+◇ Test rejectsEmptyOrUnrelatedDocumentsWithoutReplacingWorkspace() started.
+◇ Test s3FrozenQtTimeProbeRunsAndMatchesSwift() started.
+◇ Test lifecycleCoordinatorDifferentWindowsAndReplacementTargetsStayIndependent() started.
+◇ Test inspectorDeletionRejectsStaleRevisionAndMissingSelection() started.
+◇ Test s6QtLegacyFontWeightAndFallbackMetrics() started.
+◇ Test roundTripsTrainAutoItemAndWritesDefaultForNewTrains() started.
+◇ Test s6VectorPDFUsesLogicalPageAndContainsNoPageBitmap() started.
+◇ Test lifecycleCoordinatorRealSaveWaitsForIdleAndWritesCapturedDocument() started.
+◇ Test s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test removesPagesRoutingsAndPaths() started.
+◇ Test closureRootTransparencyPageEditAndUndoKeepSemantics() started.
+◇ Test filtersAndShiftsMatchingTrains() started.
+◇ Test negativeAutomaticBindingLimitStillRendersExplicitPaths() started.
+◇ Test terminationIncomingOpenBlocksEvenAnEmptyApplication() started.
+◇ Test roundTripsQtLabelAvoidanceAndSeparatesOverlappingLabels() started.
+◇ Test calculatesTrainIntervalMetrics() started.
+◇ Test s5QtGlobalInterpolationUsesOfficialPartialCounterDenominator() started.
+◇ Test terminationSavePanelCancelAndRetryRecovers() started.
+◇ Test close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test s3IntegrationSecondsDriveBusinessEventsMetricsAndRuler() started.
+◇ Test s6UnmeasuredCurrentViewRefusesInsteadOfExportingOrPrintingFullPage() started.
+◇ Test updatesPathAndRoutingMetadataThroughStoreWithUndo() started.
+◇ Test lifecycleBridgeDenialAndAuthorizationKeepOriginalDelegate() started.
+◇ Test registryExternalVersionChangesRefuseOverwrite(_:) started.
+◇ Test s6InvalidGeometryRefusesOutputWithoutTrapping() started.
+◇ Test routingLinksAcceptDuplicateDefaultTrainNames() started.
+◇ Test workspaceSessionPreservesS1SparseMetadataAcrossSaveUndoRedo() started.
+◇ Test close001UnrelatedTimetableFieldsPreserveEndpoints(_:) started.
+◇ Test transactionNestedEntryIsRejectedWithoutASecondCommit() started.
+◇ Test savePreservesUndoRedoAndCleanStateOnCheckpointReturn() started.
+◇ Test lifecycleCoordinatorReentrantOperationCheckCannotConsumeStaleAuthorization(_:) started.
+◇ Test terminationConflictingCloseCannotConsumeExitAuthorization() started.
+◇ Test normalizesMalformedPathRulerSegments() started.
+◇ Test skippedMalformedTrainDoesNotShiftTypeStyleResolution() started.
+◇ Test s5QtSymmetricRulerUsesDownValuesEvenWithExplicitUpNodes() started.
+◇ Test rendersQtRoutingLinksWithSelectionAndDurationRules() started.
+◇ Test importsETRCTrfTrain() started.
+◇ Test s4QtActualRuntimeAssignmentOrderAndCanonicalReopen(_:) started.
+◇ Test s1GUIFixtureQtTypeSemanticComparison(_:) started.
+◇ Test editsTypeStylesThroughStoreWithUndo() started.
+◇ Test exchangesTRCRoutingOrderWithQtIndices() started.
+◇ Test s1ActualQtTypeManagerRoundTrip() started.
+◇ Test generatesRulerFromSpeedAndMileage() started.
+✔ Test sparseMalformedMembersAreNotSilentlyReplaced() passed after 1.190 seconds.
+◇ Test lifecycleCoordinatorChangedDocumentSupersedesOldPromptWithoutDuplicateCompletion() started.
+◇ Test sparseIndividualPenEditStillSavesExplicitWidth() started.
+◇ Test detectsTrainCrossingForbidWindow() started.
+✔ Test sparseNoEditPreservesPresenceAndValues(_:) with 8 test cases passed after 1.190 seconds.
+◇ Test close001NewAndCopiedTrainIntentIsUnchanged() started.
+◇ Test roundTripsExtendedQtTrainTimesWithoutWrappingAtMidnight() started.
+◇ Test terminationSavedGrantUndoRedoToSameCleanStateIsStillStale() started.
+◇ Test saveNormalWorkspaceWritesCapturedVersion() started.
+◇ Test shiftsAnIndividualTimetableStop() started.
+◇ Test s4RelationshipEditingPreservesInvalidRawUnknownMidnightAndTerminals() started.
+◇ Test reversesRailwayWithOperationalMetadata() started.
+◇ Test s4CopyPreservesRepeatedMembershipOccurrencesAndTheirOrder() started.
+◇ Test lifecycleApplicationBridgeControlledTerminationDoesNotTouchDocuments() started.
+◇ Test s4SessionFreezesMissingWireReferenceBeforeNewTrainAppears() started.
+◇ Test s4ReadingBindingNeverCreatesTransactionOrDirtyState() started.
+◇ Test s5QtAxisMatchesEqualOrdinateCalculatedPass() started.
+◇ Test exportsAndImportsStationCSV() started.
+◇ Test s3IntegrationInvalidRulerSamplingAndRepeatedToolsDoNotCommit() started.
+◇ Test updatesForbidThroughStoreWithUndo() started.
+◇ Test nativeLifecycleCancelAndRepeatKeepSessionAndRegistry() started.
+◇ Test matchesQtHourlyGridRestartAndDashPolicy() started.
+◇ Test closureUnknownExplicitTypeDoesNotUseConfiguredDefaultType() started.
+◇ Test duplicatesAndReversesPathWithSegmentRulers() started.
+◇ Test s4AutomaticBindingWithdrawsRepeatedFirstRecord() started.
+◇ Test s3IntegrationExchangeFormatsKeepFullSecondsAndRejectPartialImport() started.
+◇ Test saveInvalidFilesystemStateDoesNotChangeCheckpoint(_:) started.
+◇ Test nativeLifecyclePreparedTargetStaysReservedUntilCancel() started.
+◇ Test integrationSparseConfigurationSurvivesSaveAsCloseAndReopen() started.
+◇ Test projectsSecondsIntoDiagramGeometry() started.
+◇ Test s3IntegrationFailedCSVImportIsAtomicAndUnknownExportRefused() started.
+◇ Test windowStateEveryPanelFacadeForwardsBothWays() started.
+◇ Test nativeLifecycleOriginalDelegateMutationMustInvalidateFinalClose() started.
+◇ Test mergesOnlyNewRailways() started.
+◇ Test terminationProtectedSourceRequiresSafeDestination() started.
+◇ Test s6ViewportMeasurementIncludesVisibleSizeForResizeNotifications() started.
+◇ Test case passing 1 argument fileExtension → "trc" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test s4SingleStationPathSegmentRetainsDiagnosticTopology() started.
+◇ Test case passing 1 argument fileExtension → "trf" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument fileExtension → "csv" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test case passing 1 argument fileExtension → "png" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+✔ Test s4AutomaticBindingUsesDirectionalChainsForGapThreshold() passed after 1.228 seconds.
+◇ Test case passing 1 argument fileExtension → "pdf" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test windowStateReconciliationHandlesMissingEntitiesAndEmptyDocuments() started.
+◇ Test case passing 1 argument fileExtension → "pyetgr" to saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) started.
+◇ Test s1RejectsMalformedTypeConfigInsteadOfOverwritingIt() started.
+◇ Test workspaceSessionPreservesInitializationTagNormalization() started.
+◇ Test s4AmbiguousRailwayReferenceSafelyRefusesExplicitBinding() started.
+◇ Test lifecycleCoordinatorExitRequestCannotBorrowCloseOrReplacementPermission() started.
+◇ Test case passing 2 arguments includeStart → false, includeEnd → false to s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) started.
+◇ Test s3BoundaryRejectsNonpositiveAndOverflowingPeriods() started.
+◇ Test transactionResetInvalidatesOldRevisionAndClearsTheSameHistory() started.
+◇ Test s3IntegrationUnknownStopDoesNotClearBusiness() started.
+◇ Test case passing 2 arguments includeStart → false, includeEnd → true to s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) started.
+◇ Test case passing 2 arguments includeStart → true, includeEnd → false to s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 2 arguments includeStart → true, includeEnd → true to s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) started.
+◇ Test externalEvidenceNoExternalChangeAllowsBoundedRepeatedAtomicSaves(_:) started.
+◇ Test s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test s6InheritedTrainPenAndExplicitZeroTypePenRemainDistinct() started.
+◇ Test case passing 1 argument name → "missing" to importSafetyLegalDefaultsZeroAndUnknownFieldsRemainAllowed(_:) started.
+◇ Test case passing 1 argument name → "empty-containers" to importSafetyLegalDefaultsZeroAndUnknownFieldsRemainAllowed(_:) started.
+◇ Test case passing 1 argument name → "nested-defaults" to importSafetyLegalDefaultsZeroAndUnknownFieldsRemainAllowed(_:) started.
+◇ Test sparseNoConfigStaysAbsent() started.
+◇ Test s4SegmentNoOpPreservesCompleteHistoryState() started.
+◇ Test case passing 1 argument fixture → "two-explicit-paths" to s4QtActualExplicitBindings(_:) started.
+◇ Test s4AuditAmbiguousRailwayEditingRefusesWithoutHistory() started.
+◇ Test case passing 1 argument fixture → "invalid-path-no-auto" to s4QtActualExplicitBindings(_:) started.
+◇ Test case passing 1 argument fixture → "path-direction-normalized" to s4QtActualExplicitBindings(_:) started.
+◇ Test case passing 1 argument fixture → "path-shared-transfer" to s4QtActualExplicitBindings(_:) started.
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test usesQtDirectionalAliasUnlessFullTrainNameIsConfigured() started.
+◇ Test s3TrainTimeDistinctDifferencesAndShifts() started.
+◇ Test case passing 1 argument fixture → "path-single-segment-cursor" to s4QtActualExplicitBindings(_:) started.
+◇ Test windowStateUndoRedoPreservesValidSelectionsAndFilters() started.
+◇ Test s4GeneralStationNamesUseExactThenBareRailwayName() started.
+◇ Test case passing 1 argument fixture → "path-empty-segment" to s4QtActualExplicitBindings(_:) started.
+◇ Test case passing 1 argument fixture → "path-empty-declaration" to s4QtActualExplicitBindings(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument fixture → "path-turnback" to s4QtActualExplicitBindings(_:) started.
+◇ Test sparseExplicitTrainZeroWidthStillInheritsAfterTypeEdit() started.
+◇ Test saveAsSuccessMovesTargetOnlyAfterWriteAndLeavesOriginal() started.
+◇ Test terminationExistingCloseIntentDoesNotStealOrDuplicatePrompt() started.
+◇ Test splitsAutomaticLineAtDirectionReversalLikeQt() started.
+◇ Test terminationAllCleanIsImmediate() started.
+◇ Test drawsAndHitsSameMinuteWrapUsingQtRelativeX() started.
+◇ Test exportsTrainEventCSV() started.
+◇ Test nativeLifecycleReplacementUsesUnifiedDecisionAndKeepsOldStateUntilAuthorized(_:) started.
+◇ Test s4MergeClearsBothOriginalAssignmentsAndUndoRestoresOrder() started.
+◇ Test integrationLossyImportSafeSaveThenCrossWindowProtection() started.
+◇ Test timetableCSVPreservesSecondsAndSameMinuteEvents() started.
+◇ Test saveRealEncodingFailureDoesNotCallWriterOrDamageOriginal() started.
+✔ Test s4AmbiguousTrainNamesRefusePathResolutionWithoutDroppingTrains() passed after 1.416 seconds.
+◇ Test registryVolumeCaseAwareReservations() started.
+◇ Test terminationEarlierCleanGrantCannotIgnoreLaterEdit() started.
+◇ Test exportProjectionsRetainCompleteActivePageConfiguration() started.
+◇ Test s6PersistedTypeSelectionAndExplicitVisibilityCommandAreDistinct() started.
+◇ Test hiddenIntermediateStationKeepsOrdinateRulerDistance() started.
+◇ Test importSafetyNewOpenUndoRedoAndDirectEditsKeepCorrectMetadataScope() started.
+◇ Test honorsQtPageHiddenTrainTypesInRenderingAndExportConfig() started.
+◇ Test transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument name → "empty" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "single" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "multiple" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "midnight" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "unicode" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "duplicate" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "custom" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "extended" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument name → "upstream-sample" to s1GUIFixtureCodecRoundTrip(_:) started.
+◇ Test case passing 1 argument operation → "undo" to saveUndoRedoDuringWriteUsesActualDiskCheckpoint(_:) started.
+◇ Test case passing 1 argument operation → "redo" to saveUndoRedoDuringWriteUsesActualDiskCheckpoint(_:) started.
+◇ Test case passing 1 argument protected → false to investigationSaveAsSeparatesActiveClaimFromImportProvenance(_:) started.
+◇ Test case passing 1 argument protected → true to investigationSaveAsSeparatesActiveClaimFromImportProvenance(_:) started.
+◇ Test case passing 1 argument kind → "encode" to registryFailuresAndCancellationDoNotLeak(_:) started.
+◇ Test case passing 1 argument kind → "write" to registryFailuresAndCancellationDoNotLeak(_:) started.
+◇ Test case passing 1 argument kind → "cancel" to registryFailuresAndCancellationDoNotLeak(_:) started.
+◇ Test case passing 1 argument failure → "encoding" to lifecycleCoordinatorSaveFailurePreservesFileCheckpointAndCanRetry(_:) started.
+◇ Test case passing 1 argument failure → "writing" to lifecycleCoordinatorSaveFailurePreservesFileCheckpointAndCanRetry(_:) started.
+◇ Test case passing 1 argument operation → "edit" to nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) started.
+◇ Test case passing 1 argument operation → "undo" to nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) started.
+◇ Test case passing 1 argument operation → "redo" to nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) started.
+◇ Test case passing 1 argument operation → "same-state" to nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) started.
+◇ Test case passing 1 argument operation → "edit" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "trc" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "undo" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "trf" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "redo" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "csv" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "same-state" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "png" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "new" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "pdf" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "open" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument format → "json" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument format → "pyetgr" to importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) started.
+◇ Test case passing 1 argument operation → "direct" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument operation → "legacy" to lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) started.
+◇ Test case passing 1 argument scenario → "midnight" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "equal" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "unbound" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "seconds" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "48hours" to s5QtInterpolation(_:) started.
+✔ Test s5RulerUndefinedModeTieAndInvalidOptionsAreExplicit() passed after 1.522 seconds.
+◇ Test case passing 1 argument scenario → "reverse" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "ordinate" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "ordinate-zero" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument scenario → "ordinate-symmetric-up-first" to s5QtInterpolation(_:) started.
+◇ Test case passing 1 argument text → "" to s3QtASCIIParsingRetainsNull(_:) started.
+◇ Test case passing 1 argument text → "0800" to s3QtASCIIParsingRetainsNull(_:) started.
+◇ Test case passing 1 argument text → "08:00:00:1" to s3QtASCIIParsingRetainsNull(_:) started.
+◇ Test case passing 1 argument name → "missing" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "empty" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "rules-only" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "color-only" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "line-only" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "explicit-zero" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument name → "global-inheritance" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument change → "content" to externalEvidenceChangedActiveFileIsRefusedWithoutLosingEdits(_:) started.
+◇ Test case passing 1 argument name → "transparent" to saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) started.
+◇ Test case passing 1 argument change → "same-bytes-replacement" to externalEvidenceChangedActiveFileIsRefusedWithoutLosingEdits(_:) started.
+◇ Test case passing 1 argument change → "mtime-only" to externalEvidenceChangedActiveFileIsRefusedWithoutLosingEdits(_:) started.
+◇ Test case passing 1 argument differentTarget → false to saveReentrantRequestsAreFIFOForSameAndDifferentTargets(_:) started.
+◇ Test case passing 1 argument differentTarget → true to saveReentrantRequestsAreFIFOForSameAndDifferentTargets(_:) started.
+◇ Test case passing 1 argument duplicate → false to s5QtRulerTargetMatchesAdjacentStationBeforeDistantExactName(_:) started.
+◇ Test case passing 1 argument duplicate → true to s5QtRulerTargetMatchesAdjacentStationBeforeDistantExactName(_:) started.
+◇ Test case passing 1 argument name → "missing-both" to close001StationRenameOnlyUpdatesDeclaredMatchingBoundary(_:) started.
+◇ Test case passing 1 argument name → "explicit-matching" to close001StationRenameOnlyUpdatesDeclaredMatchingBoundary(_:) started.
+◇ Test case passing 1 argument name → "explicit-nonlocal" to close001StationRenameOnlyUpdatesDeclaredMatchingBoundary(_:) started.
+◇ Test case passing 1 argument kind → "same" to registrySaveAndExportRejectAnotherOwnersAliases(_:) started.
+◇ Test case passing 1 argument kind → "symlink" to registrySaveAndExportRejectAnotherOwnersAliases(_:) started.
+◇ Test case passing 1 argument kind → "hardlink" to registrySaveAndExportRejectAnotherOwnersAliases(_:) started.
+✔ Test s3BoundaryNormalizedShiftChecksAdditionBeforeModulo() passed after 1.585 seconds.
+◇ Test case passing 1 argument text → "08:00:xx" to s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) started.
+◇ Test case passing 1 argument text → "-01:00" to s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) started.
+◇ Test case passing 1 argument text → "08::30" to s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) started.
+◇ Test case passing 1 argument text → "08:00:60" to s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) started.
+◇ Test case passing 1 argument cancel → false to saveImportedTRCRoutesToFullSaveAsWithoutOverwritingExchange(_:) started.
+◇ Test case passing 1 argument cancel → true to saveImportedTRCRoutesToFullSaveAsWithoutOverwritingExchange(_:) started.
+◇ Test case passing 1 argument name → "missing-both" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument name → "missing-start" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument alias → "same" to registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) started.
+◇ Test case passing 1 argument name → "missing-end" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument alias → "symlink" to registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) started.
+◇ Test case passing 1 argument name → "empty" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument alias → "hardlink" to registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) started.
+◇ Test case passing 1 argument name → "explicit-nonlocal" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument alias → "normalized" to registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) started.
+◇ Test case passing 1 argument name → "explicit-matching" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument name → "empty-start" to close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) started.
+◇ Test case passing 1 argument operation → "edit" to nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test case passing 1 argument operation → "undo" to nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test case passing 1 argument operation → "redo" to nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test case passing 1 argument operation → "same-state" to nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test case passing 1 argument operation → "replace" to nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) started.
+◇ Test case passing 2 arguments hours → 24, mask → 0 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test case passing 2 arguments hours → 24, mask → 1 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test case passing 2 arguments hours → 24, mask → 2 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+◇ Test case passing 2 arguments hours → 24, mask → 3 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test case passing 2 arguments hours → 48, mask → 0 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test case passing 1 argument stage → "encode" to registryReentrantOtherSessionCannotTakeReservedTarget(_:) started.
+◇ Test case passing 2 arguments hours → 48, mask → 1 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument stage → "writer" to registryReentrantOtherSessionCannotTakeReservedTarget(_:) started.
+◇ Test case passing 1 argument stage → "completion" to registryReentrantOtherSessionCannotTakeReservedTarget(_:) started.
+◇ Test case passing 2 arguments hours → 48, mask → 2 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+◇ Test case passing 2 arguments hours → 48, mask → 3 to s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s4FieldMatchingIsDirectionalAndExactNameTakesPriority() passed after 1.716 seconds.
+◇ Test case passing 3 arguments text → "08:00:60", seconds → 28860, formatted → "8:01:00" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+◇ Test case passing 3 arguments text → "08:60:00", seconds → 32400, formatted → "9:00:00" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+◇ Test case passing 3 arguments text → "08::30", seconds → 28830, formatted → "8:00:30" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+◇ Test case passing 3 arguments text → "08:00:xx", seconds → 28800, formatted → "8:00:00" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+◇ Test case passing 3 arguments text → "25:00:00", seconds → 90000, formatted → "25:00:00" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+✔ Test roundTripsForbidDisplaySettingsIncludingEmptySets() passed after 1.718 seconds.
+✔ Test generatesTimetableFromRuler() passed after 1.718 seconds.
+✔ Test keepsExplicitZeroPageSettingsAndOptionsDistinctFromMissingDefaults() passed after 1.718 seconds.
+✔ Test roundTripsQtPageDrawingColors() passed after 1.718 seconds.
+◇ Test case passing 3 arguments text → "08:00", seconds → 28800, formatted → "8:00:00" to s3QtASCIIParsingMatchesFrozenSource(_:_:_:) started.
+✔ Test automaticBindingCountsCoincidentRailwayStations() passed after 1.719 seconds.
+✔ Test writesNewPathAndRouting() passed after 1.718 seconds.
+✔ Test importsRealLegacySampleWhenAvailable() passed after 1.719 seconds.
+✔ Test s5QtRuler(_:) with 9 test cases passed after 1.719 seconds.
+✔ Test s5QtGlobalInterpolationBridgesTransferAndEmptySegments() passed after 1.719 seconds.
+✔ Test s1FallsBackPerFieldOnlyWhenAbsent() passed after 1.719 seconds.
+✔ Test roundTripsQtOrdinateRulerSelection() passed after 1.719 seconds.
+✔ Test sectionCountsFollowOneWayStationIntervalChains() passed after 1.720 seconds.
+✔ Test s5InterpolationMergesUnboundRowsWithoutLosingMetadata() passed after 1.720 seconds.
+✔ Test persistsTrainTags() passed after 1.720 seconds.
+✔ Test s3IntegrationJSONSecondCarryUsesOfficialParser() passed after 1.720 seconds.
+✔ Test synthesizesMedianRulerFromTrains() passed after 1.720 seconds.
+✔ Test s3IntegrationCompletedEditorInput(_:) with 3 test cases passed after 1.720 seconds.
+◇ Test case passing 1 argument change → "edit" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test case passing 1 argument change → "undo" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test case passing 1 argument change → "redo" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test case passing 1 argument change → "same-state" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test case passing 1 argument change → "new" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+◇ Test case passing 1 argument change → "session" to lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) started.
+✔ Test filtersStationDisplayByQtLevelAndVisibility() passed after 1.721 seconds.
+◇ Test case passing 1 argument failure → "syntax" to importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) started.
+◇ Test case passing 1 argument failure → "empty" to importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) started.
+◇ Test case passing 1 argument failure → "array" to importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) started.
+◇ Test case passing 1 argument failure → "missing" to importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) started.
+✔ Test encodesNativeTrainColor() passed after 1.721 seconds.
+✔ Test s3BoundaryNonASCIIIsExplicitlyUnsupported() passed after 1.721 seconds.
+✔ Test s3IntegrationQtJSONRoundTripAndCrossCycleRuntime(_:) with 2 test cases passed after 1.723 seconds.
+✔ Test preservesAndRendersQtThreeLevelVerticalGrid() passed after 1.722 seconds.
+✔ Test s1ReadsStandardQtTypeConfigAndPreservesExtensions() passed after 1.722 seconds.
+✔ Test s4QtActualAutomaticBindings(_:) with 22 test cases passed after 1.722 seconds.
+◇ Test case passing 1 argument name → "normal" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "unknown-passenger" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "legacy" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "conflict" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "skipped-train" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "skipped-stop" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+◇ Test case passing 1 argument name → "defaulted-time" to importSafetyDiagnosticPolicyAndSessionProvenance(_:) started.
+✔ Test s3QtASCIIParsingReportsUnsafeOverflow() passed after 1.722 seconds.
+◇ Test case passing 1 argument field → "null" to s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument field → """" to s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument field → ""bad"" to s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument field → "17" to s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument field → "{"extension":true}" to s3IntegrationTimeProvenanceIsNotMidnight(_:) started.
+◇ Test case passing 1 argument dirty → false to saveExportCannotOverwriteActiveFullDocument(_:) started.
+◇ Test case passing 1 argument dirty → true to saveExportCannotOverwriteActiveFullDocument(_:) started.
+✔ Test s5GreedyAxisRetainsCalculatedPassAtEqualOrdinate() passed after 1.726 seconds.
+◇ Test case passing 1 argument name → "missing" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "empty" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "rules-only" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "color-only" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "line-only" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "explicit-zero" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+◇ Test case passing 1 argument name → "global-inheritance" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "transparent" to sparseRawQtConfigDirectlyThroughSwift(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument operation → "open" to saveOldDocumentCompletionCannotChangeReplacement(_:) started.
+◇ Test case passing 1 argument operation → "new" to saveOldDocumentCompletionCannotChangeReplacement(_:) started.
+✔ Test preservesTrainStopOperationalFields() passed after 2.024 seconds.
+✔ Test s4ConsumerAllExplicitPathsContributeWithoutRebindingSubset() passed after 2.024 seconds.
+✔ Test s5QtGreedyEngine(_:) with 14 test cases passed after 2.025 seconds.
+◇ Test case passing 1 argument scenario → "ordered" to s5QtCorrection(_:) started.
+◇ Test case passing 1 argument scenario → "swap" to s5QtCorrection(_:) started.
+◇ Test case passing 1 argument scenario → "midnight" to s5QtCorrection(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument scenario → "head" to s5QtCorrection(_:) started.
+◇ Test case passing 1 argument scenario → "fielded" to s5QtCorrection(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument scenario → "threshold" to s5QtCorrection(_:) started.
+◇ Test case passing 1 argument mode → "cancel" to investigationCancelledOrFailedSaveAsPreservesOriginalRegistration(_:) started.
+◇ Test case passing 1 argument mode → "occupied" to investigationCancelledOrFailedSaveAsPreservesOriginalRegistration(_:) started.
+◇ Test case passing 1 argument mode → "write" to investigationCancelledOrFailedSaveAsPreservesOriginalRegistration(_:) started.
+✔ Test s4NegativeAutoThresholdPreservesExplicitPathAndEmptyDeclaration() passed after 2.084 seconds.
+◇ Test case passing 1 argument stage → "encode" to savePropagatesOriginalDependencyError(_:) started.
+◇ Test case passing 1 argument stage → "write" to savePropagatesOriginalDependencyError(_:) started.
+◇ Test case passing 1 argument afterPhysicalWrite → false to integrationLegacyWritesDuringFIFOAreTrackedAndBlockQuit(_:) started.
+◇ Test case passing 1 argument afterPhysicalWrite → true to integrationLegacyWritesDuringFIFOAreTrackedAndBlockQuit(_:) started.
+✔ Test s4InvalidPersistedPathFlagAndDirectionAreRecomputedLikeQt() passed after 2.084 seconds.
+✔ Test s5PlannerUsesOfficialGapRatherThanMinuteScanning() passed after 2.085 seconds.
+◇ Test case passing 1 argument change → "renamed" to importSafetyCapturedAndLiveSourceIdentityBothRemainProtected(_:) started.
+◇ Test case passing 1 argument change → "retargeted-link" to importSafetyCapturedAndLiveSourceIdentityBothRemainProtected(_:) started.
+✔ Test importsSecondPrecisionAndDirectionalNamesFromTRF() passed after 2.085 seconds.
+✔ Test s3BoundaryNegativeExplicitPeriodsRemainSigned() passed after 2.085 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test importSafetyUnknownDiagnosticDefaultsToProtectedRegardlessOfSeverity() passed after 2.097 seconds.
+✔ Test interpolatesMissingStationsByMileage() passed after 2.099 seconds.
+✔ Test s1StandardEmptyConfigWinsOverConflictingLegacyFields() passed after 2.099 seconds.
+◇ Test case passing 1 argument fileExtension → "trc" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument fileExtension → "trf" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument fileExtension → "csv" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument fileExtension → "png" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument fileExtension → "pdf" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument fileExtension → "unknown" to saveServiceRejectsNonFullDocumentTargets(_:) started.
+◇ Test case passing 1 argument name → "missing" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "empty" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "rules-only" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "color-only" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "line-only" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "explicit-zero" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "global-inheritance" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+◇ Test case passing 1 argument name → "transparent" to importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+◇ Test case passing 1 argument text → "" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "8:" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "8:0" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "08:00:" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "08:60" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "08:00:60" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "bad" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "-01:00" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "08::30" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "９:００" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "48:00:00" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+◇ Test case passing 1 argument text → "999999999999999999:00" to s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) started.
+✔ Test s5CorrectionDoesNotRewriteClocksOrUndeclaredEndpoints() passed after 2.164 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s4ConsumerFieldedStationsUseBoundCanonicalStation() passed after 2.179 seconds.
+◇ Test case passing 1 argument name → "missing-both" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "missing-start" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "missing-end" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "empty" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "explicit-nonlocal" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "explicit-matching" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+◇ Test case passing 1 argument name → "empty-start" to close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) started.
+✔ Test s5GreedyOverflowInputFailsWithoutArithmeticTrap() passed after 2.180 seconds.
+◇ Test case passing 1 argument kind → "modify" to registryExternalVersionChangesRefuseOverwrite(_:) started.
+◇ Test case passing 1 argument kind → "replace" to registryExternalVersionChangesRefuseOverwrite(_:) started.
+◇ Test case passing 1 argument kind → "delete" to registryExternalVersionChangesRefuseOverwrite(_:) started.
+◇ Test case passing 1 argument kind → "during-encode" to registryExternalVersionChangesRefuseOverwrite(_:) started.
+◇ Test case passing 1 argument name → "missing-both" to close001UnrelatedTimetableFieldsPreserveEndpoints(_:) started.
+◇ Test case passing 1 argument name → "missing-start" to close001UnrelatedTimetableFieldsPreserveEndpoints(_:) started.
+◇ Test case passing 1 argument name → "explicit-nonlocal" to close001UnrelatedTimetableFieldsPreserveEndpoints(_:) started.
+◇ Test case passing 1 argument action → "edit" to lifecycleCoordinatorReentrantOperationCheckCannotConsumeStaleAuthorization(_:) started.
+◇ Test case passing 1 argument action → "new-request" to lifecycleCoordinatorReentrantOperationCheckCannotConsumeStaleAuthorization(_:) started.
+◇ Test case passing 1 argument order → [1, 0] to s4QtActualRuntimeAssignmentOrderAndCanonicalReopen(_:) started.
+◇ Test case passing 1 argument order → [0, 1] to s4QtActualRuntimeAssignmentOrderAndCanonicalReopen(_:) started.
+◇ Test case passing 1 argument name → "empty" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+◇ Test case passing 1 argument name → "single" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+◇ Test case passing 1 argument name → "multiple" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "midnight" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+◇ Test case passing 1 argument name → "unicode" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "duplicate" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "custom" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+◇ Test case passing 1 argument name → "extended" to s1GUIFixtureQtTypeSemanticComparison(_:) started.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s1MigratesLegacyRootConfigWithoutLosingOtherFields() passed after 2.517 seconds.
+✔ Test s1MissingPassengerDefaultsToAutoAndUnknownIntegerSurvives() passed after 2.514 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+✔ Test preservesUnknownPayloadAndMultipleRailwaysOnSave() passed after 2.550 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s5CorrectionReordersRowsPreservingTheirWholePayload() passed after 2.553 seconds.
+◇ Test case passing 1 argument kind → "directory" to saveInvalidFilesystemStateDoesNotChangeCheckpoint(_:) started.
+◇ Test case passing 1 argument kind → "missing-parent" to saveInvalidFilesystemStateDoesNotChangeCheckpoint(_:) started.
+◇ Test case passing 1 argument kind → "parent-is-file" to saveInvalidFilesystemStateDoesNotChangeCheckpoint(_:) started.
+✔ Test s5GreedyPreservesWholeOriginalRowsAndUndeclaredEndpoints() passed after 2.554 seconds.
+◇ Test case passing 1 argument path → "transaction" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "legacy-page" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "legacy-station" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "import-railway" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "session-direct" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "workspace-direct" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+◇ Test case passing 1 argument path → "legacy-flag" to saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) started.
+✔ Test sparseLocalDefaultWidthsAreResolvedWithoutBecomingOverrides() passed after 2.555 seconds.
+✔ Test s3IntegrationRealMidnightIsKnownAndMissingRemainsMissing() passed after 2.555 seconds.
+✔ Test sparsePreservesIndependentGlobalDefaults() passed after 2.559 seconds.
+◇ Test case passing 1 argument name → "missing-both" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "missing-start" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "missing-end" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "empty" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "explicit-nonlocal" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "explicit-matching" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+◇ Test case passing 1 argument name → "empty-start" to close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) started.
+✔ Test s4StickyAmbiguousReferenceDoesNotResolveAfterDuplicateRemoved() passed after 2.555 seconds.
+◇ Test case passing 1 argument name → "ordinary.pyetgr" to externalEvidenceNoExternalChangeAllowsBoundedRepeatedAtomicSaves(_:) started.
+◇ Test case passing 1 argument name → ":private:tmp:literal.pyetgr" to externalEvidenceNoExternalChangeAllowsBoundedRepeatedAtomicSaves(_:) started.
+◇ Test case passing 1 argument field → "0" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test case passing 1 argument field → "-1" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test case passing 1 argument field → "9007199254740993" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test case passing 1 argument field → "1e100" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test case passing 1 argument field → ""bad"" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+◇ Test case passing 1 argument field → "null" to s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) started.
+✔ Test normalisesSameMinuteSecondWrapAgainstQtTrainTime() passed after 2.561 seconds.
+✔ Test s3IntegrationQtActualIntervalExchangeAndStopSeconds(_:_:) with 4 test cases passed after 2.557 seconds.
+✔ Test s4QtActualExplicitBindings(_:) with 8 test cases passed after 2.557 seconds.
+✔ Test removesConsecutiveDuplicateStops() passed after 2.557 seconds.
+✔ Test separatesQtUpDownIntervalCountColumns() passed after 2.557 seconds.
+◇ Test case passing 1 argument decision → "save" to nativeLifecycleReplacementUsesUnifiedDecisionAndKeepsOldStateUntilAuthorized(_:) started.
+◇ Test case passing 1 argument decision → "discard" to nativeLifecycleReplacementUsesUnifiedDecisionAndKeepsOldStateUntilAuthorized(_:) started.
+◇ Test case passing 1 argument decision → "cancel" to nativeLifecycleReplacementUsesUnifiedDecisionAndKeepsOldStateUntilAuthorized(_:) started.
+✔ Test s4AllExplicitPathsParticipateInBinding() passed after 2.557 seconds.
+✔ Test s3TrainTimeUnknownAndExtendedHours() passed after 2.558 seconds.
+✔ Test roundTripsQtSavedTrainFilters() passed after 2.558 seconds.
+◇ Test case passing 1 argument operation → "inspector" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "visibility" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "rule" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "move-rule" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "type-style" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "invalid-rule" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+◇ Test case passing 1 argument operation → "invalid-move" to transactionActualWorkspaceNoOpsPreserveRedo(_:) started.
+✔ Test sidebarUsesSelectedRulerAndAggregatesHiddenStationIntervals() passed after 2.558 seconds.
+✔ Test s1GUIFixtureCodecRoundTrip(_:) with 9 test cases passed after 2.558 seconds.
+✔ Test s1PassengerEnumLabelsAndRawValuesMatchQt() passed after 2.558 seconds.
+✔ Test roundTripsDirectionalTrainNumbersWithoutOverwritingAliases() passed after 2.558 seconds.
+✔ Test s4EncoderRefusesStickyMissingReferenceThatWouldReconnectOnReopen() passed after 2.557 seconds.
+✔ Test s3IntegrationInvalidOriginalSurvivesUnrelatedEdit() passed after 2.557 seconds.
+✔ Test s3IntegrationExchangePreservesExcludedBoundarySeconds() passed after 2.557 seconds.
+✔ Test s3IntegrationEventsUse48HourPeriodAndExactStopTime() passed after 2.557 seconds.
+✔ Test preservesTrainPassengerProperty() passed after 2.557 seconds.
+✔ Test automaticallySetsPenStylesFromCategory() passed after 2.557 seconds.
+✔ Test s3BoundaryPeriodEdgesPreserveRecordedClocks() passed after 2.557 seconds.
+✔ Test decodesLegacySingleLineDocument() passed after 2.557 seconds.
+✔ Test s4AuditUpMileageNeverMixesCounterAndOrdinaryCoordinates() passed after 2.557 seconds.
+✔ Test s5InterpolationEqualTimesMeansOneFullPeriod() passed after 2.557 seconds.
+✔ Test s4ConsumerUnknownTimeDoesNotBridgeBoundMetricRecords() passed after 2.557 seconds.
+✔ Test s5QtInterpolation(_:) with 9 test cases passed after 2.557 seconds.
+✔ Test s3TrainTimeCodableCannotBypassClockInvariant() passed after 2.557 seconds.
+✔ Test exchangesRulerAndForbidCSV() passed after 2.557 seconds.
+✔ Test validatesPathReferences() passed after 2.557 seconds.
+✔ Test greedilyFindsConflictFreeDeparture() passed after 2.557 seconds.
+✔ Test neverConnectsIndependentRailwaysAcrossPageGap() passed after 2.557 seconds.
+✔ Test preservesStopOperationalFieldsDuringShiftAndCSVExchange() passed after 2.557 seconds.
+✔ Test exportsAndImportsTrainInfoCSV() passed after 2.557 seconds.
+✔ Test parsesRoutingTextAndMarksVirtualEntries() passed after 2.557 seconds.
+✔ Test correctsTimetableOrderAcrossMidnight() passed after 2.557 seconds.
+✔ Test s3QtASCIIParsingRetainsNull(_:) with 3 test cases passed after 2.557 seconds.
+✔ Test preservesTrainPenStyle() passed after 2.557 seconds.
+✔ Test importsHeaderlessQtTimetableCSVByAppending() passed after 2.557 seconds.
+✔ Test s5InterpolationNormalizesAcrossMidnight() passed after 2.557 seconds.
+✔ Test calculatesRoutingMileage() passed after 2.557 seconds.
+✔ Test queriesQtIntervalPairsOnlyAtRecordedTimetableStations() passed after 2.557 seconds.
+✔ Test s6ViewportRejectsTransientInvalidMeasurementsAndPreservesScrollOffsets() passed after 2.557 seconds.
+✔ Test usesPageSecondsPerPixelForGeometryAndRoundTrip() passed after 2.557 seconds.
+✔ Test s3BoundaryClockUpperLimitAndHMSIntermediateOverflow() passed after 2.557 seconds.
+✔ Test preservesSecondsNamesAndStationFlagsInTRC() passed after 2.557 seconds.
+✔ Test preservesTrainLineColor() passed after 2.557 seconds.
+✔ Test savedFilterKeepsQtPassengerPredicateQuirk() passed after 2.557 seconds.
+✔ Test automaticBindingCountsUnboundTimetableStopsLikeQt() passed after 2.557 seconds.
+✔ Test s3TrainTimeRejectsUnknownZeroPeriodAndOverflow() passed after 2.557 seconds.
+✔ Test exchangesLegacyTRC() passed after 2.557 seconds.
+✔ Test s4EncoderRefusesDanglingResolvedTrainIdentity() passed after 2.557 seconds.
+✔ Test countsTrainThroughUnlistedIntermediateStations() passed after 2.556 seconds.
+✔ Test intervalPairDetailsPreserveCrossMidnightTimingAndExport() passed after 2.556 seconds.
+✔ Test s3BoundaryCodableRoundTripsUnknownMidnightAndLimit() passed after 2.556 seconds.
+✔ Test preservesQtTagDirectoryAndNotes() passed after 2.556 seconds.
+✔ Test importsHeaderlessQtTrainInfoCSVWithoutLosingTimetable() passed after 2.556 seconds.
+✔ Test s3IntegrationPermissiveQtInputKeepsOriginalAndProtectsSource(_:) with 4 test cases passed after 2.556 seconds.
+✔ Test copiesArrivalAndDepartureWithinStop() passed after 2.556 seconds.
+✔ Test appliesBatchTrainOperations() passed after 2.556 seconds.
+✔ Test usesQtMileageCoefficientWithoutArtificialStationSpacing() passed after 2.556 seconds.
+✔ Test s4ConsumerDeletedExplicitSourceNeverFallsBack() passed after 2.556 seconds.
+✔ Test s3BoundaryForwardWithinPeriodSuccessAndRejection() passed after 2.556 seconds.
+✔ Test s1ReportsExistingLossyImportFallbacksWithoutChangingTimeRules() passed after 2.556 seconds.
+✔ Test closureAllBuiltinTypesAndRulesMatchFrozenQt() passed after 2.559 seconds.
+✔ Test s5QtRulerTargetMatchesAdjacentStationBeforeDistantExactName(_:) with 2 test cases passed after 2.557 seconds.
+✔ Test s3IntegrationQtUnequalMultiStationExchangeAcrossPeriods(_:_:) with 8 test cases passed after 2.556 seconds.
+✔ Test s4AuditDuplicateRailwayNamesKeepSeparateGeometryAndCounts() passed after 2.556 seconds.
+✔ Test s3QtASCIIParsingMatchesFrozenSource(_:_:_:) with 6 test cases passed after 2.556 seconds.
+✔ Test findsStationAndIntervalHeadwayConflicts() passed after 2.556 seconds.
+✔ Test s4BindingDoesNotRewriteUnknownTimesOrUndeclaredTerminals() passed after 2.556 seconds.
+✔ Test nativeLifecycleSaveAsCancelKeepsWindow() passed after 2.566 seconds.
+✔ Test registryTargetAliasChangedDuringEncodingCannotReachOtherOwner() passed after 2.566 seconds.
+✔ Test terminationDiscardThenCancelPreservesBothDocuments() passed after 2.566 seconds.
+✔ Test editsTrainStopOrderAndTerminals() passed after 2.566 seconds.
+✔ Test lifecycleCoordinatorMissingOrDeallocatedTargetRecovers() passed after 2.566 seconds.
+✔ Test mergesRoutingEntriesAndRemovesSourceRouting() passed after 2.566 seconds.
+✔ Test registryCloseDuringEncodingReleasesAfterOperationReturns() passed after 2.566 seconds.
+✔ Test transactionActualWorkspaceCommandsCommitExactlyOnce(_:) with 8 test cases passed after 2.566 seconds.
+✔ Test windowStateOpenNewPreserveOriginalResetRules() passed after 2.566 seconds.
+✔ Test terminationUndoRedoSameStateStillInvalidatesDecision() passed after 2.566 seconds.
+✔ Test lifecycleAttachmentCanInstallBeforeFirstActivationAfterDelegateIsReady() passed after 2.566 seconds.
+✔ Test s6AbsentAndEmptyPagesInheritRootThroughSaveEditAndHistory(_:) with 2 test cases passed after 2.566 seconds.
+✔ Test separateWindowStoresKeepDocumentsAndUndoIndependent() passed after 2.566 seconds.
+✔ Test s4ExplicitAssignmentCancellationRestoresMemberPositionOnUndo() passed after 2.566 seconds.
+✔ Test s3IntegrationRefusedAndNoOpEditsKeepRedo() passed after 2.566 seconds.
+✔ Test decodesAndEncodesForbidWindows() passed after 2.163 seconds.
+✔ Test preservesTypedPathSegmentsAndRulers() passed after 2.163 seconds.
+✔ Test s4InvalidExplicitPathNeverFallsBackToAutomatic() passed after 2.162 seconds.
+✔ Test s4EncoderRefusesStickyAmbiguityMadeUniqueBeforeSave() passed after 2.162 seconds.
+✔ Test parsesClockTime() passed after 2.162 seconds.
+✔ Test savedFilterEditorRetainsTypingLineButOmitsBlankRegexOnSave() passed after 2.163 seconds.
+✔ Test s5GreedyDoesNotFallbackFromInvalidExplicitPath() passed after 2.162 seconds.
+✔ Test s3IntegrationRecordedTimeCodablePreservesClassification() passed after 2.162 seconds.
+✔ Test exportsAndImportsTimetableCSV() passed after 2.161 seconds.
+✔ Test restoresDocumentHistory() passed after 2.161 seconds.
+✔ Test s4EncoderRefusesResolvedIdentityWithAmbiguousWireName() passed after 2.161 seconds.
+✔ Test s5RulerUsesOfficialModeAndSeparatesAttachments() passed after 2.161 seconds.
+✔ Test s4AutomaticBindingKeepsBothRailwaysWithSharedStationNames() passed after 2.160 seconds.
+✔ Test preservesStationAttributes() passed after 2.160 seconds.
+✔ Test validatesMileageAndUnknownStation() passed after 2.160 seconds.
+✔ Test automaticallySetsBusinessStopsFromPassengerStations() passed after 2.153 seconds.
+✔ Test rejectsQtTimetableCSVWithoutValidRows() passed after 2.140 seconds.
+✔ Test interpolatesAcrossDiagramPeriodAndAnnotatesEstimatedPasses() passed after 1.739 seconds.
+✔ Test s6MacCommandMapsToFrozenQtLogicalControl() passed after 1.736 seconds.
+✔ Test closureBuiltinDefaultTypeIsEffectiveButNotMaterialized() passed after 1.736 seconds.
+✔ Test findsShortestRouteAcrossRailways() passed after 1.650 seconds.
+✔ Test comparesTimetables() passed after 1.622 seconds.
+✔ Test s3IntegrationTimeProvenanceIsNotMidnight(_:) with 5 test cases passed after 1.622 seconds.
+✔ Test s4AuditSidebarUsesWholeDocumentBindingOnPartialRailwayPage() passed after 1.616 seconds.
+✔ Test s4ConsumerMetricDoesNotGuessAmongMultipleRailways() passed after 1.616 seconds.
+✔ Test explicitPathBindingRestoresCursorAfterSingleStationSegment() passed after 1.616 seconds.
+✔ Test s5CrossCycleForbidUnsafeOfficialCandidateCannotOverwriteOriginal() passed after 1.616 seconds.
+✔ Test sparseRawQtConfigDirectlyThroughSwift(_:) with 8 test cases passed after 1.614 seconds.
+✔ Test s4AutomaticBindingTurnbackSharesRecordAndSuppressesLabels() passed after 1.614 seconds.
+✔ Test s4ConsumerSharedGraphQualifiesEventsAndConflictsByRailway() passed after 1.614 seconds.
+✔ Test s4StickyMissingReferenceDoesNotAttachNewSameNamedObject() passed after 1.613 seconds.
+✔ Test countsIntervalTrafficByCategory() passed after 1.613 seconds.
+✔ Test appliesQtTimeMarkDisplayModes() passed after 1.613 seconds.
+✔ Test rejectsHeaderedTimetableCSVWithoutValidTimes() passed after 1.508 seconds.
+✔ Test intervalPairQueryUsesExplicitMultiRailwayPath() passed after 1.379 seconds.
+✔ Test decodesLegacyCircuitAsRouting() passed after 1.379 seconds.
+✔ Test usesOrdinateRulerForVerticalGeometry() passed after 1.379 seconds.
+✔ Test s3TrainTimeClockRolesStaySeparate() passed after 1.379 seconds.
+✔ Test roundTripsAndAppliesQtStartEndLabelVisibilityRules() passed after 1.379 seconds.
+✔ Test s4ConsumerSameNamedDistinctTrainsAreNotTheSameConflictObject() passed after 1.378 seconds.
+✔ Test s5QtCorrection(_:) with 6 test cases passed after 1.497 seconds.
+✔ Test roundTripsTrainAutoItemAndWritesDefaultForNewTrains() passed after 1.378 seconds.
+✔ Test s3IntegrationEditorRejectsIncompleteOrUnsafeDraft(_:) with 12 test cases passed after 1.378 seconds.
+✔ Test calculatesTrainIntervalMetrics() passed after 1.378 seconds.
+✔ Test s3IntegrationSecondsDriveBusinessEventsMetricsAndRuler() passed after 1.377 seconds.
+✔ Test normalizesMalformedPathRulerSegments() passed after 1.377 seconds.
+✔ Test skippedMalformedTrainDoesNotShiftTypeStyleResolution() passed after 1.377 seconds.
+✔ Test importsETRCTrfTrain() passed after 1.377 seconds.
+✔ Test s5QtGlobalInterpolationUsesOfficialPartialCounterDenominator() passed after 1.378 seconds.
+✔ Test s5QtSymmetricRulerUsesDownValuesEvenWithExplicitUpNodes() passed after 1.377 seconds.
+✔ Test exchangesTRCRoutingOrderWithQtIndices() passed after 1.377 seconds.
+✔ Test generatesRulerFromSpeedAndMileage() passed after 1.376 seconds.
+✔ Test detectsTrainCrossingForbidWindow() passed after 1.376 seconds.
+✔ Test s3FrozenQtTimeProbeRunsAndMatchesSwift() passed after 1.378 seconds.
+✔ Test exportsAndImportsStationCSV() passed after 1.375 seconds.
+✔ Test matchesQtHourlyGridRestartAndDashPolicy() passed after 1.375 seconds.
+✔ Test matchesOriginalQtConfigGeometryFixtures() passed after 1.379 seconds.
+✔ Test s4AutomaticBindingWithdrawsRepeatedFirstRecord() passed after 1.375 seconds.
+✔ Test s3IntegrationExchangeFormatsKeepFullSecondsAndRejectPartialImport() passed after 1.375 seconds.
+✔ Test projectsSecondsIntoDiagramGeometry() passed after 1.339 seconds.
+✔ Test s3IntegrationFailedCSVImportIsAtomicAndUnknownExportRefused() passed after 1.338 seconds.
+✔ Test s6ViewportMeasurementIncludesVisibleSizeForResizeNotifications() passed after 1.338 seconds.
+✔ Test s4SingleStationPathSegmentRetainsDiagnosticTopology() passed after 1.338 seconds.
+✔ Test s1RejectsMalformedTypeConfigInsteadOfOverwritingIt() passed after 1.338 seconds.
+✔ Test s4AmbiguousRailwayReferenceSafelyRefusesExplicitBinding() passed after 1.338 seconds.
+✔ Test s3BoundaryRejectsNonpositiveAndOverflowingPeriods() passed after 1.338 seconds.
+✔ Test s3IntegrationUnknownStopDoesNotClearBusiness() passed after 1.337 seconds.
+✔ Test s3IntegrationInvalidPeriodPreservesRawAndRefusesCalculation(_:) with 6 test cases passed after 1.275 seconds.
+✔ Test sparseNoConfigStaysAbsent() passed after 1.275 seconds.
+✔ Test usesQtDirectionalAliasUnlessFullTrainNameIsConfigured() passed after 1.216 seconds.
+✔ Test s3TrainTimeDistinctDifferencesAndShifts() passed after 1.216 seconds.
+✔ Test s4GeneralStationNamesUseExactThenBareRailwayName() passed after 1.212 seconds.
+✔ Test splitsAutomaticLineAtDirectionReversalLikeQt() passed after 1.151 seconds.
+✔ Test exportsTrainEventCSV() passed after 1.150 seconds.
+✔ Test timetableCSVPreservesSecondsAndSameMinuteEvents() passed after 1.150 seconds.
+✔ Test hiddenIntermediateStationKeepsOrdinateRulerDistance() passed after 1.150 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+✔ Test roundTripsExtendedQtTrainTimesWithoutWrappingAtMidnight() passed after 1.436 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s1GUIFixtureQtTypeSemanticComparison(_:) with 8 test cases passed after 1.494 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test s1ActualQtTypeManagerRoundTrip() passed after 1.517 seconds.
+✔ Test s5QtAxisMatchesEqualOrdinateCalculatedPass() passed after 1.523 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closureUnknownExplicitTypeDoesNotUseConfiguredDefaultType() passed after 1.536 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test roundTripsAndCopiesDiagramPageNote() passed after 3.021 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closurePageInheritanceAndPresenceMatchOfficialQt() passed after 3.088 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test importSafetyMalformedStructureHasExactPathAndLeavesOldSessionIntact(_:) with 37 test cases passed after 4.367 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test nativeLifecycleSaveFailureKeepsDirtyHistoryAndURL(_:) with 2 test cases passed after 5.384 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test closureTypeMatrixMatchesOfficialQtBeforeAndAfterSave() passed after 5.407 seconds.
+✔ Test registryE2ProtectedOriginalRemainsGloballyProtectedAfterSaveAs() passed after 7.359 seconds.
+✔ Test transactionBoundedHistoryDoesNotReuseOrConfuseSavedIDs() passed after 7.837 seconds.
+✔ Test terminationUndoAfterDecisionInvalidatesEvenWhenClean() passed after 7.837 seconds.
+✔ Test s4DirectDocumentWriteInvalidatesBindingCacheAndDirtyIdentity() passed after 8.782 seconds.
+✔ Test s4RenameFollowsIdentityThroughRealSaveReopenAndUndo() passed after 21.228 seconds.
+✔ Test appliesOnlyActivePageDisplaySettingsAcrossPagesWithUndo() passed after 22.978 seconds.
+✔ Test batchSetsCategoryForFilteredTrains() passed after 22.978 seconds.
+✔ Test terminationEarlierDecisionInvalidatedByNewEdit() passed after 23.442 seconds.
+✔ Test registryReplacementCloseAndReleaseCleanup() passed after 25.925 seconds.
+✔ Test s6ZoomIsOneSceneToViewTransform() passed after 26.405 seconds.
+✔ Test workspaceSessionObservationWorksInBothDirections() passed after 28.371 seconds.
+✔ Test s6FrozenQtVisiblePathGeometry(_:) with 61 test cases passed after 30.490 seconds.
+✔ Test s4AuditNewPathSegmentFreezesRailwayIdentity() passed after 30.490 seconds.
+✔ Test s4AuditSegmentPayloadFollowsReversalAndCopy() passed after 30.491 seconds.
+✔ Test saveAsCancelPreservesEveryDocumentAndHistoryState() passed after 30.492 seconds.
+✔ Test s4RuntimePathAssignmentOrderFollowsUserActionAndUndoRedo() passed after 30.493 seconds.
+✔ Test workspaceSessionFailedSaveRetainsDirtyDocumentAndHistory() passed after 30.495 seconds.
+✔ Test selectsAllRailwaysConfiguredOnPage() passed after 30.495 seconds.
+✔ Test lifecycleCoordinatorCleanAuthorizationIsBoundAndSingleUse() passed after 30.495 seconds.
+✔ Test respectsMaximumPassedStationsWhenRenderingAndHitTesting() passed after 30.498 seconds.
+✔ Test roundTripsQtTimeMarkSettingThroughStore() passed after 30.498 seconds.
+✔ Test saveAtomicPermissionFailurePreservesExistingFile() passed after 30.499 seconds.
+✔ Test appliesOrderedQtTypeRegexRulesInsteadOfFixedPrefixes() passed after 30.500 seconds.
+✔ Test zeroMileageScaleDoesNotInventStationSpacing() passed after 30.500 seconds.
+✔ Test registryFileIdentityUsesVolumeCaseRulesAndUncertainty() passed after 30.500 seconds.
+✔ Test s4PathNoOpPreservesRevisionAndRedo() passed after 30.500 seconds.
+✔ Test terminationNativeDelegatePairsOneLaterWithOneReply() passed after 30.501 seconds.
+✔ Test lifecycleBridgeWindowIsolationAndReattachment() passed after 30.516 seconds.
+✔ Test registryExportCannotOverwriteAnotherSession() passed after 30.520 seconds.
+✔ Test zeroGridWidthsRemainCosmeticPenWidths() passed after 30.521 seconds.
+✔ Test addsAndRemovesRailways() passed after 30.521 seconds.
+✔ Test s3IntegrationLegacyExpandedAlgorithmCandidatesAreNotCommittedAsClocks() passed after 30.521 seconds.
+✔ Test lifecycleCoordinatorBusySaveCannotGrantCleanDocumentPermission() passed after 30.523 seconds.
+✔ Test lifecycleCoordinatorUnverifiedSaveSuccessCannotGrantPermission() passed after 30.522 seconds.
+✔ Test saveReentrantEncodingCannotReverseWriteOrder() passed after 30.527 seconds.
+✔ Test batchCopiesFilteredTrainsWithDistinctNumbersAndOperationalFields() passed after 30.527 seconds.
+✔ Test registryRemovedSourceParentDoesNotBlockUnrelatedTargets() passed after 30.530 seconds.
+✔ Test importSafetyWrongTrainContainerMustNotReplaceCurrentSession() passed after 30.531 seconds.
+✔ Test windowStatePersistedVisibilityPageSettingsAndFiltersRemainDocumentData() passed after 30.533 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closureTypeConfigurationEditSurvivesFallbackAndUndo() passed after 31.622 seconds.
+✔ Test terminationFinalCheckRejectsReentrantRosterChange() passed after 31.622 seconds.
+✔ Test saveLegacyFalseDirtyFlagCannotInventDiskCheckpoint() passed after 31.622 seconds.
+✔ Test importSafetyLossyOpenDirectSaveCannotOverwriteOriginal() passed after 31.624 seconds.
+✔ Test lifecycleCoordinatorFailedSaveStillReportsErrorWhenRevisionChanged() passed after 31.627 seconds.
+✔ Test editsActivePageRailwayMembershipWithUndoState() passed after 31.629 seconds.
+✔ Test importSafetyConfirmedAliasesCannotBypassSaveOrExport(_:) with 6 test cases passed after 31.641 seconds.
+✔ Test s4AuditRailwayDeletionPreservesInvalidDeclarationAndUndoRestoresIdentity() passed after 31.642 seconds.
+✔ Test investigationLiteralColonDestinationIsDistinctFromIntendedPath() passed after 31.652 seconds.
+✔ Test nativeLifecycleMalformedReplacementRetainsDocumentBeforePrompt() passed after 31.663 seconds.
+✔ Test workspaceSessionForwardsReplacementAndNestedWriteback() passed after 31.664 seconds.
+✔ Test documentSessionOwnsValueSnapshotsIndependently() passed after 31.663 seconds.
+✔ Test lifecycleCoordinatorAuthorizationCallbacksCanConsumeAndReenterWithoutCompletingTwice() passed after 31.663 seconds.
+✔ Test transactionSaveCheckpointTracksActualFileSuccessAndFailure() passed after 31.663 seconds.
+✔ Test exportWidthIncludesQtMarginsAndFullTimeRange() passed after 31.679 seconds.
+✔ Test s4AuditSegmentPayloadFollowsRemovalAndUndo() passed after 31.681 seconds.
+✔ Test terminationDocumentReplacementInvalidatesWholeRound() passed after 31.685 seconds.
+✔ Test saveExportWriteBoundaryCannotAdvanceFullDocumentCheckpoint(_:) with 6 test cases passed after 31.685 seconds.
+✔ Test importSafetyLegalDefaultsZeroAndUnknownFieldsRemainAllowed(_:) with 3 test cases passed after 31.688 seconds.
+✔ Test terminationSingleSaveUsesActualDiskAndCheckpoint() passed after 31.690 seconds.
+✔ Test renamesStationAndSynchronizesOperationalReferences() passed after 31.690 seconds.
+✔ Test duplicatesRulerWithIntervals() passed after 31.690 seconds.
+✔ Test lifecycleBridgeDefaultModePreservesExistingPermission() passed after 31.695 seconds.
+✔ Test batchResetsPenOnlyForFilteredTrains() passed after 31.695 seconds.
+✔ Test registryMissingTargetReservesParentAndName() passed after 31.696 seconds.
+✔ Test sparseColorEditDoesNotFreezeInheritedWidthOrTrainPen() passed after 31.697 seconds.
+✔ Test nativeLifecycleOriginalDelegateVetoDoesNotReleaseRegistryOrLeaveReusableGate() passed after 31.707 seconds.
+✔ Test saveUndoRedoDuringWriteUsesActualDiskCheckpoint(_:) with 2 test cases passed after 31.712 seconds.
+✔ Test investigationSaveAsSeparatesActiveClaimFromImportProvenance(_:) with 2 test cases passed after 31.735 seconds.
+✔ Test registryLifecycleDefaultConflictHookChecksRealPermits() passed after 31.735 seconds.
+✔ Test appliesQtStyleSavedFilterAndRestoresVisibility() passed after 31.735 seconds.
+✔ Test close001ExplicitResetCommandStillDeclaresEndpointsAndUndoes() passed after 31.736 seconds.
+✔ Test s4PathAssignmentOrderOverflowRefusesWithoutHistory() passed after 31.736 seconds.
+✔ Test s4ReassignmentAppendsWithoutCanonicalizingRenameOrSave() passed after 31.739 seconds.
+✔ Test inspectorDeletionConfirmationUsesExistingUndoRedo() passed after 31.741 seconds.
+✔ Test registryFailuresAndCancellationDoNotLeak(_:) with 3 test cases passed after 31.742 seconds.
+✔ Test lifecycleCoordinatorTRCSourceUsesFullSaveDestinationWithoutOverwritingSource() passed after 31.745 seconds.
+✔ Test workspaceSessionSaveUsesLatestValueAndKeepsUndoHistory() passed after 31.747 seconds.
+✔ Test preventsRemovingStationWithLiveReferences() passed after 31.748 seconds.
+✔ Test s6PaginationRebuildsEachTimeWindowWithoutEditing() passed after 31.759 seconds.
+✔ Test terminationWindowGoneInvalidatesWholeRound() passed after 31.759 seconds.
+✔ Test copiesSideBarVisibilityWithPageDisplaySettingsAndUndo() passed after 31.759 seconds.
+✔ Test s3IntegrationAppendStopKeepsSecondsAndRejectsUnknownWithoutHistory() passed after 31.759 seconds.
+✔ Test terminationBothDiscardConsumesTogetherWithoutClosingWindows() passed after 31.759 seconds.
+✔ Test lifecycleCoordinatorSaveFailurePreservesFileCheckpointAndCanRetry(_:) with 2 test cases passed after 31.767 seconds.
+✔ Test s4DuplicateTrainRenameRefusesWithoutChangingRelationOrHistory() passed after 31.768 seconds.
+✔ Test workspaceSessionStateRemainsWindowLocal() passed after 31.790 seconds.
+✔ Test nativeLifecycleActualSaveInterleavingDoesNotCloseCurrentRevision(_:) with 4 test cases passed after 31.796 seconds.
+✔ Test windowStateFacadeBindingsAndNestedObservationRemainLive() passed after 31.797 seconds.
+✔ Test s4AuditAmbiguousRailwayReferenceRemainsUnresolvedAfterDeletion() passed after 31.797 seconds.
+✔ Test integrationEditHistorySaveCloseAndReopen() passed after 31.813 seconds.
+✔ Test lifecycleSaveIdleWaitsForUnpreparedHeadDuringEncoderReentry() passed after 31.851 seconds.
+✔ Test importSafetyAllExportPayloadsRespectOriginalAfterSaveAs(_:) with 7 test cases passed after 31.865 seconds.
+✔ Test lifecycleCoordinatorRealSaveInterleavingsRejectObsoletePermission(_:) with 8 test cases passed after 31.871 seconds.
+✔ Test s4CopyInheritsPathMembershipAndUndoRestoresExactOrder() passed after 31.871 seconds.
+✔ Test s4MetadataNoOpPreservesCompleteHistoryState() passed after 31.872 seconds.
+✔ Test s4AuditRailwayIdentitySurvivesLegacyRenameAndNewSameNamedRailway() passed after 31.873 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closureRealSaveServiceWritesAndReopensCompatibleFiles() passed after 32.962 seconds.
+✔ Test lifecycleCoordinatorLateSaveResultCannotCompleteNewRequest() passed after 32.965 seconds.
+✔ Test mergesRulerIntervalsWithOptionalOverwrite() passed after 32.965 seconds.
+✔ Test s5InterpolationTransactionUndoRedoAndNoOpPreserveHistory() passed after 32.965 seconds.
+✔ Test lifecycleCoordinatorActualWriterReentryCoalescesRequestsUntilIdle() passed after 32.967 seconds.
+✔ Test windowStateUndoAddedEntitiesClearsOnlyInvalidSelections() passed after 32.967 seconds.
+✔ Test roundTripsQtSideBarVisibilityAndUsesPassengerFreightCounts() passed after 32.968 seconds.
+✔ Test resolvesPathGeometryAndHitTestingAcrossSharedStation() passed after 32.977 seconds.
+✔ Test nativeLifecycleLatePromptAndDuplicateDuringSaveAreHarmless() passed after 32.982 seconds.
+✔ Test workspaceSessionSwiftUIBindingsWriteBackToOwner() passed after 32.983 seconds.
+✔ Test importSafetyUnknownDiagnosticAlsoEnforcesPhysicalWriteBoundary() passed after 32.984 seconds.
+✔ Test splitsTrainAndUpdatesRoutingAndPathReferences() passed after 32.985 seconds.
+✔ Test saveServiceRejectsNonFileURLWithoutCallingWriter() passed after 32.985 seconds.
+✔ Test duplicatesSelectedTrainWithOffset() passed after 32.985 seconds.
+✔ Test s4AuditRailwayReverseRetainsIdentityBindingAndHistory() passed after 32.985 seconds.
+✔ Test duplicatesActiveRailwayAsIndependentBaseline() passed after 32.986 seconds.
+QFont::setPointSize: Point size <= 0 (-2), must be greater than 0
+✔ Test wrapsTrainTranslationAndRangeAdjustmentsAtConfiguredPeriod() passed after 33.125 seconds.
+✔ Test close001ExplicitEndpointTransactionAndUndoRedo() passed after 33.128 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test sparseEditedRawConfigKeepsQtInheritedWidth() passed after 33.425 seconds.
+✔ Test terminationDiscardThenFailedSaveDoesNotDiscardFirst() passed after 33.427 seconds.
+✔ Test lifecycleCoordinatorPromptChangedBeforeReplyIsInvalidated() passed after 33.427 seconds.
+✔ Test registryAtomicSaveRefreshesIdentityAndDuplicateDetection() passed after 33.436 seconds.
+✔ Test registryOpenReservationAndFailureRecovery() passed after 33.441 seconds.
+✔ Test terminationFileOperationBeforeOrDuringQuitBlocksExit() passed after 33.441 seconds.
+✔ Test selectsAndRenamesRailwayAcrossPageAndPathReferences() passed after 33.441 seconds.
+✔ Test removesRuler() passed after 33.441 seconds.
+✔ Test renamesTrainThroughStoreAndKeepsReferencesConsistent() passed after 33.441 seconds.
+✔ Test nativeLifecycleLateSaveDestinationCannotWriteReplacementOrCloseOtherWindow() passed after 33.459 seconds.
+✔ Test batchSetsVisibilityOnlyForFilteredTrains() passed after 33.460 seconds.
+✔ Test saveUntitledUsesDestinationPickerAndFullDocument() passed after 33.463 seconds.
+✔ Test transactionRejectsStaleSaveCheckpointEvenAfterUndoToSameState() passed after 33.463 seconds.
+✔ Test editsQtTypeRulesThroughStoreWithUndo() passed after 33.463 seconds.
+✔ Test registryNativeRouterDecodeFailureReleasesAndCanRetry() passed after 33.468 seconds.
+✔ Test transactionBranchEditGetsNewIDAndClearsRedoOnlyOnCommit() passed after 33.468 seconds.
+✔ Test selectsOrdinateRulerThroughStoreWithUndo() passed after 33.468 seconds.
+✔ Test s6ExplicitOutputPageUsesItsOwnRailwayOrder() passed after 33.468 seconds.
+✔ Test s4InvalidPathEditsAndDuplicateNamesDoNotConsumeRedo() passed after 33.469 seconds.
+✔ Test copiesPageMarginsWithUndo() passed after 33.469 seconds.
+✔ Test transactionCommitHasIdentityAndMonotonicGeneration() passed after 33.469 seconds.
+✔ Test exchangesTrainIntervalsWithQtBoundaryTimeSemanticsAndUndo() passed after 33.469 seconds.
+✔ Test s6PageRailwayOrderAndEmptyPageAreExplicit() passed after 33.469 seconds.
+✔ Test inspectorDeletionCancellationDoesNotEditDocument() passed after 33.470 seconds.
+✔ Test terminationDuplicateRequestsHaveOnePromptAndOneReply() passed after 33.470 seconds.
+✔ Test s4CacheRebuildsAfterUndoRestoresStateIDWithNewGeneration() passed after 33.470 seconds.
+✔ Test sparsePartialTrainPenDoesNotFreezeUnspecifiedMembers() passed after 33.471 seconds.
+✔ Test editsStationOrder() passed after 33.471 seconds.
+✔ Test appliesQtTypeDefaultColorsAndLineStyles() passed after 33.471 seconds.
+✔ Test nativeLifecycleOpenHandlerDefersPastFilePanelCompletion() passed after 33.479 seconds.
+✔ Test rendersMultiRailwayPageWithPathAssignment() passed after 33.501 seconds.
+✔ Test windowStateObservationCrossesFacadeWithoutNotifyingDocument() passed after 33.501 seconds.
+✔ Test transactionUndoRedoRestoreIDsButNeverRewindGeneration() passed after 33.501 seconds.
+✔ Test lifecycleAttachmentWaitsForActivationAndCapturesLaterDelegate() passed after 33.509 seconds.
+✔ Test lifecycleCoordinatorCancellationDoesNotMutateWorkspaceOrUndoRedo() passed after 33.514 seconds.
+✔ Test importSafetyRejectedSaveDoesNotEncodeAndFIFOContinuesToSafeCopy() passed after 33.526 seconds.
+✔ Test saveS1SparseConfigurationAndPartialPensRemainCompatible(_:) with 8 test cases passed after 33.528 seconds.
+✔ Test lifecycleCoordinatorDiscardAuthorizationRejectsSameStateDifferentGeneration() passed after 33.528 seconds.
+✔ Test externalEvidenceChangedActiveFileIsRefusedWithoutLosingEdits(_:) with 3 test cases passed after 33.533 seconds.
+✔ Test saveReentrantRequestsAreFIFOForSameAndDifferentTargets(_:) with 2 test cases passed after 33.543 seconds.
+✔ Test roundTripsQtDashedSecondaryVerticalGridSetting() passed after 33.543 seconds.
+✔ Test workspaceSessionCommandsUndoRedoUseSameOwner() passed after 33.543 seconds.
+✔ Test rendersDiagramForExport() passed after 33.582 seconds.
+✔ Test joinsRailwayBaselineWithoutConsumingSourceRailway() passed after 33.582 seconds.
+✔ Test roundTripsQtPageMarginsAndUsesThemInGeometry() passed after 33.582 seconds.
+✔ Test batchSetsPenOnlyForFilteredTrains() passed after 33.583 seconds.
+✔ Test s4CopyRetainsSourceRuntimePathSequence() passed after 33.583 seconds.
+✔ Test registryReplacementDuringEncodingCannotReleaseNewPermit() passed after 33.584 seconds.
+✔ Test respectsQtDirectionalForbidDisplaySettings() passed after 33.584 seconds.
+✔ Test transactionLegacyAndMigratedCommandsUseOneSnapshotHistory() passed after 33.584 seconds.
+✔ Test integrationAliasesAtomicSaveAndOwnerRelease() passed after 33.604 seconds.
+✔ Test transactionUnchangedDiscardsCandidateWithoutHistoryOrNotification() passed after 33.605 seconds.
+✔ Test preservesAndEditsVirtualRoutingTerminals() passed after 33.606 seconds.
+✔ Test windowStateSaveAndExportRemainIndependentOfTemporaryFilters() passed after 33.610 seconds.
+✔ Test close001StationRenameOnlyUpdatesDeclaredMatchingBoundary(_:) with 3 test cases passed after 33.611 seconds.
+✔ Test registryReservationsDoNotMutateSessionOrWindowState() passed after 33.612 seconds.
+✔ Test openingFileRequiresConfirmationBeforeReplacingDirtyWindow() passed after 33.613 seconds.
+✔ Test integrationSavedStateUndoRedoInvalidatesQuitBatch() passed after 33.634 seconds.
+✔ Test editsRulerMetadataAndIntervalsThroughStoreWithUndo() passed after 33.636 seconds.
+✔ Test integrationSaveOneCancelOtherThenIndependentClose() passed after 33.658 seconds.
+✔ Test managesTagDirectoryWithTrainReferences() passed after 33.660 seconds.
+✔ Test transactionInspectorValidationPreservesRedoAndReferencesAreAtomic() passed after 33.660 seconds.
+✔ Test nativeLifecycleE2ProtectedSourceMustSaveAsAndCannotReselectOriginal() passed after 33.669 seconds.
+✔ Test terminationRegistryOccupiedSaveCannotExit() passed after 33.672 seconds.
+✔ Test roundTripsDiagramOptionsAndUsesConfiguredPeriodForMidnight() passed after 33.672 seconds.
+✔ Test batchRemovesTagOnlyFromFilteredTrains() passed after 33.672 seconds.
+✔ Test saveFailedFirstRequestDoesNotBlockQueuedSuccess() passed after 33.675 seconds.
+✔ Test nativeLifecycleBackgroundAttachmentStillGuardsBeforeFirstActivation() passed after 33.678 seconds.
+✔ Test nativeLifecycleCleanCloseUsesOneShotRecheck() passed after 33.688 seconds.
+✔ Test registrySaveAndExportRejectAnotherOwnersAliases(_:) with 3 test cases passed after 33.696 seconds.
+✔ Test s4CacheRebuildsAfterReplacingDocumentWithSameRuntimeTrainID() passed after 33.696 seconds.
+✔ Test roundTripsQtStationDwellLineSettingThroughStore() passed after 33.697 seconds.
+✔ Test lifecycleCoordinatorReentrantPromptDismissalCannotAuthorizeChangedState() passed after 33.697 seconds.
+✔ Test registryNativeRouterRequestsEachWindowOnceAndOldCancellationIsHarmless() passed after 33.706 seconds.
+✔ Test saveImportedTRCRoutesToFullSaveAsWithoutOverwritingExchange(_:) with 2 test cases passed after 33.707 seconds.
+✔ Test s4RulerNoOpPreservesCompleteHistoryState() passed after 33.725 seconds.
+✔ Test registryDuplicateAliasesActivateWithoutDecodeOrDiscardPrompt(_:) with 4 test cases passed after 33.730 seconds.
+✔ Test close001MissingAndExplicitEndpointsSurviveNoEditSave(_:) with 7 test cases passed after 33.734 seconds.
+✔ Test workspaceSessionSuccessfulOpenReplacesSameOwnerAndClearsHistory() passed after 33.736 seconds.
+✔ Test updatesPageMetadataThroughStoreWithUndo() passed after 33.736 seconds.
+✔ Test registryDuplicateOpenPreservesOriginalWorkspace() passed after 33.739 seconds.
+✔ Test windowStateDeletePageReconcilesRailwayWithoutChangingOtherUIState() passed after 33.739 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closureDefaultTypeAliasEditMatchesQtInMemoryAndOnDisk() passed after 34.040 seconds.
+✔ Test terminationNativeExistingClosePromptIsNotStolen() passed after 34.047 seconds.
+✔ Test nativeLifecycleDiscardAuthorizationExpiresBeforeReturnToNative(_:) with 5 test cases passed after 34.103 seconds.
+✔ Test roundTripsQtBoldStationLineLevelAndUsesItsOwnThreshold() passed after 34.105 seconds.
+✔ Test editsRulerIntervals() passed after 34.105 seconds.
+✔ Test s4AuditLocalInterpolationCannotBypassInvalidExplicitBinding() passed after 34.105 seconds.
+✔ Test registryReentrantOtherSessionCannotTakeReservedTarget(_:) with 3 test cases passed after 34.118 seconds.
+✔ Test s6OverlappingTrainsHonorPaintOrderAndVisibleHandles() passed after 34.131 seconds.
+✔ Test terminationLateCancelledPromptCannotAffectNextRound() passed after 34.131 seconds.
+✔ Test transactionSupersededCandidateDoesNotOverwriteLegacyWrite() passed after 34.131 seconds.
+✔ Test lifecycleSaveIdleNotificationPreservesFIFOAndWaitsThroughQueuedWrites() passed after 34.134 seconds.
+✔ Test s6NewDocumentWritesOfficialRoutingKeyAndPreservesLoadedAlias() passed after 33.742 seconds.
+✔ Test windowStateHasOneIndependentStorePerWorkspace() passed after 33.742 seconds.
+✔ Test globallyInterpolatesOnlyRailwaysBoundByTrainPath() passed after 33.743 seconds.
+✔ Test documentSessionPublishesNestedMutations() passed after 33.743 seconds.
+✔ Test s4SplitClearsOriginalAssignmentsAndRestoresObjectsOnUndoRedo() passed after 33.742 seconds.
+✔ Test transactionSavedCheckpointUsesStateIdentityNotGeneration() passed after 33.742 seconds.
+✔ Test terminationNativeQuitBlocksCloseAndReplacementThenRestoresClose() passed after 33.748 seconds.
+✔ Test terminationRegistryIncludesBackgroundAndMinimizedWindows() passed after 33.755 seconds.
+✔ Test mergesTrainsAndCoalescesHandoverReferences() passed after 33.755 seconds.
+✔ Test s4AuditRailwayJoinRetainsIdentityAndSaveableAssignments() passed after 33.756 seconds.
+✔ Test rendersCrossMidnightPageUsingConfiguredPeriod() passed after 33.758 seconds.
+✔ Test duplicatesActivePageConfiguration() passed after 33.757 seconds.
+✔ Test adjustsTimetableRangeUsingQtBoundarySemanticsAndUndo() passed after 33.757 seconds.
+✔ Test integrationMalformedReplaceKeepsProtectedSessionAndWindowState() passed after 33.765 seconds.
+✔ Test importSafetyOrdinarySaveRedirectsToSafeDestinationAndProtectsOriginalAfterward() passed after 33.772 seconds.
+✔ Test nativeLifecycleOtherWindowOwnershipBlocksCloseSave() passed after 33.780 seconds.
+✔ Test s6DwellStrokeCanBeSelected() passed after 33.783 seconds.
+✔ Test s3IntegrationRealSaveServiceKeepsRawAndProtectsOriginal() passed after 33.787 seconds.
+✔ Test saveAsFailureDoesNotMoveTargetOrCheckpoint() passed after 33.789 seconds.
+✔ Test s4DuplicatingPathAppendsUniquePerTrainOrder() passed after 33.789 seconds.
+✔ Test lifecycleCoordinatorIssuedGrantIsRevalidatedAtConsumption(_:) with 6 test cases passed after 33.789 seconds.
+✔ Test nativeLifecycleTargetVersionChangeWhilePromptingPreservesCurrentDocument() passed after 33.796 seconds.
+✔ Test s3IntegrationEditsUndoRedoPreserveInvalidProvenanceAndEndpoints() passed after 33.797 seconds.
+✔ Test registryDirectSaveCannotOverwriteAnotherSession() passed after 33.799 seconds.
+✔ Test lifecycleBridgeForwardsOptionalCallbacksAndCloseNotification() passed after 33.807 seconds.
+✔ Test s6InvalidClockDragIsAtomicAndCannotClearRedo() passed after 33.808 seconds.
+✔ Test importSafetyParseOrIOFailurePreservesAlreadyProtectedSession(_:) with 4 test cases passed after 33.821 seconds.
+✔ Test transactionRejectedNestedWorkspaceCommandKeepsWindowState() passed after 33.815 seconds.
+✔ Test sparseWidthEditDoesNotInventColor() passed after 33.805 seconds.
+✔ Test transactionLegacyWritesInvalidateStateButDoNotInventUndo() passed after 33.801 seconds.
+✔ Test lifecycleCoordinatorDiscardDoesNotChangeCheckpointOrHistory() passed after 33.763 seconds.
+✔ Test importSafetySaveAsReSelectingOriginalOrCancellingPreservesState() passed after 33.409 seconds.
+✔ Test importSafetyDiagnosticPolicyAndSessionProvenance(_:) with 7 test cases passed after 33.424 seconds.
+✔ Test s4BatchCopyPreservesSourceSpecificAssignments() passed after 33.418 seconds.
+✔ Test close001SplitStillIntentionallyDefinesFragmentEndpoints() passed after 33.417 seconds.
+✔ Test windowStateDeletionAndUndoPreserveRemainingValidSelection() passed after 33.416 seconds.
+✔ Test s5PartialGreedyCandidateDoesNotDestroyRowsOrHistory() passed after 33.416 seconds.
+✔ Test inspectorDeletionCannotDeleteChangedSelection() passed after 33.405 seconds.
+✔ Test registryWindowAttachmentUsesNotificationsWithoutReplacingDelegate() passed after 33.359 seconds.
+✔ Test workspaceSessionFailedOpenRetainsDocumentAndHistory() passed after 33.362 seconds.
+✔ Test importSafetyLifecycleSaveAdapterSelectsSafeDestinationWithoutChangingDecisionSemantics() passed after 33.314 seconds.
+✔ Test terminationBothSaveActuallyWritesBothBeforeReply() passed after 33.317 seconds.
+✔ Test s6ZeroLabelStepTerminatesAndSeparatesLabels() passed after 33.317 seconds.
+✔ Test terminationSessionReplacementInvalidatesWholeRound() passed after 33.311 seconds.
+✔ Test s4AuditAmbiguousRailwayRenamePreservesRevisionAndRawReference() passed after 33.311 seconds.
+✔ Test updatesStationMetadataThroughStoreWithUndo() passed after 33.311 seconds.
+✔ Test s4LocalRailwayRenameDoesNotRewriteTrainRecords() passed after 33.311 seconds.
+✔ Test importSafetyProtectionIsSessionLocalNotACrossWindowRegistry() passed after 33.313 seconds.
+✔ Test saveExportCannotOverwriteActiveFullDocument(_:) with 2 test cases passed after 33.317 seconds.
+✔ Test terminationFailedSaveThenActualRetrySucceeds() passed after 33.318 seconds.
+✔ Test lifecycleCoordinatorCancelRestoresIdleAndIgnoresOldPrompt() passed after 33.319 seconds.
+✔ Test lifecycleCoordinatorDuplicateAndConflictingIntentsDoNotDuplicatePrompt() passed after 33.317 seconds.
+✔ Test lifecycleBridgeDoesNotClobberDelegateReplacementOnDetach() passed after 33.321 seconds.
+✔ Test s6RealWorkbookSamplePreservesClocksAndMatchesNativePaths() passed after 33.808 seconds.
+✔ Test nativeLifecycleRealSaveClosesOnlyAfterConfirmation() passed after 33.816 seconds.
+✔ Test registryNativeRouterColdLaunchCoalescesAliasesAndProtectsPendingOpen() passed after 33.821 seconds.
+✔ Test terminationBatchFailureConsumesNoPartialAuthorization() passed after 33.821 seconds.
+✔ Test updatesTimetableStopThroughStoreAndSynchronizesTerminals() passed after 33.821 seconds.
+✔ Test windowStateChangesPreserveDocumentRevisionCheckpointAndHistory() passed after 33.822 seconds.
+✔ Test s3IntegrationMinimalStatusFileSaveCheckpointsAndUndo() passed after 33.828 seconds.
+✔ Test saveSameStateDifferentGenerationRecordsDiskButRejectsCurrentRevisionClaim() passed after 33.829 seconds.
+✔ Test saveOldDocumentCompletionCannotChangeReplacement(_:) with 2 test cases passed after 33.834 seconds.
+✔ Test lifecycleCoordinatorExternalConflictAndFakeCapabilityCannotBypassChecks() passed after 33.834 seconds.
+✔ Test inspectorRowsKeepStopValuesAfterTimetableShrinks() passed after 33.833 seconds.
+✔ Test nativeLifecycleDiscardDoesNotAdvanceCheckpoint() passed after 33.838 seconds.
+✔ Test s3IntegrationAmbiguousCleanupAndMergeRefuseWithoutLosingFields() passed after 33.839 seconds.
+✔ Test saveAsPanelFromOldDocumentCannotSaveReplacement() passed after 33.839 seconds.
+✔ Test saveQueuedOldDocumentRequestIsRejectedBeforeWriting() passed after 33.841 seconds.
+✔ Test lifecycleCoordinatorLateDestinationCannotWriteAfterCancelOrReplacement() passed after 33.841 seconds.
+✔ Test documentSessionReplacementPublishesAndRetainsSnapshot() passed after 33.783 seconds.
+✔ Test preservesQtNoPenStyleForTypeAndTrain() passed after 33.725 seconds.
+✔ Test changesAllTrainVisibilityThroughStoreWithUndo() passed after 33.673 seconds.
+✔ Test transactionThrowRollsBackCandidateAndPreservesRedo() passed after 33.673 seconds.
+✔ Test s4DeletingTrainClearsPathAndDoesNotReattachSameName() passed after 33.622 seconds.
+✔ Test investigationCancelledOrFailedSaveAsPreservesOriginalRegistration(_:) with 3 test cases passed after 33.626 seconds.
+✔ Test savePropagatesOriginalDependencyError(_:) with 2 test cases passed after 33.628 seconds.
+✔ Test inspectorRowsSurviveSelectedTrainUndoAndReplacement() passed after 33.628 seconds.
+✔ Test integrationLegacyWritesDuringFIFOAreTrackedAndBlockQuit(_:) with 2 test cases passed after 33.656 seconds.
+✔ Test lifecycleCoordinatorDuplicateWhileSavingJoinsAndExitConflicts() passed after 33.658 seconds.
+✔ Test s6OutputScopePreservesDocumentAndWholeBinding() passed after 33.671 seconds.
+✔ Test workspaceSessionNewDocumentRetainsOwnerAndResetsHistory() passed after 33.671 seconds.
+✔ Test importsAndReplacesTrainsByNumber() passed after 33.671 seconds.
+✔ Test importSafetyCapturedAndLiveSourceIdentityBothRemainProtected(_:) with 2 test cases passed after 33.676 seconds.
+✔ Test s6DragScopesMatchFrozenPointForwardAndBackwardRules() passed after 33.676 seconds.
+✔ Test lifecycleCoordinatorQueuedLaterSaveCannotMasqueradeAsFirstSaveResult() passed after 33.679 seconds.
+✔ Test s6SecondDragIsAtomicAndStaleRequestsCannotEdit() passed after 33.679 seconds.
+✔ Test nativeLifecycleOpenExistingOtherWindowActivatesWithoutPrompt() passed after 33.686 seconds.
+✔ Test s4AuditMissingRailwayReferenceDoesNotAttachNewSameNamedRailway() passed after 33.688 seconds.
+✔ Test externalEvidenceUnownedTargetChangedAfterReservationIsRefused() passed after 33.690 seconds.
+✔ Test terminationSaveWithReentrantEditCannotExit() passed after 33.692 seconds.
+✔ Test terminationSaveThenCancelKeepsDiskFactAndAllWindows() passed after 33.694 seconds.
+✔ Test lifecycleCoordinatorUntitledSaveAndDestinationCancellation() passed after 33.696 seconds.
+✔ Test invertsConfiguredTrainLineColorsWithPagePalette() passed after 33.696 seconds.
+✔ Test saveServiceRejectsNonFullDocumentTargets(_:) with 6 test cases passed after 33.697 seconds.
+✔ Test s4AuditUnrepresentableReferenceSaveFailurePreservesFileAndCheckpoint() passed after 33.697 seconds.
+✔ Test importSafetyLoadSaveRetainsS1SparseConfigAndPartialPens(_:) with 8 test cases passed after 33.727 seconds.
+✔ Test s6ExtremeFontWeightsAreBoundedAndDiagnosed() passed after 33.728 seconds.
+✔ Test terminationNewWindowInvalidatesCollectedDecisions() passed after 33.728 seconds.
+✔ Test importSafetyWriteBoundaryRechecksAliasAfterEncoding() passed after 33.731 seconds.
+✔ Test terminationBatchGrantCannotBeConsumedTwiceOrForClose() passed after 33.731 seconds.
+✔ Test rejectsEmptyOrUnrelatedDocumentsWithoutReplacingWorkspace() passed after 33.732 seconds.
+✔ Test lifecycleCoordinatorDifferentWindowsAndReplacementTargetsStayIndependent() passed after 33.732 seconds.
+✔ Test inspectorDeletionRejectsStaleRevisionAndMissingSelection() passed after 33.732 seconds.
+✔ Test s6QtLegacyFontWeightAndFallbackMetrics() passed after 33.733 seconds.
+✔ Test s6VectorPDFUsesLogicalPageAndContainsNoPageBitmap() passed after 33.870 seconds.
+✔ Test lifecycleCoordinatorRealSaveWaitsForIdleAndWritesCapturedDocument() passed after 33.874 seconds.
+✔ Test removesPagesRoutingsAndPaths() passed after 33.874 seconds.
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+SystemJson::SystemJson: reading system configuration file  "/private/tmp/qetrc-s6-widget-9rb1bko9/system.json" 
+
+✔ Test closureRootTransparencyPageEditAndUndoKeepSemantics() passed after 34.479 seconds.
+✔ Test filtersAndShiftsMatchingTrains() passed after 34.479 seconds.
+✔ Test negativeAutomaticBindingLimitStillRendersExplicitPaths() passed after 34.481 seconds.
+✔ Test terminationIncomingOpenBlocksEvenAnEmptyApplication() passed after 34.482 seconds.
+✔ Test roundTripsQtLabelAvoidanceAndSeparatesOverlappingLabels() passed after 34.483 seconds.
+✔ Test terminationSavePanelCancelAndRetryRecovers() passed after 34.483 seconds.
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+TypeManager::readForDiagram: WARNING: load type configuration for Diagram failed.  Default TypeManager will be used.  
+
+✔ Test close001ActualOfficialQtTrainAndTrackEventsRemainEquivalent(_:) with 7 test cases passed after 38.169 seconds.
+✔ Test s6UnmeasuredCurrentViewRefusesInsteadOfExportingOrPrintingFullPage() passed after 38.171 seconds.
+✔ Test updatesPathAndRoutingMetadataThroughStoreWithUndo() passed after 38.171 seconds.
+✔ Test lifecycleBridgeDenialAndAuthorizationKeepOriginalDelegate() passed after 38.179 seconds.
+✔ Test registryExternalVersionChangesRefuseOverwrite(_:) with 4 test cases passed after 38.195 seconds.
+✔ Test s6InvalidGeometryRefusesOutputWithoutTrapping() passed after 38.195 seconds.
+✔ Test routingLinksAcceptDuplicateDefaultTrainNames() passed after 38.196 seconds.
+✔ Test workspaceSessionPreservesS1SparseMetadataAcrossSaveUndoRedo() passed after 38.199 seconds.
+✔ Test close001UnrelatedTimetableFieldsPreserveEndpoints(_:) with 3 test cases passed after 38.206 seconds.
+✔ Test transactionNestedEntryIsRejectedWithoutASecondCommit() passed after 38.206 seconds.
+✔ Test savePreservesUndoRedoAndCleanStateOnCheckpointReturn() passed after 38.207 seconds.
+✔ Test lifecycleCoordinatorReentrantOperationCheckCannotConsumeStaleAuthorization(_:) with 2 test cases passed after 38.207 seconds.
+✔ Test terminationConflictingCloseCannotConsumeExitAuthorization() passed after 38.207 seconds.
+✔ Test rendersQtRoutingLinksWithSelectionAndDurationRules() passed after 38.210 seconds.
+✔ Test s4QtActualRuntimeAssignmentOrderAndCanonicalReopen(_:) with 2 test cases passed after 39.512 seconds.
+✔ Test editsTypeStylesThroughStoreWithUndo() passed after 39.512 seconds.
+✔ Test lifecycleCoordinatorChangedDocumentSupersedesOldPromptWithoutDuplicateCompletion() passed after 39.511 seconds.
+✔ Test sparseIndividualPenEditStillSavesExplicitWidth() passed after 39.512 seconds.
+✔ Test close001NewAndCopiedTrainIntentIsUnchanged() passed after 39.512 seconds.
+✔ Test terminationSavedGrantUndoRedoToSameCleanStateIsStillStale() passed after 39.514 seconds.
+✔ Test saveNormalWorkspaceWritesCapturedVersion() passed after 39.517 seconds.
+✔ Test shiftsAnIndividualTimetableStop() passed after 39.517 seconds.
+✔ Test s4RelationshipEditingPreservesInvalidRawUnknownMidnightAndTerminals() passed after 39.518 seconds.
+✔ Test reversesRailwayWithOperationalMetadata() passed after 39.518 seconds.
+✔ Test s4CopyPreservesRepeatedMembershipOccurrencesAndTheirOrder() passed after 39.518 seconds.
+✔ Test lifecycleApplicationBridgeControlledTerminationDoesNotTouchDocuments() passed after 39.519 seconds.
+✔ Test s4SessionFreezesMissingWireReferenceBeforeNewTrainAppears() passed after 39.519 seconds.
+✔ Test s4ReadingBindingNeverCreatesTransactionOrDirtyState() passed after 39.520 seconds.
+✔ Test s3IntegrationInvalidRulerSamplingAndRepeatedToolsDoNotCommit() passed after 39.520 seconds.
+✔ Test updatesForbidThroughStoreWithUndo() passed after 39.520 seconds.
+✔ Test nativeLifecycleCancelAndRepeatKeepSessionAndRegistry() passed after 39.527 seconds.
+✔ Test duplicatesAndReversesPathWithSegmentRulers() passed after 39.528 seconds.
+✔ Test saveInvalidFilesystemStateDoesNotChangeCheckpoint(_:) with 3 test cases passed after 39.495 seconds.
+✔ Test nativeLifecyclePreparedTargetStaysReservedUntilCancel() passed after 39.506 seconds.
+✔ Test integrationSparseConfigurationSurvivesSaveAsCloseAndReopen() passed after 39.593 seconds.
+✔ Test windowStateEveryPanelFacadeForwardsBothWays() passed after 39.598 seconds.
+✔ Test nativeLifecycleOriginalDelegateMutationMustInvalidateFinalClose() passed after 39.603 seconds.
+✔ Test mergesOnlyNewRailways() passed after 39.604 seconds.
+✔ Test terminationProtectedSourceRequiresSafeDestination() passed after 39.605 seconds.
+✔ Test saveInterleavedEditsKeepCurrentDirtyAndRecordWrittenVersion(_:) with 7 test cases passed after 39.618 seconds.
+✔ Test windowStateReconciliationHandlesMissingEntitiesAndEmptyDocuments() passed after 39.619 seconds.
+✔ Test workspaceSessionPreservesInitializationTagNormalization() passed after 39.619 seconds.
+✔ Test lifecycleCoordinatorExitRequestCannotBorrowCloseOrReplacementPermission() passed after 39.619 seconds.
+✔ Test transactionResetInvalidatesOldRevisionAndClearsTheSameHistory() passed after 39.618 seconds.
+✔ Test close001UnrelatedPresentationEditDoesNotDeclareEndpoints(_:) with 7 test cases passed after 39.574 seconds.
+✔ Test externalEvidenceNoExternalChangeAllowsBoundedRepeatedAtomicSaves(_:) with 2 test cases passed after 39.598 seconds.
+✔ Test s6InheritedTrainPenAndExplicitZeroTypePenRemainDistinct() passed after 39.599 seconds.
+✔ Test s4SegmentNoOpPreservesCompleteHistoryState() passed after 39.600 seconds.
+✔ Test s4AuditAmbiguousRailwayEditingRefusesWithoutHistory() passed after 39.572 seconds.
+✔ Test windowStateUndoRedoPreservesValidSelectionsAndFilters() passed after 39.537 seconds.
+✔ Test sparseExplicitTrainZeroWidthStillInheritsAfterTypeEdit() passed after 39.477 seconds.
+✔ Test saveAsSuccessMovesTargetOnlyAfterWriteAndLeavesOriginal() passed after 39.479 seconds.
+✔ Test terminationExistingCloseIntentDoesNotStealOrDuplicatePrompt() passed after 39.480 seconds.
+✔ Test terminationAllCleanIsImmediate() passed after 39.479 seconds.
+✔ Test drawsAndHitsSameMinuteWrapUsingQtRelativeX() passed after 39.481 seconds.
+✔ Test nativeLifecycleReplacementUsesUnifiedDecisionAndKeepsOldStateUntilAuthorized(_:) with 3 test cases passed after 39.510 seconds.
+✔ Test s4MergeClearsBothOriginalAssignmentsAndUndoRestoresOrder() passed after 39.510 seconds.
+✔ Test integrationLossyImportSafeSaveThenCrossWindowProtection() passed after 39.530 seconds.
+✔ Test saveRealEncodingFailureDoesNotCallWriterOrDamageOriginal() passed after 39.537 seconds.
+✔ Test registryVolumeCaseAwareReservations() passed after 39.537 seconds.
+✔ Test terminationEarlierCleanGrantCannotIgnoreLaterEdit() passed after 39.538 seconds.
+✔ Test exportProjectionsRetainCompleteActivePageConfiguration() passed after 39.538 seconds.
+✔ Test s6PersistedTypeSelectionAndExplicitVisibilityCommandAreDistinct() passed after 39.539 seconds.
+✔ Test importSafetyNewOpenUndoRedoAndDirectEditsKeepCorrectMetadataScope() passed after 39.543 seconds.
+✔ Test honorsQtPageHiddenTrainTypesInRenderingAndExportConfig() passed after 39.544 seconds.
+✔ Test transactionActualWorkspaceNoOpsPreserveRedo(_:) with 7 test cases passed after 39.544 seconds.
+✔ Test run with 612 tests in 0 suites passed after 40.962 seconds.

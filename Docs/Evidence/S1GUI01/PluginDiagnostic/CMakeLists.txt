@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.14)
+project(PluginDiagnostic LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core)
+add_executable(plugin-diagnostic main.cpp)
+target_link_libraries(plugin-diagnostic PRIVATE Qt6::Core)

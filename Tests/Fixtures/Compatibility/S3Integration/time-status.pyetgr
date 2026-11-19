@@ -1,0 +1,10 @@
+{
+  "line": {"name": "S3 时间字段", "stations": [{"zhanming": "甲", "licheng": 0}]},
+  "options": {"period_hours": 48},
+  "trains": [
+    {"checi": ["MISSING"], "timetable": [{"zhanming": "甲", "cfsj": null}]},
+    {"checi": ["EMPTY"], "timetable": [{"zhanming": "甲", "ddsj": "", "cfsj": ""}]},
+    {"checi": ["MIDNIGHT"], "timetable": [{"zhanming": "甲", "ddsj": "00:00:00", "cfsj": "00:00:00"}]},
+    {"checi": ["INVALID"], "timetable": [{"zhanming": "甲", "ddsj": "bad", "cfsj": 17}]}
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "line": {
+    "name": "S1GUI-empty",
+    "stations": [],
+    "notes": {
+      "author": "测试",
+      "version": "1",
+      "note": "线路备注"
+    },
+    "s1gui_line_extension": 17
+  },
+  "trains": [],
+  "markdown": "运行图备注—中文",
+  "config": {
+    "seconds_per_pix": 30,
+    "start_hour": 0,
+    "end_hour": 24,
+    "type_regex": [
+      [
+        "客运测试",
+        "^G",
+        true
+      ],
+      [
+        "货运测试",
+        "^H",
+        false
+      ]
+    ],
+    "default_colors": {
+      "default": "#008000",
+      "客运测试": "#123456"
+    },
+    "extension_config": {
+      "zero": 0,
+      "flag": false
+    }
+  },
+  "s1gui_root_extension": {
+    "keep": [
+      0,
+      false,
+      "未知字段"
+    ]
+  }
+}

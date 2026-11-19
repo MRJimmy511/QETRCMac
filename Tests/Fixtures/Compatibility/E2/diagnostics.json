@@ -1,0 +1,161 @@
+[
+  {
+    "name": "normal",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": []
+    },
+    "codes": [],
+    "requiresSaveAs": false
+  },
+  {
+    "name": "unknown-passenger",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "U1",
+            "",
+            ""
+          ],
+          "passenger": 77,
+          "timetable": []
+        }
+      ]
+    },
+    "codes": [
+      "unknownPassenger"
+    ],
+    "requiresSaveAs": false
+  },
+  {
+    "name": "legacy",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "type_regex": [
+        [
+          "客运",
+          "^G",
+          true
+        ]
+      ]
+    },
+    "codes": [
+      "legacyTypeConfig"
+    ],
+    "requiresSaveAs": false
+  },
+  {
+    "name": "conflict",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [],
+      "type_regex": [
+        [
+          "旧",
+          "^G",
+          true
+        ]
+      ],
+      "config": {
+        "type_regex": [
+          [
+            "新",
+            "^D",
+            false
+          ]
+        ]
+      }
+    },
+    "codes": [
+      "conflictingTypeConfig"
+    ],
+    "requiresSaveAs": true
+  },
+  {
+    "name": "skipped-train",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [],
+          "timetable": []
+        }
+      ]
+    },
+    "codes": [
+      "skippedTrain"
+    ],
+    "requiresSaveAs": true
+  },
+  {
+    "name": "skipped-stop",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "timetable": [
+            {
+              "ddsj": "01:00:00",
+              "cfsj": "01:01:00"
+            }
+          ]
+        }
+      ]
+    },
+    "codes": [
+      "skippedTimetableStop"
+    ],
+    "requiresSaveAs": true
+  },
+  {
+    "name": "defaulted-time",
+    "document": {
+      "line": {
+        "name": "E2",
+        "stations": []
+      },
+      "trains": [
+        {
+          "checi": [
+            "G1"
+          ],
+          "timetable": [
+            {
+              "zhanming": "A",
+              "ddsj": "bad",
+              "cfsj": "bad"
+            }
+          ]
+        }
+      ]
+    },
+    "codes": [
+      "defaultedTime"
+    ],
+    "requiresSaveAs": true
+  }
+]

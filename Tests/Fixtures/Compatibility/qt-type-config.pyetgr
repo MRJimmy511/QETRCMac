@@ -1,0 +1,17 @@
+{
+  "line": {"name": "兼容基线", "stations": []},
+  "config": {
+    "type_regex": [["客运测试", "^G", true], ["货运测试", "^H", false]],
+    "default_colors": {"default": "#008000", "客运测试": "#123456", "货运测试": "#654321"},
+    "line_styles": {"default": [1, 1.0], "客运测试": [2, 2.5], "货运测试": [3, 0.5]},
+    "transparent_types": false,
+    "seconds_per_pix": 25,
+    "extension_config": {"keep": [0, false, "原样"]}
+  },
+  "trains": [
+    {"checi": ["G1", "", ""], "type": "客运测试", "passenger": 1, "UI": {}, "timetable": []},
+    {"checi": ["H1", "", ""], "type": "货运测试", "passenger": 0, "UI": {}, "timetable": []},
+    {"checi": ["G2", "", ""], "type": "客运测试", "passenger": 2, "UI": {}, "timetable": []}
+  ],
+  "extension_root": {"keep": true}
+}

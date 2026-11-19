@@ -1,0 +1,21 @@
+{
+  "line": {
+    "name": "端点语义线",
+    "stations": [
+      {"zhanming": "甲", "licheng": 0, "dengji": 1},
+      {"zhanming": "乙", "licheng": 10, "dengji": 1},
+      {"zhanming": "丙", "licheng": 20, "dengji": 1},
+      {"zhanming": "丁", "licheng": 30, "dengji": 1}
+    ]
+  },
+  "trains": [{
+    "checi": ["8801", "8801", ""], "type": "通勤", "passenger": 1, "UI": {},
+    "timetable": [
+      {"zhanming": "甲", "ddsj": "08:00:00", "cfsj": "08:00:00"},
+      {"zhanming": "乙", "ddsj": "08:10:00", "cfsj": "08:10:00"},
+      {"zhanming": "丙", "ddsj": "08:20:00", "cfsj": "08:20:00"},
+      {"zhanming": "丁", "ddsj": "08:30:00", "cfsj": "08:30:00"}
+    ]
+  }],
+  "s1_endpoint_extension": {"preserve": 0}
+}

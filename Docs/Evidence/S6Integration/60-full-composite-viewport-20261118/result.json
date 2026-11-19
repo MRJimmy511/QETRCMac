@@ -1,0 +1,74 @@
+{
+  "actual_native_scene_comparisons": 61,
+  "actual_probe_executions": {
+    "QETRC_QT_ALGORITHM_PROBE": 44,
+    "QETRC_QT_BINDING_PROBE": 38,
+    "QETRC_QT_CONFIG_PROBE": 7,
+    "QETRC_QT_ENDPOINT_PROBE": 21,
+    "QETRC_QT_SCENE_PROBE": 62,
+    "QETRC_QT_SEMANTICS_PROBE": 79,
+    "QETRC_QT_TIME_INTEGRATION_PROBE": 14,
+    "QETRC_QT_TRAIN_TIME_PROBE": 1,
+    "QETRC_QT_TYPE_CONFIG_PROBE": 38
+  },
+  "ended": "2026-11-18T02:27:28.270245+00:00",
+  "exit_code": 0,
+  "failed": 0,
+  "full_log_sha256": "d8d245b3f9ec2aab4b0170d70994b016bcc3808a6a756c64c0dd60656b80a149",
+  "head": "ffcd778c3018982f89c89d23c55043e8a57e8ba8",
+  "inputs_unchanged": true,
+  "passed": 612,
+  "probes": {
+    "QETRC_QT_ALGORITHM_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/algorithm_probe",
+      "sha256": "a280c70850b128d2c896004e0eae527ebf0b170c31f211df038eedbbbcc33263"
+    },
+    "QETRC_QT_BINDING_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/binding_probe",
+      "sha256": "31335066fa740cc2f193288763faa5c17c37c0d3a71d9f673b9d676eeac034e0"
+    },
+    "QETRC_QT_CONFIG_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/config_probe",
+      "sha256": "7d24df75037e39141801c47629e4163e57f5dc29396eb71e721cb36ff0dc9de8"
+    },
+    "QETRC_QT_ENDPOINT_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/endpoint_probe",
+      "sha256": "efebd11f83d87a2aced0a5c2f51b1a669cbca730956209a3b8b9594a1c9b9a47"
+    },
+    "QETRC_QT_SCENE_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/widget_scene_probe",
+      "sha256": "750624c39d9bacc9b71102f9e0744bbd9882d93d819eba2f7373712c276f3666"
+    },
+    "QETRC_QT_SEMANTICS_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/compat_semantics_probe",
+      "sha256": "fad22ce43d9f2deba5d4b9d40f984f227c2755402418796c9d25d048d9381a84"
+    },
+    "QETRC_QT_TIME_INTEGRATION_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/time_integration_probe",
+      "sha256": "de71484fae4e8cba2e936a0340b4d11bff948b6fc1b14c1ac2bc262ed3f45031"
+    },
+    "QETRC_QT_TRAIN_TIME_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/train_time_probe",
+      "sha256": "54a3c9802ec8a821fc993109579c6c5e0c2fba27aac6ca2d99b239e4df4d0623"
+    },
+    "QETRC_QT_TYPE_CONFIG_PROBE": {
+      "path": "/private/tmp/qetrc-s6-widget-9rb1bko9/type_config_probe",
+      "sha256": "072a82ae201f7fe30f2a428c8290635b4d155e3be73dce07dcc21b5d49e8396e"
+    }
+  },
+  "scene_reference_safety_refusals": [
+    "QETRC_QT_SCENE_PROBE-91689e39-4086-42e5-be41-1bc5363616fb.json"
+  ],
+  "selected_probe_manifest": {
+    "path": "/Users/jim/QETRCMac/Docs/Evidence/S6Integration/48-mac-modifier-seal/probe-identities.json",
+    "sha256": "105a24b181fe91be7baeeb21886f3df68dc6bc3842786307c5d23d9e27b0d8db"
+  },
+  "skipped": 0,
+  "started": "2026-11-18T02:26:42.951225+00:00",
+  "started_tests": 612,
+  "status": "passed",
+  "summary_tests": 612,
+  "test_ended": "2026-11-18T02:27:27.103265+00:00",
+  "test_execution": "completed",
+  "test_started": "2026-11-18T02:26:44.244032+00:00"
+}
