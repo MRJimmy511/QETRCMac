@@ -49,6 +49,7 @@ private struct WorkspaceCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.diagramWorkspace) private var workspace
 
+    private func view(_ action:DiagramViewportAction) {workspace?.windowState.viewportRequest = .init(action:action)}
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("新建运行图") { openWindow(id: "diagram") }
@@ -76,12 +77,19 @@ private struct WorkspaceCommands: Commands {
             Button("撤销") { workspace?.undo() }.keyboardShortcut("z").disabled(workspace == nil)
             Button("重做") { workspace?.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(workspace == nil)
         }
+        CommandMenu("视图") {
+            Button("整体放大") {view(.zoom(.page,1.1))}.keyboardShortcut("+",modifiers:.command)
+            Button("整体缩小") {view(.zoom(.page,1/1.1))}.keyboardShortcut("-",modifiers:.command)
+            Button("恢复100%") {view(.reset)}.keyboardShortcut("0",modifiers:.command)
+            Button("适应窗口") {view(.fit)}.keyboardShortcut("9",modifiers:.command)
+            Button("聚焦运行图") {view(.focus)}.keyboardShortcut("d",modifiers:[.command,.shift])
+        }
         CommandMenu("运行图") {
             Button("添加列车") { workspace?.addTrain() }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
-            Button("复制所选运行线") { workspace?.duplicateSelectedTrain() }
+            Button("复制所选运行线") { workspace?.duplicateSelectedTrain() }.keyboardShortcut("d",modifiers:.command)
             Button("区间换线…") { workspace?.isIntervalExchangePresented = true }
-            Button("调整所选列车时刻…") { workspace?.isTimetableAdjustPresented = true }
+            Button("调整所选列车时刻…") { workspace?.isTimetableAdjustPresented = true }.keyboardShortcut("t",modifiers:[.command,.option])
             Button("重新铺画") { workspace?.refresh() }
                 .keyboardShortcut("r")
             Divider()

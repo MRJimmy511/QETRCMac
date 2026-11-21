@@ -21,7 +21,8 @@ extension DiagramRenderer {
         guard makeScene().diagnostics.isEmpty else { return [] }
         let m=margins,font=typography.station
         var result: [DiagramDecoration] = []
-        let viewport=presentationViewport.map { CGRect(x:$0.minX/scale,y:$0.minY/scale,width:$0.width/scale,height:$0.height/scale) }
+        let hasRoom=presentationViewport.map {$0.width/scale >= leftMargin+rightMargin+320} ?? true
+        let viewport=(hasRoom ? presentationViewport:nil).map { CGRect(x:$0.minX/scale,y:$0.minY/scale,width:$0.width/scale,height:$0.height/scale) }
         let dx=viewport?.minX ?? 0,dy=viewport?.minY ?? 0
         let rightShift=viewport.map { min($0.maxX,chartWidth)-chartWidth } ?? 0
         let bottomShift=viewport.map { min($0.maxY,chartHeight)-chartHeight } ?? 0
@@ -32,9 +33,11 @@ extension DiagramRenderer {
             result.append(.init(kind:.rectangle,frame:frame,text:"",font:font,width:fill ? -1 : CGFloat(defaultGridWidth),ink:fill ? .background : .grid,opacity:fill ? 200/255 : 1,stretch:1,kern:0))
         }
         func text(_ value:String,_ x:CGFloat,_ y:CGFloat,_ width:CGFloat,_ height:CGFloat,align:Bool = false,limit:CGFloat = 1) {
+            let numeric=Double(value) != nil || value.contains("/") || value.contains(":") || value == "NA"
+            let font=adaptiveTables && numeric ? DiagramAuxiliaryColumns.numericFont(font) : font
             let natural=DiagramTypography.measure(value,font:font)
             var stretch:CGFloat=1,kern:CGFloat=0
-            if natural.width > width*limit && natural.width > 0 { stretch=max(floor(100*width*limit/natural.width),1)/100 }
+            if !adaptiveTables && natural.width > width*limit && natural.width > 0 { stretch=max(floor(100*width*limit/natural.width),1)/100 }
             else if align && value.count > 1 && natural.width < width { kern=(width-natural.width)/CGFloat(value.count-1) }
             let compressed=stretch < 1 ? DiagramTypography.compressed(value,font:font,stretch:stretch).size : natural
             let measured=compressed.width+(value.count > 1 ? kern*CGFloat(value.count-1) : 0)

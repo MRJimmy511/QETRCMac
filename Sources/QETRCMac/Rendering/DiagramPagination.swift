@@ -24,7 +24,7 @@ enum DiagramPagination {
 @MainActor extension DiagramWorkspace {
     func exportPagedDiagramPDF(hoursPerPage:Int = 4) {
         guard let windows=DiagramPagination.windows(page:activePage,periodHours:document.options.periodHours,hoursPerPage:hoursPerPage),
-              let data=DiagramExport.pdf(pages:windows.map { diagramRenderer(scope:.fullPage,page:$0) }) else {
+              let data=DiagramExport.pdf(pages:windows.map { diagramRenderer(scope:.fullPage,page:$0,adaptiveTables:true) }) else {
             status="无法分页导出：时间范围、每页小时数或页面几何无效";return
         }
         exportDiagramData(data,name:"\(activePage.name)-分页.pdf",type:.pdf)

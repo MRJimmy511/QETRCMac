@@ -64,6 +64,9 @@ struct DiagramTypography {
         page.configSource?.inheritedConfig ?? (page.preservedPayload["config"] as? [String:Any] ?? [:])
     }
     static func measure(_ text:String,font:NSFont) -> CGSize {
+        DiagramTextCache.shared.value(kind:"measure",text:text,font:font) { measureUncached(text,font:font) }
+    }
+    private static func measureUncached(_ text:String,font:NSFont) -> CGSize {
         let line=CTLineCreateWithAttributedString(attributed(text,font:font))
         var ascent:CGFloat=0,descent:CGFloat=0,leading:CGFloat=0
         let width=CTLineGetTypographicBounds(line,&ascent,&descent,&leading)
@@ -75,6 +78,9 @@ struct DiagramTypography {
     /// loadAdvancesForGlyphs also multiplies the matrix-derived advance by the
     /// remaining stretch. A single CGContext scale is therefore not equivalent.
     static func compressed(_ text:String,font:NSFont,stretch:CGFloat) -> CompressedLayout {
+        DiagramTextCache.shared.value(kind:"compressed",text:text,font:font,extra:String(describing:stretch)) { compressedUncached(text,font:font,stretch:stretch) }
+    }
+    private static func compressedUncached(_ text:String,font:NSFont,stretch:CGFloat) -> CompressedLayout {
         let requested=max(min(stretch,1),0.01)
         let matched=requested < 0.875 ? NSFontManager.shared.convert(font,toHaveTrait:.condensedFontMask) : font
         let line=CTLineCreateWithAttributedString(attributed(text,font:matched))

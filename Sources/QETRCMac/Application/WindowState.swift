@@ -11,6 +11,12 @@ final class WindowState {
     var searchText: String = ""
     var activeCategories: Set<String> = []
     var activeTags: Set<String> = []
+    var isCanvasFocused=false
+    var inspectorFocusRequest=UUID()
+    var viewportRequest:DiagramViewportRequest?
+    var axisScaleX: CGFloat = 1
+    var axisScaleY: CGFloat = 1
+    var sideTablesCollapsed = false
     var scale: CGFloat = 1
     var diagramViewport: CGRect? = nil
     var isImporting: Bool = false

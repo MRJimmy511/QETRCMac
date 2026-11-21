@@ -10,6 +10,9 @@ struct DiagramLabel {
     let frame: CGRect
     let font: NSFont
     let leaders: [[CGPoint]]
+    var visualBounds:CGRect {
+        leaders.flatMap {$0}.reduce(frame) { $0.union(CGRect(x:$1.x,y:$1.y,width:0.001,height:0.001)) }.insetBy(dx:-1,dy:-1)
+    }
 }
 
 struct DiagramAnnotations {
@@ -38,6 +41,7 @@ extension DiagramRenderer {
     func labels(in scene:DiagramScene) -> [DiagramLabel] { annotations(in:scene).labels }
 
     func connectionGeometry(in scene:DiagramScene,annotations:DiagramAnnotations) -> [DiagramConnectionGeometry] {
+        return layoutMemo.value("connections-\(scene.identity)") {
         let width=scene.plotRange.upperBound-scene.plotRange.lowerBound
         let periodWidth=CGFloat(Double(periodHours)*3600/secondsPerPixel)
         return routingLinks().enumerated().map { index,link in
@@ -56,9 +60,14 @@ extension DiagramRenderer {
         }
     }
 
+    }
+
     /// Frozen TrainItem label rules, with a bounded positive-step policy for
     /// zero spacing. Occupancy is per railway station and side, including ends.
     func annotations(in scene:DiagramScene) -> DiagramAnnotations {
+        layoutMemo.value("annotations-\(scene.identity)") { buildAnnotations(in:scene) }
+    }
+    private func buildAnnotations(in scene:DiagramScene) -> DiagramAnnotations {
         struct Occupied { let x:CGFloat;let left:CGFloat;let right:CGFloat;let height:CGFloat }
         struct Row: Hashable { let railway:UUID;let station:Int;let below:Bool }
         var occupied: [Row:[Occupied]] = [:]

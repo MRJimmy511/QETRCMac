@@ -2291,14 +2291,14 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     func exportRulerCSV() { guard let ruler = activeRailway.rulers.first else { status = "当前线路没有标尺"; return }; export(CSVExchange.rulerCSV(for: ruler), name: "\(ruler.name).csv") }
 func exportForbidCSV() { export(CSVExchange.forbidCSV(for: activeRailway.forbids), name: "\(activeRailway.name)-天窗.csv") }
     func exportDiagramPNG(scope: DiagramOutputScope = .fullPage) {
-        let renderer=diagramRenderer(scope:scope)
+        let renderer=diagramRenderer(scope:scope,adaptiveTables:true)
         DiagramOutputEvents.record("export.prepare",session:session,detail:"PNG; scope=\(scope); scale=\(renderer.scale); viewport=\(String(describing:windowState.diagramViewport)); scene=\(renderer.makeScene().size); diagnostics=\(renderer.makeScene().diagnostics)")
         guard scope != .currentView || windowState.diagramViewport != nil else { status="无法导出：当前视口尚未完成布局";return }
         guard let data=DiagramExport.png(renderer:renderer,viewport:scope == .currentView ? windowState.diagramViewport : nil) else { status="无法导出：页面尺寸或几何无效";return }
         exportBinary(data,name:"\(activePage.name).png",type:.png,warnings:renderer.typography.substitutions)
     }
     func exportDiagramPDF(scope: DiagramOutputScope = .fullPage) {
-        let renderer=diagramRenderer(scope:scope)
+        let renderer=diagramRenderer(scope:scope,adaptiveTables:true)
         DiagramOutputEvents.record("export.prepare",session:session,detail:"PDF; scope=\(scope); scale=\(renderer.scale); viewport=\(String(describing:windowState.diagramViewport)); scene=\(renderer.makeScene().size); diagnostics=\(renderer.makeScene().diagnostics)")
         guard scope != .currentView || windowState.diagramViewport != nil else { status="无法导出：当前视口尚未完成布局";return }
         guard let data=DiagramExport.pdf(renderer:renderer,viewport:scope == .currentView ? windowState.diagramViewport : nil) else { status="无法导出：页面尺寸或几何无效";return }

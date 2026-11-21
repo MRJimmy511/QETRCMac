@@ -30,7 +30,7 @@ import SwiftUI
 @MainActor extension DiagramWorkspace {
     func printDiagram(scope:DiagramOutputScope = .fullPage, pagination:DiagramPrintView.Pagination = .fitPage) {
         guard scope != .currentView || windowState.diagramViewport != nil else { status="无法打印：当前视口尚未完成布局";return }
-        guard let view=DiagramPrintView(renderer:diagramRenderer(scope:scope),viewport:scope == .currentView ? windowState.diagramViewport : nil) else {
+        guard let view=DiagramPrintView(renderer:diagramRenderer(scope:scope,adaptiveTables:true),viewport:scope == .currentView ? windowState.diagramViewport : nil) else {
             status="无法打印：页面尺寸或几何无效";return
         }
         DiagramOutputEvents.record("print.begin",session:session,detail:String(describing:pagination))

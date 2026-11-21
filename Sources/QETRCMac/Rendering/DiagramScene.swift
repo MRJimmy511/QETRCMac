@@ -4,6 +4,8 @@ import CoreGraphics
 /// Immutable, derived visible geometry. No document, history, or binding owns
 /// mutable state here. Every stroke is also the hit-test primitive.
 struct DiagramScene {
+    let identity=UUID()
+    private let memo=DiagramLayoutMemo()
     struct Stroke: Equatable {
         enum Kind { case running, dwell }
         let trainID: UUID
@@ -35,16 +37,24 @@ struct DiagramScene {
     let boundaries: [Boundary]
     let diagnostics: [String]
 
+    /// Array storage estimate only; dictionary, CGPath and allocator overhead
+    /// are measured separately with process Instruments/RSS.
+    var geometryStorageEstimate:Int {strokes.count*MemoryLayout<Stroke>.stride+points.count*MemoryLayout<Point>.stride+boundaries.count*MemoryLayout<Boundary>.stride}
+
     /// Frozen QEMultiLinePath::lineTo intentionally starts a new subpath for
     /// each subsequent leg, even at shared endpoints. Retain those Moves;
     /// merging adjacent legs would change Qt's dash phase and square caps.
     func trainPath(trainID:UUID,runIndex:Int) -> CGPath {
-        let path=CGMutablePath()
-        for stroke in strokes where stroke.trainID == trainID && stroke.runIndex == runIndex {
-            path.move(to:stroke.from);path.addLine(to:stroke.to)
+        memo.value("path-\(trainID)-\(runIndex)") {
+            let path=CGMutablePath()
+            for stroke in strokesByTrain[trainID] ?? [] where stroke.runIndex == runIndex {
+                path.move(to:stroke.from);path.addLine(to:stroke.to)
+            }
+            return path.copy()!
         }
-        return path
     }
+    var strokesByTrain:[UUID:[Stroke]] {memo.value("strokes") {Dictionary(grouping:strokes,by:\.trainID)}}
+    var pointsByTrain:[UUID:[Point]] {memo.value("points") {Dictionary(grouping:points,by:\.trainID)}}
 
     /// Clip one forward-time leg (including its wrapped copy) to the page.
     /// Equivalent geometric intersections to frozen TrainItem getIn/OutGraph.

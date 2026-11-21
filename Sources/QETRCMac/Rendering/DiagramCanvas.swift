@@ -4,6 +4,11 @@ import AppKit
 /// Stateless diagram engine.  It accepts only value-semantic domain data and
 /// owns layout, Core Graphics drawing, route resolution and hit testing.
 struct DiagramRenderer {
+    var layoutMemo=DiagramLayoutMemo()
+    private(set) var adaptiveTables=false
+    let presentationAxisX:CGFloat
+    let presentationAxisY:CGFloat
+    var displayTransform:DiagramViewTransform {.init(pageZoom:scale,axisX:presentationAxisX,axisY:presentationAxisY)}
     private static let defaultTypeLineWidths=QETRCTypeConfigCompatibility.resolve(fields:[:],config:[:],rules:[],categories:[]).styles.mapValues(\.lineWidth)
     enum VerticalGridLevel: Equatable { case thin, secondary, bold }
     struct VerticalGridLine: Equatable {
@@ -58,9 +63,9 @@ struct DiagramRenderer {
     let bottomMargin: CGFloat
     /// qETRC MarginConfig.gap_between_railways default.
     private let gapBetweenRailways: CGFloat
-    let leftMargin: CGFloat
-    let rightMargin: CGFloat
-    let margins: DiagramMargins
+    private(set) var leftMargin: CGFloat
+    private(set) var rightMargin: CGFloat
+    private(set) var margins: DiagramMargins
     let periodHours: Int
     let minutesPerVerticalLine: Double
     let minuteMarkGapPixels: Double
@@ -110,9 +115,10 @@ struct DiagramRenderer {
     let counterPassenger: [UUID:Bool]
     let typography: DiagramTypography
     let hideNonFirstSideHeader: Bool
-    let presentationViewport: CGRect?
+    private(set) var presentationViewport: CGRect?
     let typeLineWidths:[String:Double]
-init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainRouting] = [], selectedTrainID: Train.ID?, scale: CGFloat, startHour: Int, endHour: Int, maxPassedStations: Int, secondsPerPixel: Double, pixelsPerKilometer: Double = 4, secondsPerPixelY: Double = 12, minuteMarkGapPixels: Double = 200, topMargin: CGFloat = 52, bottomMargin: CGFloat = 56, gapBetweenRailways: CGFloat = 150, leftMargin: CGFloat = 130, rightMargin: CGFloat = 60, margins: DiagramMargins = DiagramMargins(), periodHours: Int, minutesPerVerticalLine: Double = 10, minutesPerVerticalSecond: Double = 30, minutesPerVerticalBold: Double = 60, dashSecondLevelVerticalLines: Bool = false, defaultGridWidth: Double = 1, boldGridWidth: Double = 2.5, validWidth: Int = 3, showLineInStation: Bool = true, showFullTrainName: Bool = false, showTimeMark: Int = 1, secondRoundOption: Int = 0, showStationLevel: Int = 5, boldLineLevel: Int = 2, gridColorHex: String = "#AAAA7F", textColorHex: String = "#0000FF", backgroundColorHex: String = "#FFFFFF", inverseColors: Bool = false, hiddenCategories: Set<String> = [], showLinkLines: Int = 2, showNonLocalLinkLines: Bool = true, maxLinkLineDuration: Int = 0, linkLineLabelType: Int = 0, linkLineColor: Int = 0, floatingLinkLine: Bool = true, baseLinkHeight: Int = 5, stepLinkHeight: Int = 5, showRulerBar: Bool = true, showMileBar: Bool = true, showCountBar: Bool = true, avoidLabelOverlap: Bool = true, startLabelHeight: Int = 30, endLabelHeight: Int = 15, baseLabelHeight: Int = 15, stepLabelHeight: Int = 15, trainLabelColor: Int = 0, trainNameMarkStyle: Int = 0, showEndTrainName: Bool = true, hideStartLabelStarting: Bool = false, hideStartLabelNonStarting: Bool = false, hideEndLabelTerminal: Bool = false, hideEndLabelNonTerminal: Bool = false, hideEndLabelLink: Bool = false, bindings: DocumentBindingResult? = nil, typography: DiagramTypography = .init(), hideNonFirstSideHeader: Bool = true, presentationViewport: CGRect? = nil, counterPassenger:[UUID:Bool]? = nil, routingTrains:[Train]? = nil, typeLineWidths:[String:Double] = [:]) {
+init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainRouting] = [], selectedTrainID: Train.ID?, scale: CGFloat, startHour: Int, endHour: Int, maxPassedStations: Int, secondsPerPixel: Double, pixelsPerKilometer: Double = 4, secondsPerPixelY: Double = 12, minuteMarkGapPixels: Double = 200, topMargin: CGFloat = 52, bottomMargin: CGFloat = 56, gapBetweenRailways: CGFloat = 150, leftMargin: CGFloat = 130, rightMargin: CGFloat = 60, margins: DiagramMargins = DiagramMargins(), periodHours: Int, minutesPerVerticalLine: Double = 10, minutesPerVerticalSecond: Double = 30, minutesPerVerticalBold: Double = 60, dashSecondLevelVerticalLines: Bool = false, defaultGridWidth: Double = 1, boldGridWidth: Double = 2.5, validWidth: Int = 3, showLineInStation: Bool = true, showFullTrainName: Bool = false, showTimeMark: Int = 1, secondRoundOption: Int = 0, showStationLevel: Int = 5, boldLineLevel: Int = 2, gridColorHex: String = "#AAAA7F", textColorHex: String = "#0000FF", backgroundColorHex: String = "#FFFFFF", inverseColors: Bool = false, hiddenCategories: Set<String> = [], showLinkLines: Int = 2, showNonLocalLinkLines: Bool = true, maxLinkLineDuration: Int = 0, linkLineLabelType: Int = 0, linkLineColor: Int = 0, floatingLinkLine: Bool = true, baseLinkHeight: Int = 5, stepLinkHeight: Int = 5, showRulerBar: Bool = true, showMileBar: Bool = true, showCountBar: Bool = true, avoidLabelOverlap: Bool = true, startLabelHeight: Int = 30, endLabelHeight: Int = 15, baseLabelHeight: Int = 15, stepLabelHeight: Int = 15, trainLabelColor: Int = 0, trainNameMarkStyle: Int = 0, showEndTrainName: Bool = true, hideStartLabelStarting: Bool = false, hideStartLabelNonStarting: Bool = false, hideEndLabelTerminal: Bool = false, hideEndLabelNonTerminal: Bool = false, hideEndLabelLink: Bool = false, bindings: DocumentBindingResult? = nil, typography: DiagramTypography = .init(), hideNonFirstSideHeader: Bool = true, presentationViewport: CGRect? = nil, counterPassenger:[UUID:Bool]? = nil, routingTrains:[Train]? = nil, typeLineWidths:[String:Double] = [:], ordinateAxisScale:CGFloat = 1,abscissaAxisScale:CGFloat = 1) {
+        self.presentationAxisX=abscissaAxisScale;self.presentationAxisY=ordinateAxisScale
         self.typeLineWidths=Self.defaultTypeLineWidths.merging(typeLineWidths,uniquingKeysWith:{ _,explicit in explicit })
         self.counterPassenger=counterPassenger ?? DiagramCounterProjection.passengers(trains:trains,rules:QETRCTypeConfigCompatibility.builtinRules)
         self.typography=typography
@@ -122,7 +128,7 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         self.routings = routings;self.routingTrains=routingTrains ?? trains
         self.selectedTrainID = selectedTrainID; self.scale = scale
         self.startHour = startHour; self.endHour = endHour
-        self.maxPassedStations = maxPassedStations; self.secondsPerPixel = secondsPerPixel; self.pixelsPerKilometer = pixelsPerKilometer; self.secondsPerPixelY = max(secondsPerPixelY, 0.1); self.topMargin = max(topMargin, 0); self.bottomMargin = max(bottomMargin, 0); self.gapBetweenRailways = max(gapBetweenRailways, 0); self.leftMargin = leftMargin; self.rightMargin = rightMargin; self.margins = margins; self.periodHours = periodHours
+        self.maxPassedStations = maxPassedStations; self.secondsPerPixel = secondsPerPixel; self.pixelsPerKilometer = pixelsPerKilometer; self.secondsPerPixelY = max(secondsPerPixelY, 0.1)/Double(ordinateAxisScale); self.topMargin = max(topMargin, 0); self.bottomMargin = max(bottomMargin, 0); self.gapBetweenRailways = max(gapBetweenRailways, 0); self.leftMargin = leftMargin; self.rightMargin = rightMargin; self.margins = margins; self.periodHours = periodHours
         self.minutesPerVerticalLine = minutesPerVerticalLine
         self.minuteMarkGapPixels = minuteMarkGapPixels
         self.minutesPerVerticalSecond = minutesPerVerticalSecond
@@ -165,6 +171,37 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         self.hideEndLabelTerminal = hideEndLabelTerminal
         self.hideEndLabelNonTerminal = hideEndLabelNonTerminal
         self.hideEndLabelLink = hideEndLabelLink
+    }
+
+    func withViewport(_ viewport:CGRect?) -> Self {
+        var copy=self;copy.presentationViewport=viewport;return copy
+    }
+    func withAdaptiveTables() -> Self {
+        var copy=self
+        let expanded:DiagramMargins=layoutMemo.value("adaptive-margins") {
+        var copy=self
+        let font=DiagramAuxiliaryColumns.numericFont(typography.station)
+        let rows=[1,-1].flatMap { sidebarIntervalRows(direction:$0,qtCounter:true) }
+        let names=railways.flatMap { $0.stations.map(\.name) }
+        let old=margins
+        copy.margins.labelWidth=Int(DiagramAuxiliaryColumns.width(header:"车站",values:names,font:typography.station,minimum:CGFloat(old.labelWidth)))
+        let rulerWidth=DiagramAuxiliaryColumns.width(header:"下行",values:rows.map(\.rulerText),font:font,minimum:CGFloat(old.rulerLabelWidth)/2)
+        copy.margins.rulerLabelWidth=Int(2*max(rulerWidth,DiagramTypography.measure("排图标尺",font:typography.station).width/2+6))
+        copy.margins.mileLabelWidth=Int(DiagramAuxiliaryColumns.width(header:"延长公里",values:railways.flatMap {$0.stations.map {String(format:"%.1f",$0.kilometer)}},font:font,minimum:CGFloat(old.mileLabelWidth)))
+        // Whole-document count supplies a stable upper bound even when the
+        // window's temporary filter shows a smaller subset.
+        let countValues=rows.map {"\($0.passenger)/\($0.freight)"}+["\(routingTrains.count)/\(routingTrains.count)"]
+        copy.margins.countLabelWidth=Int(2*DiagramAuxiliaryColumns.width(header:"下行",values:countValues,font:font,minimum:CGFloat(old.countLabelWidth)/2))
+        return copy.margins
+        }
+        let old=margins
+        copy.margins=expanded
+        let labelDelta=copy.margins.labelWidth-old.labelWidth
+        copy.leftMargin += CGFloat(labelDelta+(showRulerBar ? copy.margins.rulerLabelWidth-old.rulerLabelWidth : 0)+(showMileBar ? copy.margins.mileLabelWidth-old.mileLabelWidth : 0))
+        copy.rightMargin += CGFloat(labelDelta+(showCountBar ? copy.margins.countLabelWidth-old.countLabelWidth : 0))
+        copy.margins.left += Int(copy.leftMargin-leftMargin);copy.margins.right += Int(copy.rightMargin-rightMargin)
+        copy.adaptiveTables=true;copy.layoutMemo=layoutMemo.value("adaptive-geometry") {DiagramLayoutMemo()}
+        return copy
     }
 
     func resolvedColorHex(_ hex: String) -> String {
@@ -242,6 +279,9 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     private func stationKey(_ railway: UUID, _ station: String) -> String { "\(railway)\u{1F}\(station)" }
     var stationCoordinates: [UUID: [CGFloat?]] { ordinateLayout.coordinates }
     private var ordinateLayout: (coordinates:[UUID:[CGFloat?]],bottom:CGFloat) {
+        layoutMemo.value("ordinate") { buildOrdinateLayout() }
+    }
+    private func buildOrdinateLayout() -> (coordinates:[UUID:[CGFloat?]],bottom:CGFloat) {
         var result: [UUID: [CGFloat?]] = [:]
         var base = topMargin
         for railway in railways {
@@ -430,29 +470,32 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         let connections=connectionGeometry(in:scene,annotations:annotations)
         // QGraphicsScene::itemAt uses descending item z/insertion order, not
         // the smallest distance among every overlapping train's hit shape.
-        for train in trainPaintOrder.reversed() {
+        let candidates=hitCandidates(in:CGRect(x:point.x,y:point.y,width:0.001,height:0.001))
+        let labelsByTrain=Dictionary(grouping:annotations.labels,by:\.trainID)
+        let connectionsByTrain=Dictionary(grouping:connections,by:\.trainID)
+        for train in trainPaintOrder.reversed() where candidates.contains(train.id) {
             if train.id == selectedTrainID {
                 let radius=2+max(effectiveLineWidth(for:train),0)/2
-                if scene.points.contains(where:{ $0.trainID == train.id && abs($0.position.x-point.x)<=radius && abs($0.position.y-point.y)<=radius }) { return train.id }
+                if (scene.pointsByTrain[train.id] ?? []).contains(where:{ abs($0.position.x-point.x)<=radius && abs($0.position.y-point.y)<=radius }) { return train.id }
             }
-            for label in annotations.labels.reversed() where label.trainID == train.id {
+            for label in (labelsByTrain[train.id] ?? []).reversed() {
                 if label.frame.contains(point) { return train.id }
                 if label.leaders.contains(where:{ leader in zip(leader,leader.dropFirst()).contains { distance(point,$0.0,$0.1)<=0.5 } }) { return train.id }
             }
-            if connections.contains(where:{ $0.trainID == train.id && $0.containsNativeCosmeticPoint(point) }) { return train.id }
+            if (connectionsByTrain[train.id] ?? []).contains(where:{ $0.containsNativeCosmeticPoint(point) }) { return train.id }
             // QGraphicsPathItem::shape retains the path hit shape even for
             // NoPen; valid_width also installs a separate transparent solid
             // expandItem. Invisible ink is not the same as train.isShow=false.
             let penWidth=effectiveLineWidth(for:train)
             if penWidth == 0 && train.id != selectedTrainID {
-                let paths=scene.strokes.filter { $0.trainID == train.id }.map { [$0.from,$0.to] }
+                let paths=(scene.strokesByTrain[train.id] ?? []).map { [$0.from,$0.to] }
                 if DiagramConnectionGeometry(trainID:train.id,polylines:paths).containsNativeCosmeticPoint(point) { return train.id }
                 continue
             }
             let actualWidth=penWidth+(train.id == selectedTrainID ? 1 : 0)
             let expanded=validWidth > 1 ? penWidth.rounded()*CGFloat(validWidth) : actualWidth
             let tolerance=max(expanded,actualWidth)/2
-            if scene.strokes.contains(where:{ $0.trainID == train.id && distance(point,$0.from,$0.to)<=tolerance }) { return train.id }
+            if (scene.strokesByTrain[train.id] ?? []).contains(where:{ distance(point,$0.from,$0.to)<=tolerance }) { return train.id }
         }
         return nil
     }
@@ -508,7 +551,9 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         return nil
     }
 
-    func makeScene() -> DiagramScene {
+    func makeScene() -> DiagramScene { layoutMemo.value("scene") { buildScene() } }
+
+    private func buildScene() -> DiagramScene {
         if let issue=layoutParameterIssue {
             return .init(size:.init(width:600,height:200),plotRange:0...0,strokes:[],points:[],boundaries:[],diagnostics:[issue])
         }
@@ -556,9 +601,10 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
 
     func resolvedRows(for train: Train, run: BoundTrainRun) -> [(index:Int,stop:TimetableStop,y:CGFloat)] {
         guard hasDrawableTimes(train), let railway = railways.first(where: { $0.id == run.railwayID }) else { return [] }
+        let coordinates=stationCoordinates[railway.id] ?? []
         return run.stops.compactMap { point in
             guard train.stops.indices.contains(point.timetableIndex), railway.stations.indices.contains(point.stationIndex),
-                  let y=stationY[stationKey(railway.id,railway.stations[point.stationIndex].name)],y.isFinite else { return nil }
+                  point.stationIndex < coordinates.count,let y=coordinates[point.stationIndex],y.isFinite else { return nil }
             return (point.timetableIndex,train.stops[point.timetableIndex],y)
         }
     }
@@ -567,6 +613,9 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     /// The scene's explicit qtCounter policy additionally mirrors frozen Qt's
     /// automatic-adapter scope and Train::getIsPassenger source quirk.
     func intervalBarRows(direction: Int = 1, qtCounter:Bool = false) -> [(railwayID: UUID, railway: String, from: String, to: String, passenger: Int, freight: Int, rulerSeconds: Int?)] {
+        layoutMemo.value("interval-\(direction)-\(qtCounter)") { buildIntervalBarRows(direction:direction,qtCounter:qtCounter) }
+    }
+    private func buildIntervalBarRows(direction: Int, qtCounter:Bool) -> [(railwayID: UUID, railway: String, from: String, to: String, passenger: Int, freight: Int, rulerSeconds: Int?)] {
         railways.flatMap { railway in
             var counts: [String: (passenger: Int, freight: Int)] = [:]
             for train in trains {
@@ -615,6 +664,10 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     /// count until the next visible station boundary. A hidden final station
     /// still closes the last row.
     func sidebarIntervalRows(direction: Int, qtCounter:Bool = false) -> [SidebarIntervalRow] {
+        layoutMemo.value("sidebar-\(direction)-\(qtCounter)") { buildSidebarIntervalRows(direction:direction,qtCounter:qtCounter) }
+    }
+    private func buildSidebarIntervalRows(direction: Int, qtCounter:Bool) -> [SidebarIntervalRow] {
+        let stationY=self.stationY
         let allRows = intervalBarRows(direction: direction,qtCounter:qtCounter)
         var result: [SidebarIntervalRow] = []
         for railway in railways {
@@ -759,6 +812,7 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     func resolvedStops(for train: Train) -> [(index: Int, stop: TimetableStop, y: CGFloat)] {
         guard hasDrawableTimes(train) else { return [] }
         var seen = Set<Int>()
+        let stationY=self.stationY
         let result = binding(for: train)
         return ((result?.runs ?? []) + (result?.isolatedStations ?? [])).flatMap { run in
             guard let railway = railways.first(where: { $0.id == run.railwayID }) else { return [(index: Int, stop: TimetableStop, y: CGFloat)]() }
@@ -871,6 +925,11 @@ struct DiagramCanvas: View {
     var hideNonFirstSideHeader: Bool = true
     var presentationViewport: CGRect? = nil
     var bindings: DocumentBindingResult? = nil
+    var windowState:WindowState? = nil
+    var layoutIdentity:DiagramLayoutIdentity? = nil
+    var onFocusInspector:(() -> Void)? = nil
+    @State private var localWindowState=WindowState()
+    @State private var sceneStore=DiagramWindowSceneStore()
     var onTimeDrag: ((DiagramDragIntent) -> Void)? = nil
     var captureDragIdentity: (() -> DiagramDragIdentity)? = nil
     var onViewportChange: ((CGRect) -> Void)? = nil
@@ -886,69 +945,51 @@ struct DiagramCanvas: View {
         var translation: CGFloat
     }
 
-var renderer: DiagramRenderer { DiagramRenderer(railways: railways, trains: trains, paths: paths, routings: routings, selectedTrainID: selectedTrainID, scale: scale, startHour: startHour, endHour: endHour, maxPassedStations: maxPassedStations, secondsPerPixel: secondsPerPixel, pixelsPerKilometer: pixelsPerKilometer, secondsPerPixelY: secondsPerPixelY, minuteMarkGapPixels: minuteMarkGapPixels, topMargin: CGFloat(margins.up), bottomMargin: CGFloat(margins.down), gapBetweenRailways: CGFloat(margins.gapBetweenRailways), leftMargin: CGFloat(Double(margins.left) - (showRulerBar ? 0 : Double(margins.rulerLabelWidth)) - (showMileBar ? 0 : Double(margins.mileLabelWidth))), rightMargin: CGFloat(Double(margins.right) - (showCountBar ? 0 : Double(margins.countLabelWidth))), margins: margins, periodHours: periodHours, minutesPerVerticalLine: minutesPerVerticalLine, minutesPerVerticalSecond: minutesPerVerticalSecond, minutesPerVerticalBold: minutesPerVerticalBold, dashSecondLevelVerticalLines: dashSecondLevelVerticalLines, defaultGridWidth: defaultGridWidth, boldGridWidth: boldGridWidth, validWidth: validWidth, showLineInStation: showLineInStation, showFullTrainName: showFullTrainName, showTimeMark: showTimeMark, secondRoundOption: secondRoundOption, showStationLevel: showStationLevel, boldLineLevel: boldLineLevel, gridColorHex: gridColorHex, textColorHex: textColorHex, backgroundColorHex: backgroundColorHex, inverseColors: inverseColors, hiddenCategories: hiddenCategories, showLinkLines: showLinkLines, showNonLocalLinkLines: showNonLocalLinkLines, maxLinkLineDuration: maxLinkLineDuration, linkLineLabelType: linkLineLabelType, linkLineColor: linkLineColor, floatingLinkLine: floatingLinkLine, baseLinkHeight: baseLinkHeight, stepLinkHeight: stepLinkHeight, showRulerBar: showRulerBar, showMileBar: showMileBar, showCountBar: showCountBar, avoidLabelOverlap: avoidLabelOverlap, startLabelHeight: startLabelHeight, endLabelHeight: endLabelHeight, baseLabelHeight: baseLabelHeight, stepLabelHeight: stepLabelHeight, trainLabelColor: trainLabelColor, trainNameMarkStyle: trainNameMarkStyle, showEndTrainName: showEndTrainName, hideStartLabelStarting: hideStartLabelStarting, hideStartLabelNonStarting: hideStartLabelNonStarting, hideEndLabelTerminal: hideEndLabelTerminal, hideEndLabelNonTerminal: hideEndLabelNonTerminal, hideEndLabelLink: hideEndLabelLink, bindings: bindings, typography: typography, hideNonFirstSideHeader:hideNonFirstSideHeader, presentationViewport:presentationViewport,counterPassenger:counterPassenger,routingTrains:routingTrains,typeLineWidths:typeLineWidths) }
+var renderer: DiagramRenderer {
+        let state=windowState ?? localWindowState
+        let showRulerBar=self.showRulerBar && !state.sideTablesCollapsed
+        let showMileBar=self.showMileBar && !state.sideTablesCollapsed
+        let showCountBar=self.showCountBar && !state.sideTablesCollapsed
+        var result=DiagramRenderer(railways: railways, trains: trains, paths: paths, routings: routings, selectedTrainID: selectedTrainID, scale: scale, startHour: startHour, endHour: endHour, maxPassedStations: maxPassedStations, secondsPerPixel: secondsPerPixel / Double(state.axisScaleX), pixelsPerKilometer: pixelsPerKilometer * Double(state.axisScaleY), secondsPerPixelY: secondsPerPixelY, minuteMarkGapPixels: minuteMarkGapPixels, topMargin: CGFloat(margins.up), bottomMargin: CGFloat(margins.down), gapBetweenRailways: CGFloat(margins.gapBetweenRailways), leftMargin: CGFloat(Double(margins.left) - (showRulerBar ? 0 : Double(margins.rulerLabelWidth)) - (showMileBar ? 0 : Double(margins.mileLabelWidth))), rightMargin: CGFloat(Double(margins.right) - (showCountBar ? 0 : Double(margins.countLabelWidth))), margins: margins, periodHours: periodHours, minutesPerVerticalLine: minutesPerVerticalLine, minutesPerVerticalSecond: minutesPerVerticalSecond, minutesPerVerticalBold: minutesPerVerticalBold, dashSecondLevelVerticalLines: dashSecondLevelVerticalLines, defaultGridWidth: defaultGridWidth, boldGridWidth: boldGridWidth, validWidth: validWidth, showLineInStation: showLineInStation, showFullTrainName: showFullTrainName, showTimeMark: showTimeMark, secondRoundOption: secondRoundOption, showStationLevel: showStationLevel, boldLineLevel: boldLineLevel, gridColorHex: gridColorHex, textColorHex: textColorHex, backgroundColorHex: backgroundColorHex, inverseColors: inverseColors, hiddenCategories: hiddenCategories, showLinkLines: showLinkLines, showNonLocalLinkLines: showNonLocalLinkLines, maxLinkLineDuration: maxLinkLineDuration, linkLineLabelType: linkLineLabelType, linkLineColor: linkLineColor, floatingLinkLine: floatingLinkLine, baseLinkHeight: baseLinkHeight, stepLinkHeight: stepLinkHeight, showRulerBar: showRulerBar, showMileBar: showMileBar, showCountBar: showCountBar, avoidLabelOverlap: avoidLabelOverlap, startLabelHeight: startLabelHeight, endLabelHeight: endLabelHeight, baseLabelHeight: baseLabelHeight, stepLabelHeight: stepLabelHeight, trainLabelColor: trainLabelColor, trainNameMarkStyle: trainNameMarkStyle, showEndTrainName: showEndTrainName, hideStartLabelStarting: hideStartLabelStarting, hideStartLabelNonStarting: hideStartLabelNonStarting, hideEndLabelTerminal: hideEndLabelTerminal, hideEndLabelNonTerminal: hideEndLabelNonTerminal, hideEndLabelLink: hideEndLabelLink, bindings: bindings, typography: typography, hideNonFirstSideHeader:hideNonFirstSideHeader, presentationViewport:presentationViewport,counterPassenger:counterPassenger,routingTrains:routingTrains,typeLineWidths:typeLineWidths,ordinateAxisScale:state.axisScaleY,abscissaAxisScale:state.axisScaleX)
+        if var identity=layoutIdentity {
+            identity.axisX=state.axisScaleX;identity.axisY=state.axisScaleY;identity.collapsed=state.sideTablesCollapsed
+            result.layoutMemo=sceneStore.cache(for:identity)
+        }
+        if windowState != nil && !state.sideTablesCollapsed { result=result.withAdaptiveTables() }
+        return result
+    }
     private var minuteWidth: CGFloat { CGFloat(60 / max(secondsPerPixel, 1)) }
 
     var body: some View {
-        GeometryReader { proxy in
-            let viewportSize = proxy.size
-            ScrollView([.horizontal, .vertical]) {
-                Canvas { context, _ in renderer.draw(in: context) }
-                    .frame(width: max(proxy.size.width, renderer.makeScene().size.width * scale), height: max(proxy.size.height, renderer.makeScene().size.height * scale))
-                    .background(Color(hex: renderer.resolvedColorHex(renderer.backgroundColorHex)) ?? Color(nsColor: .textBackgroundColor)).contentShape(Rectangle())
-                    .background(GeometryReader { geometry in
-                        Color.clear.preference(key:DiagramViewportPreference.self,value:DiagramViewport.Measurement(contentFrame:geometry.frame(in:.named("diagramViewport")),viewportSize:viewportSize))
-                    })
-                    .gesture(SpatialTapGesture().onEnded { selectedTrainID = renderer.nearestTrain(to: $0.location) })
-                    .overlay {
-                        if let drag=pendingDrag {
-                            Text("\(Int((drag.translation * CGFloat(secondsPerPixel) / max(scale,0.01)).rounded())) 秒")
-                                .font(.caption.monospacedDigit()).padding(6).background(.regularMaterial)
-                                .allowsHitTesting(false)
+        let r=renderer
+        return GeometryReader { geometry in
+            VStack(spacing:0) {
+                // Reserve a constant header height: crossing the narrow-layout
+                // threshold during a pinch must not move the gesture origin.
+                HStack {
+                    if geometry.size.width/r.scale < r.leftMargin+r.rightMargin+320 {
+                        Text("窗口较窄，辅助表格随页面滚动。")
+                        Spacer()
+                        if let state=windowState,!state.sideTablesCollapsed {
+                            Button("折叠辅助表格") {state.sideTablesCollapsed=true}.fixedSize()
                         }
+                    } else {
+                        Text("⌘ 滚轮：时间轴　⌥ 滚轮：车站轴　⇧ 滚轮：左右滚动")
+                        Spacer()
                     }
-                    .simultaneousGesture(DragGesture(minimumDistance: 3)
-                        .onChanged { value in
-                            guard !dragCancelled else { return }
-                            if pendingDrag == nil, let identity=captureDragIdentity?() {
-                                let flags=NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
-                                if let point=renderer.nearestScenePoint(to:value.startLocation) {
-                                    let choice=DiagramDragModifiers.selection(point:point.kind,flags:flags)
-                                    pendingDrag = .init(identity:identity,trainID:point.trainID,index:point.index,point:choice.point,scope:choice.scope,translation:0)
-                                } else if let trainID=renderer.nearestTrain(to:value.startLocation) {
-                                    pendingDrag = .init(identity:identity,trainID:trainID,index:0,point:.pass,scope:.wholeTrain,translation:0)
-                                }
-                            }
-                            pendingDrag?.translation=value.translation.width
-                        }
-                        .onEnded { value in
-                            defer { pendingDrag=nil;dragCancelled=false }
-                            guard !dragCancelled,let drag=pendingDrag else { return }
-                            let raw=Double(value.translation.width)*secondsPerPixel/Double(scale)
-                            guard raw.isFinite,abs(raw)<Double(Int64.max) else { return }
-                            onTimeDrag?(.init(identity:drag.identity,trainID:drag.trainID,index:drag.index,point:drag.point,scope:drag.scope,seconds:Int64(raw.rounded())))
-                        })
-                    .onExitCommand { pendingDrag=nil;dragCancelled=true }
-            }
-            .coordinateSpace(name:"diagramViewport")
-            .onPreferenceChange(DiagramViewportPreference.self) { measurement in
-                if ProcessInfo.processInfo.environment["QETRC_S6_OUTPUT_LOG"] != nil {
-                    NSLog("S6 viewport measurement: %@",String(describing:measurement))
-                }
-                if let viewport=measurement?.viewport {
-                    onViewportChange?(viewport)
-                }
+                }.font(.caption).padding(.horizontal,8).frame(height:28).background(.bar)
+                DiagramNativeViewport(renderer:r,state:windowState ?? localWindowState,
+                    selectedTrainID:$selectedTrainID,captureDragIdentity:captureDragIdentity,
+                    onTimeDrag:onTimeDrag,onViewportChange:onViewportChange,onFocusInspector:onFocusInspector)
             }
         }
         .accessibilityLabel("运行图画布")
         .overlay(alignment:.topLeading) {
             if !typography.substitutions.isEmpty {
                 Text("字体替换："+typography.substitutions.joined(separator:"；"))
-                    .font(.caption).padding(6).background(.regularMaterial)
-                    .accessibilityLabel("字体替换提示").allowsHitTesting(false)
+                    .font(.caption).padding(6).background(.regularMaterial).allowsHitTesting(false)
             }
         }
-        .accessibilityHint("点击选择列车；横向拖动运行线可整体平移其时刻，拖动经停点可调整该站时刻。")
     }
 }
 

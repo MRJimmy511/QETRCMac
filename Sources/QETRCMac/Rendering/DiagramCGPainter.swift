@@ -11,6 +11,8 @@ struct DiagramCGPainter {
 
     func draw(in context:CGContext) {
         let r=renderer,scene=r.makeScene()
+        let clip=context.boundingBoxOfClipPath.insetBy(dx:-4,dy:-4)
+        let visible=r.hitCandidates(in:clip)
         context.saveGState();defer { context.restoreGState() }
         context.setShouldAntialias(true);context.setLineCap(.square);context.setLineJoin(.bevel)
         context.setFillColor(color(r.backgroundColorHex));context.fill(.init(origin:.zero,size:scene.size))
@@ -25,26 +27,27 @@ struct DiagramCGPainter {
             context.setStrokeColor(color);context.setLineWidth(actual)
             context.setLineDash(phase:0,lengths:dash.map { $0 * (width > 0 ? width : 1) });context.beginPath();context.move(to:a);context.addLine(to:b);context.strokePath()
         }
+        let ranges=r.gridYRanges
         let right=r.chartWidth-r.rightMargin
         for gridLine in r.verticalGridLines() {
             let x=r.timePosition(minute:Int(gridLine.minute),second:Int((gridLine.minute-Double(Int(gridLine.minute)))*60))
-            if x > r.leftMargin && x < right {
-                for range in r.gridYRanges { line(.init(x:x,y:range.lowerBound),.init(x:x,y:range.upperBound),r.gridLineWidth(for:gridLine),grid,r.isDashedVerticalGridLine(gridLine) ? [5,5] : []) }
+            if x > r.leftMargin && x < right && x >= clip.minX && x <= clip.maxX {
+                for range in ranges { line(.init(x:x,y:range.lowerBound),.init(x:x,y:range.upperBound),r.gridLineWidth(for:gridLine),grid,r.isDashedVerticalGridLine(gridLine) ? [5,5] : []) }
             }
         }
         for rail in r.railways {
             for (index,station) in rail.stations.enumerated() where r.isStationDisplayed(station) {
-                guard let y=coordinates[rail.id]?[index] else { continue }
+                guard let y=coordinates[rail.id]?[index],y >= clip.minY,y <= clip.maxY else { continue }
                 line(.init(x:r.leftMargin,y:y),.init(x:right,y:y),CGFloat(r.isStationLineBold(station) ? r.boldGridWidth : r.defaultGridWidth),grid)
             }
         }
-        for range in r.gridYRanges {
+        for range in ranges {
             context.setStrokeColor(grid);context.setLineWidth(1);context.setLineDash(phase:0,lengths:[])
             context.stroke(.init(x:r.leftMargin,y:range.lowerBound,width:right-r.leftMargin,height:range.upperBound-range.lowerBound))
         }
         // Forbids are behind all train strokes and split using the same cycle
         // and plot bounds as train geometry.
-        for region in r.forbidRegions() {
+        for region in r.forbidRegions() where region.frame.intersects(clip) {
             context.saveGState();context.clip(to:region.frame)
             context.setLineDash(phase:0,lengths:[]);context.setLineWidth(1)
             let ink=CGColor(srgbRed:85/255,green:85/255,blue:region.construction ? 1 : 85/255,alpha:200/255)
@@ -64,11 +67,14 @@ struct DiagramCGPainter {
         }
         let annotation=r.annotations(in:scene)
         let connections=r.connectionGeometry(in:scene,annotations:annotation),allLabels=annotation.labels
+        let connectionsByTrain=r.layoutMemo.value("grouped-connections") { Dictionary(grouping:connections,by:\.trainID) }
+        let labelsByTrain=r.layoutMemo.value("grouped-labels") { Dictionary(grouping:allLabels,by:\.trainID) }
         func trainGroup(_ train:Train) {
-        for connection in connections where connection.trainID == train.id {
+        guard visible.contains(train.id) else { return }
+        for connection in connectionsByTrain[train.id] ?? [] {
             let c=r.linkLineColor == 0 ? trainColor(train) : text
             let dash:[CGFloat]=r.trainNameMarkStyle == 0 ? [4,2] : []
-            for points in connection.polylines { for (a,b) in zip(points,points.dropFirst()) {
+            for points in connection.polylines { for (a,b) in zip(points,points.dropFirst()) where CGRect(x:min(a.x,b.x),y:min(a.y,b.y),width:abs(a.x-b.x),height:abs(a.y-b.y)).insetBy(dx:-1,dy:-1).intersects(clip) {
                 // Frozen code calls QPen::setWidth(int) with 0.5; the actual
                 // result is a cosmetic zero-width pen, not widthF(0.5).
                 line(a,b,0,c,dash)
@@ -86,7 +92,7 @@ struct DiagramCGPainter {
                     // instead uses geometric QPen width/dash units. Preserve
                     // that backend distinction without changing scene geometry.
                     let ink=trainColor(train)
-                    for stroke in scene.strokes where stroke.trainID == train.id {
+                    for stroke in scene.strokesByTrain[train.id] ?? [] where stroke.bounds.intersects(clip) {
                         if !DiagramRasterDash.draw(from:stroke.from,to:stroke.to,pattern:pattern,width:width,color:ink,in:context) {
                             line(stroke.from,stroke.to,width,ink,pattern)
                         }
@@ -99,7 +105,7 @@ struct DiagramCGPainter {
                 }
                 }
             }
-        for label in allLabels where label.trainID == train.id {
+        for label in labelsByTrain[train.id] ?? [] where label.visualBounds.intersects(clip) {
             let endpoint=label.kind == .start || label.kind == .end
             let selected=train.id == r.selectedTrainID && (endpoint || (label.kind == .link && r.trainNameMarkStyle == 1))
             let c=r.trainLabelColor == 1 && (endpoint || label.kind == .link) ? text : trainColor(train)
@@ -119,7 +125,7 @@ struct DiagramCGPainter {
         }
 
             if train.id == r.selectedTrainID {
-                for point in scene.points where point.trainID == train.id {
+                for point in scene.pointsByTrain[train.id] ?? [] where clip.contains(point.position) {
                     let rect=CGRect(x:point.position.x-2,y:point.position.y-2,width:4,height:4)
                     context.setFillColor(trainColor(train));context.fill(rect)
                     context.setStrokeColor(trainColor(train));context.setLineDash(phase:0,lengths:[])
@@ -136,7 +142,7 @@ struct DiagramCGPainter {
             context.fill(CGRect(origin:.zero,size:scene.size))
             trainGroup(selected)
         }
-        for decoration in r.decorations() {
+        for decoration in r.decorations() where decoration.frame.insetBy(dx:-2,dy:-2).intersects(clip) {
             let ink:CGColor=switch decoration.ink {
             case .grid: grid
             case .text: text
@@ -159,7 +165,7 @@ struct DiagramCGPainter {
     }
 
     private func color(_ hex:String) -> CGColor {
-        NSColor(Color(hex:renderer.resolvedColorHex(hex)) ?? .black).usingColorSpace(.sRGB)!.cgColor
+        renderer.layoutMemo.value("ink-\(hex)") {NSColor(Color(hex:renderer.resolvedColorHex(hex)) ?? .black).usingColorSpace(.sRGB)!.cgColor}
     }
     private func trainColor(_ train:Train) -> CGColor { color(train.colorHex ?? train.color.hexString) }
     private func dash(_ style:Int) -> [CGFloat] {
@@ -179,8 +185,9 @@ struct DiagramCGPainter {
             }
             return
         }
-        let string=DiagramTypography.attributed(text,font:font,color:NSColor(cgColor:color) ?? .black,kern:kern)
-        let line=CTLineCreateWithAttributedString(string)
+        let line:CTLine=DiagramTextCache.shared.value(kind:"draw",text:text,font:font,extra:"\(color)|\(kern)") {
+            CTLineCreateWithAttributedString(DiagramTypography.attributed(text,font:font,color:NSColor(cgColor:color) ?? .black,kern:kern))
+        }
         context.saveGState();context.textMatrix = .identity
         context.translateBy(x:origin.x,y:origin.y+font.ascender);context.scaleBy(x:stretch,y:-1)
         context.textPosition = .zero;CTLineDraw(line,context);context.restoreGState()

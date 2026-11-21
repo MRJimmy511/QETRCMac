@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct WorkspaceView: View {
     @Bindable var workspace: DiagramWorkspace
+    @State private var isScalePopoverPresented=false
 
     var body: some View {
         NavigationSplitView {
@@ -11,7 +12,9 @@ struct WorkspaceView: View {
         } detail: {
             VStack(spacing: 0) {
                 workspaceToolbar
-DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, paths: workspace.document.paths, routings: workspace.document.routings, selectedTrainID: $workspace.selectedTrainID, scale: workspace.scale, startHour: workspace.activePage.startHour, endHour: workspace.activePage.endHour, maxPassedStations: workspace.document.options.maxPassedStations, secondsPerPixel: workspace.activePage.secondsPerPixel, pixelsPerKilometer: workspace.activePage.pixelsPerKilometer, secondsPerPixelY: workspace.activePage.secondsPerPixelY, minuteMarkGapPixels: workspace.activePage.minuteMarkGapPixels, margins: workspace.activePage.margins, periodHours: workspace.document.options.periodHours, minutesPerVerticalLine: workspace.activePage.minutesPerVerticalLine, minutesPerVerticalSecond: workspace.activePage.minutesPerVerticalSecond, minutesPerVerticalBold: workspace.activePage.minutesPerVerticalBold, dashSecondLevelVerticalLines: workspace.activePage.dashSecondLevelVerticalLines, defaultGridWidth: workspace.activePage.defaultGridWidth, boldGridWidth: workspace.activePage.boldGridWidth, validWidth: workspace.activePage.validWidth, showLineInStation: workspace.activePage.showLineInStation, showFullTrainName: workspace.activePage.showFullTrainName, showTimeMark: workspace.activePage.showTimeMark, secondRoundOption: workspace.activePage.secondRoundOption, showStationLevel: workspace.activePage.showStationLevel, boldLineLevel: workspace.activePage.boldLineLevel, gridColorHex: workspace.activePage.gridColorHex, textColorHex: workspace.activePage.textColorHex, backgroundColorHex: workspace.activePage.backgroundColorHex, inverseColors: workspace.activePage.inverseColors, hiddenCategories: [], showLinkLines: workspace.activePage.showLinkLines, showNonLocalLinkLines: workspace.activePage.showNonLocalLinkLines, maxLinkLineDuration: workspace.activePage.maxLinkLineDuration, linkLineLabelType: workspace.activePage.linkLineLabelType, linkLineColor: workspace.activePage.linkLineColor, floatingLinkLine: workspace.activePage.floatingLinkLine, baseLinkHeight: workspace.activePage.baseLinkHeight, stepLinkHeight: workspace.activePage.stepLinkHeight, showRulerBar: workspace.activePage.showRulerBar, showMileBar: workspace.activePage.showMileBar, showCountBar: workspace.activePage.showCountBar, avoidLabelOverlap: workspace.activePage.avoidLabelOverlap, startLabelHeight: workspace.activePage.startLabelHeight, endLabelHeight: workspace.activePage.endLabelHeight, baseLabelHeight: workspace.activePage.baseLabelHeight, stepLabelHeight: workspace.activePage.stepLabelHeight, trainLabelColor: workspace.activePage.trainLabelColor, trainNameMarkStyle: workspace.activePage.trainNameMarkStyle, showEndTrainName: workspace.activePage.showEndTrainName, hideStartLabelStarting: workspace.activePage.hideStartLabelStarting, hideStartLabelNonStarting: workspace.activePage.hideStartLabelNonStarting, hideEndLabelTerminal: workspace.activePage.hideEndLabelTerminal, hideEndLabelNonTerminal: workspace.activePage.hideEndLabelNonTerminal, hideEndLabelLink: workspace.activePage.hideEndLabelLink, onShiftTrain: workspace.shiftTrain, onMoveStop: workspace.shiftStop, routingTrains:workspace.document.trains, counterPassenger:DiagramCounterProjection.passengers(in:workspace.document), typography:.effective(page:workspace.activePage), hideNonFirstSideHeader:DiagramTypography.effectiveConfig(page:workspace.activePage)["hide_non_first_side_header"] as? Bool ?? true, presentationViewport:workspace.windowState.diagramViewport, bindings: workspace.bindingResult, onTimeDrag: workspace.applyDiagramDrag, captureDragIdentity: { workspace.diagramDragIdentity }, onViewportChange: { workspace.windowState.diagramViewport = $0 },typeLineWidths:workspace.document.typeStyles.mapValues(\.lineWidth))
+// Native viewport owns scroll geometry; do not observe its changing bounds
+// in the workspace body and rebuild the navigation list on every scroll.
+DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, paths: workspace.document.paths, routings: workspace.document.routings, selectedTrainID: $workspace.selectedTrainID, scale: workspace.scale, startHour: workspace.activePage.startHour, endHour: workspace.activePage.endHour, maxPassedStations: workspace.document.options.maxPassedStations, secondsPerPixel: workspace.activePage.secondsPerPixel, pixelsPerKilometer: workspace.activePage.pixelsPerKilometer, secondsPerPixelY: workspace.activePage.secondsPerPixelY, minuteMarkGapPixels: workspace.activePage.minuteMarkGapPixels, margins: workspace.activePage.margins, periodHours: workspace.document.options.periodHours, minutesPerVerticalLine: workspace.activePage.minutesPerVerticalLine, minutesPerVerticalSecond: workspace.activePage.minutesPerVerticalSecond, minutesPerVerticalBold: workspace.activePage.minutesPerVerticalBold, dashSecondLevelVerticalLines: workspace.activePage.dashSecondLevelVerticalLines, defaultGridWidth: workspace.activePage.defaultGridWidth, boldGridWidth: workspace.activePage.boldGridWidth, validWidth: workspace.activePage.validWidth, showLineInStation: workspace.activePage.showLineInStation, showFullTrainName: workspace.activePage.showFullTrainName, showTimeMark: workspace.activePage.showTimeMark, secondRoundOption: workspace.activePage.secondRoundOption, showStationLevel: workspace.activePage.showStationLevel, boldLineLevel: workspace.activePage.boldLineLevel, gridColorHex: workspace.activePage.gridColorHex, textColorHex: workspace.activePage.textColorHex, backgroundColorHex: workspace.activePage.backgroundColorHex, inverseColors: workspace.activePage.inverseColors, hiddenCategories: [], showLinkLines: workspace.activePage.showLinkLines, showNonLocalLinkLines: workspace.activePage.showNonLocalLinkLines, maxLinkLineDuration: workspace.activePage.maxLinkLineDuration, linkLineLabelType: workspace.activePage.linkLineLabelType, linkLineColor: workspace.activePage.linkLineColor, floatingLinkLine: workspace.activePage.floatingLinkLine, baseLinkHeight: workspace.activePage.baseLinkHeight, stepLinkHeight: workspace.activePage.stepLinkHeight, showRulerBar: workspace.activePage.showRulerBar, showMileBar: workspace.activePage.showMileBar, showCountBar: workspace.activePage.showCountBar, avoidLabelOverlap: workspace.activePage.avoidLabelOverlap, startLabelHeight: workspace.activePage.startLabelHeight, endLabelHeight: workspace.activePage.endLabelHeight, baseLabelHeight: workspace.activePage.baseLabelHeight, stepLabelHeight: workspace.activePage.stepLabelHeight, trainLabelColor: workspace.activePage.trainLabelColor, trainNameMarkStyle: workspace.activePage.trainNameMarkStyle, showEndTrainName: workspace.activePage.showEndTrainName, hideStartLabelStarting: workspace.activePage.hideStartLabelStarting, hideStartLabelNonStarting: workspace.activePage.hideStartLabelNonStarting, hideEndLabelTerminal: workspace.activePage.hideEndLabelTerminal, hideEndLabelNonTerminal: workspace.activePage.hideEndLabelNonTerminal, hideEndLabelLink: workspace.activePage.hideEndLabelLink, onShiftTrain: workspace.shiftTrain, onMoveStop: workspace.shiftStop, routingTrains:workspace.document.trains, counterPassenger:DiagramCounterProjection.passengers(in:workspace.document), typography:.effective(page:workspace.activePage), hideNonFirstSideHeader:DiagramTypography.effectiveConfig(page:workspace.activePage)["hide_non_first_side_header"] as? Bool ?? true, bindings: workspace.bindingResult, windowState:workspace.windowState, layoutIdentity:.init(sessionID:workspace.session.registryID,documentID:workspace.session.documentID,revision:workspace.session.revision,pageID:workspace.activePage.id,trainIDs:workspace.canvasTrains.map(\.id),selectedTrainID:workspace.selectedTrainID), onFocusInspector:{workspace.isInspectorVisible=true;workspace.windowState.inspectorFocusRequest=UUID()}, onTimeDrag: workspace.applyDiagramDrag, captureDragIdentity: { workspace.diagramDragIdentity }, onViewportChange: { workspace.windowState.diagramViewport = $0 },typeLineWidths:workspace.document.typeStyles.mapValues(\.lineWidth))
                 statusBar
             }
             .navigationTitle(workspace.document.title)
@@ -143,14 +146,56 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                 workspace.setAllTrainVisibility(value)
             })) { Label("列车运行线", systemImage: "point.3.connected.trianglepath.dotted") }
             Spacer()
-            Image(systemName: "minus.magnifyingglass")
-            Slider(value: $workspace.scale, in: 0.55...2.5, step: 0.05).frame(width: 130)
-            Image(systemName: "plus.magnifyingglass")
-            Text("\(Int(workspace.scale * 100))%")
-                .monospacedDigit().foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
+            ViewThatFits(in:.horizontal) {
+                HStack(spacing:8) {
+                    scaleControl("X",value:Binding(get:{workspace.windowState.axisScaleX},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.horizontal,$0))}),range:0.1...8)
+                    scaleControl("Y",value:Binding(get:{workspace.windowState.axisScaleY},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.vertical,$0))}),range:0.1...8)
+                    scaleControl("整体",value:Binding(get:{workspace.scale},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.page,$0))}),range:0.25...4)
+                    viewportMenu
+                }
+                HStack {
+                    Button("比例…") {isScalePopoverPresented=true}
+                        .fixedSize().layoutPriority(2)
+                        .popover(isPresented:$isScalePopoverPresented) {
+                            VStack(alignment:.leading,spacing:12) {
+                                Text("显示比例").font(.headline)
+                                scaleControl("时间横轴",value:Binding(get:{workspace.windowState.axisScaleX},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.horizontal,$0))}),range:0.1...8)
+                                scaleControl("车站纵轴",value:Binding(get:{workspace.windowState.axisScaleY},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.vertical,$0))}),range:0.1...8)
+                                scaleControl("整体页面",value:Binding(get:{workspace.scale},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.page,$0))}),range:0.25...4)
+                                Text("轴比例只调整几何；整体比例同时调整文字。").font(.caption)
+                            }.padding(16)
+                        }
+                    viewportMenu
+                }.fixedSize().layoutPriority(1)
+            }
+
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(.bar)
+    }
+
+    private func scaleControl(_ title:String,value:Binding<CGFloat>,range:ClosedRange<CGFloat>) -> some View {
+        HStack(spacing:3) {
+            Text(title).font(.caption)
+            TextField(title,value:Binding<Double>(get:{Double(value.wrappedValue)},set:{ if $0.isFinite {value.wrappedValue=CGFloat(min(max($0,Double(range.lowerBound)),Double(range.upperBound)))}}),format:.percent.precision(.fractionLength(0)))
+                .monospacedDigit().frame(width:52)
+                .onChange(of:value.wrappedValue) { _,new in
+                    if !new.isFinite {value.wrappedValue=1}
+                    else {value.wrappedValue=min(max(new,range.lowerBound),range.upperBound)}
+                }
+        }
+    }
+    private var viewportMenu:some View {
+        Menu("视图") {
+            Button("适应窗口") {workspace.windowState.viewportRequest = .init(action:.fit)}
+            Button("恢复100%") {workspace.windowState.viewportRequest = .init(action:.reset)}
+            Button("重置时间轴") {workspace.windowState.viewportRequest = .init(action:.resetX)}
+            Button("重置车站轴") {workspace.windowState.viewportRequest = .init(action:.resetY)}
+            Divider()
+            Toggle("折叠辅助表格",isOn:Binding(get:{workspace.windowState.sideTablesCollapsed},set:{workspace.windowState.sideTablesCollapsed=$0}))
+            Text("⌘滚轮：时间轴 · ⌥滚轮：车站轴")
+        }
+        .fixedSize()
     }
 
     private var statusBar: some View {
@@ -338,11 +383,12 @@ struct InspectorDeletionRequest {
 
 private struct InspectorView: View {
     @Bindable var workspace: DiagramWorkspace
+    @FocusState private var numberFocused:Bool
     var body: some View {
         Form {
             if let train = workspace.selectedTrain {
                 Section("列车") {
-                    TextField("车次", text: Binding(get: { workspace.selectedTrain?.number ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, number: $0) }))
+                    TextField("车次", text: Binding(get: { workspace.selectedTrain?.number ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, number: $0) })).focused($numberFocused)
                     TextField("下行车次（可选）", text: Binding(get: { workspace.selectedTrain?.downNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, downNumber: $0) }))
                     TextField("上行车次（可选）", text: Binding(get: { workspace.selectedTrain?.upNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, upNumber: $0) }))
                     TextField("类型", text: Binding(get: { workspace.selectedTrain?.category ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, category: $0) }))
@@ -399,6 +445,7 @@ private struct InspectorView: View {
         }
         .formStyle(.grouped)
         .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
+        .onChange(of:workspace.windowState.inspectorFocusRequest) { _,_ in numberFocused=true }
     }
 }
 
