@@ -6,6 +6,14 @@
 
 qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运行图的查看、编制、分析和导出。
 
+## 下载与安装
+
+当前版本：**1.0.0**（2026年12月2日初始开源版）。
+
+从 [GitHub Releases](https://github.com/MRJimmy511/QETRCMac/releases/latest) 下载 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
+
+[1.0.0 版本说明](Docs/Releases/1.0.0.md)
+
 ## 主要功能
 
 - **运行图绘制**：多线路、多页面、跨午夜运行线，以及车次、时刻和站名标注。
@@ -67,13 +75,24 @@ Qt 参考测试的构建和完整回归入口见 [Scripts](Scripts/README.md)。
 |`dist/`|本机构建产物，不进 Git|
 |`Local/`|本机归档与过程证据，不进 Git|
 
-## 近期计划
+## 常用视图操作
 
-- 优化大型运行图的滚动、缩放和选择性能。
-- 增加修饰键＋滚轮操作，分别调整时间轴和里程轴。
+- 普通滚轮纵向滚动，Shift＋滚轮横向滚动。
+- Command＋滚轮调整时间轴，Option＋滚轮调整车站轴。
+- 触控板捏合整体缩放；工具栏可精确设置比例。
+
+密集运行图的连续交互仍有优化空间。
 
 ## 项目来源
 
 本项目基于 [CDK6182CHR/qETRC](https://github.com/CDK6182CHR/qETRC) 进行 macOS 原生重构，文件格式与业务逻辑参考 qETRC 1.9.10 / R81。
 
-许可证见 [LICENSE](LICENSE)。
+本项目以 [GNU GPLv3](LICENSE) 开源，保留原 qETRC 项目的来源与许可声明。
+
+## 作者联系
+
+macOS 版维护者：MRJimmy511
+
+邮箱：[jimdeng511@outlook.com](mailto:jimdeng511@outlook.com)
+
+问题与建议可提交至 [Issues](https://github.com/MRJimmy511/QETRCMac/issues)。
