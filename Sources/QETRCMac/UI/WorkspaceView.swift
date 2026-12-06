@@ -39,7 +39,6 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isPageEditorPresented) { PageEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isRoutingEditorPresented) { RoutingEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isRouteFinderPresented) { RouteFinderView(workspace: workspace) }
-            .sheet(isPresented: $workspace.isBatchOperationsPresented) { BatchOperationsView(workspace: workspace) }
             .sheet(isPresented: $workspace.isComparisonPresented) { DiagramComparisonView(results: workspace.comparisonResults) }
             .sheet(isPresented: $workspace.isIntervalExchangePresented) { IntervalExchangeView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTimetableAdjustPresented) { TimetableAdjustView(workspace: workspace) }
@@ -60,7 +59,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
     }
 
     private var navigation: some View {
-        List(selection: $workspace.selectedTrainID) {
+        List(selection: $workspace.selectedTrainIDs) {
             Section("运行图") {
                 Label(workspace.document.railway.name, systemImage: "point.topleft.down.curvedto.point.bottomright.up")
                 Label("\(workspace.document.railway.stations.count) 个车站", systemImage: "building.2")
@@ -99,7 +98,9 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("打开运行图…") { workspace.isImporting = true }
-                    Button("添加列车") { workspace.addTrain() }
+                    Button("新增空白列车…") { workspace.windowState.newTrainMode = .blank }
+                    Button("按照现有列车模板新增…") { workspace.windowState.newTrainMode = .template }
+                        .disabled(workspace.document.trains.isEmpty)
                     Divider()
                     Button("显示全部") { workspace.showAllTrains() }
                     Menu("列车类型筛选") {
@@ -125,6 +126,15 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                         Button("管理筛选器…") { workspace.isSavedFilterEditorPresented = true }
                     }
                 } label: { Image(systemName: "plus") }
+                .popover(isPresented: Binding(
+                    get: { workspace.windowState.newTrainMode != nil },
+                    set: { if !$0 { workspace.windowState.newTrainMode = nil } }
+                ), arrowEdge: .bottom) {
+                    if let mode = workspace.windowState.newTrainMode {
+                        NewTrainPopover(workspace: workspace, mode: mode) { workspace.windowState.newTrainMode = nil }
+                            .id(mode)
+                    }
+                }
             }
         }
     }
@@ -382,70 +392,143 @@ struct InspectorDeletionRequest {
 }
 
 private struct InspectorView: View {
+    @State private var stationOrderAutoscroll = StationOrderAutoscroll()
     @Bindable var workspace: DiagramWorkspace
     @FocusState private var numberFocused:Bool
+
+    private var selectedTrains: [Train] {
+        let ids = workspace.selectedTrainIDs
+        return workspace.document.trains.filter { ids.contains($0.id) }
+    }
+
     var body: some View {
-        Form {
-            if let train = workspace.selectedTrain {
-                Section("列车") {
-                    TextField("车次", text: Binding(get: { workspace.selectedTrain?.number ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, number: $0) })).focused($numberFocused)
-                    TextField("下行车次（可选）", text: Binding(get: { workspace.selectedTrain?.downNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, downNumber: $0) }))
-                    TextField("上行车次（可选）", text: Binding(get: { workspace.selectedTrain?.upNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, upNumber: $0) }))
-                    TextField("类型", text: Binding(get: { workspace.selectedTrain?.category ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, category: $0) }))
-                    Picker("列车属性", selection: Binding(get: { workspace.selectedTrain?.passenger ?? TrainPassenger.automatic.rawValue }, set: { workspace.updateTrainPresentation(id: train.id, passenger: $0) })) {
-                        ForEach(TrainPassenger.allCases, id: \.rawValue) { mode in
-                            Text(mode.title).tag(mode.rawValue)
+        ScrollViewReader { scroll in
+            Form {
+                if !selectedTrains.isEmpty {
+                    InspectorTrainVisibility(workspace: workspace, trains: selectedTrains)
+                }
+                if selectedTrains.count > 1 {
+                    Section("已选 \(selectedTrains.count) 趟列车") {
+                        ForEach(selectedTrains) { train in
+                            InspectorBatchTrainRow(workspace: workspace, train: train)
                         }
                     }
-                    ColorPicker("运行线颜色", selection: Binding(get: { workspace.selectedTrain?.color ?? .accentColor }, set: { workspace.updateTrainPresentation(id: train.id, color: $0) }), supportsOpacity: false)
-                    Stepper("运行线宽：\(workspace.selectedTrain?.lineWidth == 0 ? "默认" : String(format: "%.1f", workspace.selectedTrain?.lineWidth ?? 0))", value: Binding(get: { workspace.selectedTrain?.lineWidth ?? 0 }, set: { workspace.updateTrainPresentation(id: train.id, lineWidth: $0) }), in: 0...8, step: 0.5)
-                    Picker("运行线型", selection: Binding(get: { workspace.selectedTrain?.lineStyle ?? 1 }, set: { workspace.updateTrainPresentation(id: train.id, lineStyle: $0) })) {
-                        Text("不绘制").tag(0); Text("实线").tag(1); Text("虚线").tag(2); Text("点线").tag(3); Text("点划线").tag(4); Text("双点划线").tag(5)
+                } else if selectedTrains.isEmpty {
+                    Section("列车") {
+                        Text("点选一趟列车，或按住 ⌘ 选择多趟。")
+                            .foregroundStyle(.secondary)
                     }
-                    Toggle("显示运行线", isOn: Binding(get: { workspace.selectedTrain?.visible ?? false }, set: { workspace.updateTrainPresentation(id: train.id, visible: $0) }))
-                    LabeledContent("区间", value: train.summary)
-                    LabeledContent("经由", value: "\(train.stops.count) 站")
                 }
-                TrainInspectorActions(workspace: workspace, train: train)
-                Section("时刻表") {
-                    ForEach(InspectorTimetableSnapshot(train: train).rows) { row in
-                        HStack(alignment: .top, spacing: 6) {
+                if selectedTrains.count == 1, let train = workspace.selectedTrain {
+                    Section("列车") {
+                        TextField("车次", text: Binding(get: { workspace.selectedTrain?.number ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, number: $0) })).focused($numberFocused)
+                        TextField("下行车次（可选）", text: Binding(get: { workspace.selectedTrain?.downNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, downNumber: $0) }))
+                        TextField("上行车次（可选）", text: Binding(get: { workspace.selectedTrain?.upNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, upNumber: $0) }))
+                        TextField("类型", text: Binding(get: { workspace.selectedTrain?.category ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, category: $0) }))
+                        Picker("列车属性", selection: Binding(get: { workspace.selectedTrain?.passenger ?? TrainPassenger.automatic.rawValue }, set: { workspace.updateTrainPresentation(id: train.id, passenger: $0) })) {
+                            ForEach(TrainPassenger.allCases, id: \.rawValue) { mode in
+                                Text(mode.title).tag(mode.rawValue)
+                            }
+                        }
+                        ColorPicker("运行线颜色", selection: Binding(get: { workspace.selectedTrain?.color ?? .accentColor }, set: { workspace.updateTrainPresentation(id: train.id, color: $0) }), supportsOpacity: false)
+                        Stepper("运行线宽：\(workspace.selectedTrain?.lineWidth == 0 ? "默认" : String(format: "%.1f", workspace.selectedTrain?.lineWidth ?? 0))", value: Binding(get: { workspace.selectedTrain?.lineWidth ?? 0 }, set: { workspace.updateTrainPresentation(id: train.id, lineWidth: $0) }), in: 0...8, step: 0.5)
+                        Picker("运行线型", selection: Binding(get: { workspace.selectedTrain?.lineStyle ?? 1 }, set: { workspace.updateTrainPresentation(id: train.id, lineStyle: $0) })) {
+                            Text("不绘制").tag(0); Text("实线").tag(1); Text("虚线").tag(2); Text("点线").tag(3); Text("点划线").tag(4); Text("双点划线").tag(5)
+                        }
+                        LabeledContent("区间", value: train.summary)
+                        LabeledContent("经由", value: "\(train.stops.count) 站")
+                    }
+                }
+                InspectorBatchOperations(workspace: workspace)
+                    .id(workspace.session.documentID)
+                    .id("inspector-batch")
+                if selectedTrains.count == 1, let train = workspace.selectedTrain {
+                    TrainInspectorActions(workspace: workspace, train: train)
+                    Section("时刻表") {
+                        ForEach(InspectorTimetableSnapshot(train: train).rows) { row in
+                            let position = StationOrderPosition(workspace: workspace, ownerID: train.id,
+                                                                list: .timetable, index: row.index)
                             TimetableStopEditor(stop: row.stop, periodHours: workspace.document.options.periodHours) {
                                 workspace.updateStop(in: train.id, at: row.index, to: $0, expected: row.stop)
+                            } controls: {
+                                StationOrderHandle(name: row.stop.station, position: position,
+                                                   canMoveUp: row.canMoveUp, canMoveDown: row.canMoveDown) {
+                                    workspace.moveStop(in: train.id, from: row.index, by: $0)
+                                }
+                                Button(role: .destructive) { workspace.removeStop(from: train.id, at: row.index) } label: {
+                                    Image(systemName: "minus.circle")
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("移除\(row.stop.station)")
                             }
                             .id(TimetableDraftIdentity(trainID: train.id, index: row.index, station: row.stop.station))
-                            VStack(spacing: 4) {
-                                Button { workspace.moveStop(in: train.id, from: row.index, by: -1) } label: { Image(systemName: "chevron.up") }
-                                    .disabled(!row.canMoveUp)
-                                Button { workspace.moveStop(in: train.id, from: row.index, by: 1) } label: { Image(systemName: "chevron.down") }
-                                    .disabled(!row.canMoveDown)
-                                Button(role: .destructive) { workspace.removeStop(from: train.id, at: row.index) } label: { Image(systemName: "minus.circle") }
-                            }.buttonStyle(.borderless)
+                            .modifier(StationOrderDropTarget(position: position, workspace: workspace,
+                                                            autoscroll: stationOrderAutoscroll))
+                        }
+                        Button { workspace.addStop(to: train.id) } label: { Label("添加经停站", systemImage: "plus") }
+                    }
+                    Section("区间运行统计") {
+                        let metrics = TrainMetrics.intervals(for: train, railways: workspace.document.railways, periodHours: workspace.document.options.periodHours, paths: workspace.document.paths, maxPassedStations: workspace.document.options.maxPassedStations, bindings: workspace.bindingResult)
+                        if metrics.isEmpty { Text("时刻表至少需要两个车站").foregroundStyle(.secondary) }
+                        ForEach(metrics) { metric in
+                            HStack {
+                                Text("\(metric.from) → \(metric.to)")
+                                Spacer()
+                                Text("\(metric.runtimeSeconds / 60)分\(metric.runtimeSeconds % 60)秒")
+                                if let distance = metric.distance { Text(String(format: "%.1f km", distance)).foregroundStyle(.secondary) }
+                                if let speed = metric.speed { Text(String(format: "%.0f km/h", speed)).foregroundStyle(.secondary) }
+                            }.font(.caption)
                         }
                     }
-                    Button { workspace.addStop(to: train.id) } label: { Label("添加经停站", systemImage: "plus") }
+                    Section("标签") { TagEditor(tags: train.tags, trainID: train.id, workspace: workspace) }
                 }
-                Section("区间运行统计") {
-                    let metrics = TrainMetrics.intervals(for: train, railways: workspace.document.railways, periodHours: workspace.document.options.periodHours, paths: workspace.document.paths, maxPassedStations: workspace.document.options.maxPassedStations, bindings: workspace.bindingResult)
-                    if metrics.isEmpty { Text("时刻表至少需要两个车站").foregroundStyle(.secondary) }
-                    ForEach(metrics) { metric in
-                        HStack {
-                            Text("\(metric.from) → \(metric.to)")
-                            Spacer()
-                            Text("\(metric.runtimeSeconds / 60)分\(metric.runtimeSeconds % 60)秒")
-                            if let distance = metric.distance { Text(String(format: "%.1f km", distance)).foregroundStyle(.secondary) }
-                            if let speed = metric.speed { Text(String(format: "%.0f km/h", speed)).foregroundStyle(.secondary) }
-                        }.font(.caption)
-                    }
-                }
-                Section("标签") { TagEditor(tags: train.tags, trainID: train.id, workspace: workspace) }
-            } else {
-                ContentUnavailableView("选择一趟列车", systemImage: "cursorarrow.click.2", description: Text("在左侧列表或运行图中选择列车以编辑。"))
+            }
+            .formStyle(.grouped)
+            .onChange(of: workspace.windowState.batchInspectorFocusRequest) { _, _ in
+                scroll.scrollTo("inspector-batch", anchor: .top)
             }
         }
-        .formStyle(.grouped)
         .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
         .onChange(of:workspace.windowState.inspectorFocusRequest) { _,_ in numberFocused=true }
+    }
+}
+
+private struct InspectorBatchTrainRow: View {
+    var workspace: DiagramWorkspace
+    let train: Train
+    @State private var draft: String?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                TextField("车次", text: Binding(get: { draft ?? train.number }, set: {
+                    draft = $0
+                    error = nil
+                }))
+                .accessibilityLabel("编辑车次 \(train.number)")
+                .onSubmit(rename)
+                if let draft, draft != train.number {
+                    Button("应用", action: rename).buttonStyle(.bordered)
+                }
+            }
+            Text(train.summary).font(.caption).foregroundStyle(.secondary)
+            if let error {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+        }
+    }
+
+    private func rename() {
+        guard let draft else { return }
+        let number = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        workspace.updateTrainPresentation(id: train.id, number: number)
+        if workspace.document.trains.first(where: { $0.id == train.id })?.number == number {
+            self.draft = nil
+            error = nil
+        } else {
+            error = workspace.status
+        }
     }
 }
 
@@ -470,8 +553,6 @@ private struct TrainInspectorActions: View {
         Group {
             Section("列车编辑") {
                 VStack(alignment: .leading, spacing: 10) {
-                    Button { workspace.duplicateSelectedTrain() } label: { actionLabel("复制运行线") }
-                        .accessibilityLabel("复制运行线")
                     Menu {
                         ForEach(Array(train.stops.dropLast().dropFirst().enumerated()), id: \.offset) { offset, stop in
                             Button("在 \(stop.station) 后拆分") { workspace.splitSelectedTrain(after: offset + 1) }
@@ -560,13 +641,18 @@ private struct TimetableDraftIdentity: Hashable {
     let station: String
 }
 
-private struct TimetableStopEditor: View {
+private struct TimetableStopEditor<Controls: View>: View {
     let stop: TimetableStop
     let periodHours: Int
     let onUpdate: (TimetableStop) -> Void
+    @ViewBuilder let controls: () -> Controls
+
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            TextField("车站", text: binding(\.station))
+            HStack(spacing: 4) {
+                TextField("车站", text: binding(\.station))
+                controls()
+            }
             HStack {
                 TrainClockDraftField(title: "到达", time: stop.arrivalTime, periodHours: periodHours) {
                     var updated = stop; updated.arrivalTime = stop.arrivalTime.replacingClock($0); onUpdate(updated)
@@ -828,65 +914,6 @@ private struct RouteFinderView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
         .frame(minWidth: 460, minHeight: 330)
-    }
-}
-
-private struct BatchOperationsView: View {
-    @Bindable var workspace: DiagramWorkspace
-    @Environment(\.dismiss) private var dismiss
-    @State private var minutes = 5
-    @State private var copyOffset = 5
-    @State private var tag = ""
-    @State private var category = ""
-    @State private var lineWidth = 0.0
-    @State private var lineStyle = 1
-    @State private var lineColor = Color.accentColor
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("目标列车") {
-                    Text("当前筛选结果：\(workspace.filteredTrains.count) 列")
-                    Text("筛选条件由左侧搜索、类型和标签筛选决定。").font(.caption).foregroundStyle(.secondary)
-                }
-                Section("时刻") {
-                    Stepper("平移分钟数：\(minutes)", value: $minutes, in: 1...1_440)
-                    HStack {
-                        Button("提前") { workspace.shiftFilteredTrains(by: -minutes) }
-                        Button("延后") { workspace.shiftFilteredTrains(by: minutes) }
-                    }
-                }
-                Section("批量复制") {
-                    Stepper("副本时刻偏移：\(copyOffset >= 0 ? "+" : "")\(copyOffset) 分钟", value: $copyOffset, in: -1_440...1_440)
-                    Button("复制当前筛选列车") { workspace.duplicateFilteredTrains(offset: copyOffset) }
-                    Text("副本会保留类型、运行线样式、标签及停站业务信息，并自动生成不重复的车次号。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section("列车属性") {
-                    HStack { TextField("设置当前筛选列车类型", text: $category); Button("批量分类") { workspace.setCategoryForFilteredTrains(category); category = "" } }
-                    HStack { Button("显示筛选运行线") { workspace.setVisibilityForFilteredTrains(true) }; Button("隐藏筛选运行线") { workspace.setVisibilityForFilteredTrains(false) } }
-                    HStack {
-                        Stepper("线宽 \(lineWidth == 0 ? "默认" : String(format: "%.1f", lineWidth))", value: $lineWidth, in: 0...8, step: 0.5)
-                        Picker("线型", selection: $lineStyle) { Text("不绘制").tag(0); Text("实线").tag(1); Text("虚线").tag(2); Text("点线").tag(3); Text("点划线").tag(4); Text("双点划线").tag(5) }.labelsHidden()
-                        ColorPicker("颜色", selection: $lineColor, supportsOpacity: false).labelsHidden()
-                        Button("批量设置运行线") { workspace.setPenForFilteredTrains(width: lineWidth, style: lineStyle, color: lineColor) }
-                        Button("恢复默认") { workspace.resetPenForFilteredTrains() }
-                    }
-                    Button("按车次自动推断全部列车类型") { workspace.inferAllTrainTypes() }
-                    Button("按类型自动设置运行线样式") { workspace.autoSetPenStyles() }
-                    Button("按客运营业站自动设置营业站") { workspace.autoSetBusinessStops() }
-                    Button("按时刻表重设全部始发终到") { workspace.resetAllTerminals() }
-                    Button("自动更正全部时刻表顺序") { workspace.correctAllTimetables() }
-                }
-                Section("标签") {
-                    HStack { TextField("添加到当前筛选列车", text: $tag); Button("添加") { workspace.addTagToFilteredTrains(tag); tag = "" } }
-                    HStack { TextField("从当前筛选列车删除标签", text: $tag); Button("删除", role: .destructive) { workspace.removeTagFromFilteredTrains(tag); tag = "" } }
-                }
-            }
-            .navigationTitle("批量列车操作")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
-        }
-        .frame(minWidth: 420, minHeight: 300)
     }
 }
 
@@ -1375,6 +1402,7 @@ private struct PageEditorView: View {
 }
 
 private struct RailwayEditorView: View {
+    @State private var stationOrderAutoscroll = StationOrderAutoscroll()
     @Bindable var workspace: DiagramWorkspace
     @Environment(\.dismiss) private var dismiss
     @State private var rulerIndex: Int?
@@ -1396,33 +1424,53 @@ private struct RailwayEditorView: View {
                 }
                 Section("车站") {
                     ForEach(workspace.document.railways[workspace.activeRailwayIndex].stations.indices, id: \.self) { index in
-                        HStack {
-                            TextField("站名", text: Binding(
-                                get: { workspace.document.railways[workspace.activeRailwayIndex].stations[index].name },
-                                set: { workspace.renameStation(at: index, to: $0) }
-                            ))
-                            TextField("里程", value: Binding(get: { workspace.activeRailway.stations[index].kilometer }, set: { workspace.updateStation(at: index, kilometer: $0) }), format: .number.precision(.fractionLength(1)))
-                                .frame(width: 90)
-                            Text("km").foregroundStyle(.secondary)
-                            Button { workspace.moveStation(from: index, by: -1) } label: { Image(systemName: "chevron.up") }.disabled(index == 0)
-                            Button { workspace.moveStation(from: index, by: 1) } label: { Image(systemName: "chevron.down") }.disabled(index + 1 == workspace.activeRailway.stations.count)
-                            Button(role: .destructive) { workspace.removeStation(at: index) } label: { Image(systemName: "minus.circle") }
+                        let position = StationOrderPosition(workspace: workspace, ownerID: workspace.activeRailway.id,
+                                                            list: .railway, index: index)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                TextField("站名", text: Binding(
+                                    get: { workspace.document.railways[workspace.activeRailwayIndex].stations[index].name },
+                                    set: { workspace.renameStation(at: index, to: $0) }
+                                ))
+                                TextField("里程", value: Binding(get: { workspace.activeRailway.stations[index].kilometer }, set: { workspace.updateStation(at: index, kilometer: $0) }), format: .number.precision(.fractionLength(1)))
+                                    .frame(width: 90)
+                                Text("km").foregroundStyle(.secondary)
+                                StationOrderHandle(name: workspace.activeRailway.stations[index].name, position: position,
+                                                   canMoveUp: index > 0, canMoveDown: index + 1 < workspace.activeRailway.stations.count,
+                                                   railwayStation: workspace.activeRailway.stations[index]) {
+                                    workspace.moveStation(from: index, by: $0)
+                                }
+                                Button(role: .destructive) { workspace.removeStation(at: index) } label: { Image(systemName: "minus.circle") }
+                            }
+                            .buttonStyle(.borderless)
+                            HStack {
+                                TextField("股道（; 分隔）", text: Binding(get: { workspace.activeRailway.stations[index].tracks.joined(separator: ";") }, set: { workspace.updateStation(at: index, tracks: $0.split(separator: ";").map(String.init).filter { !$0.isEmpty }) }))
+                                Toggle("客运", isOn: Binding(get: { workspace.activeRailway.stations[index].passenger ?? true }, set: { workspace.updateStation(at: index, passenger: $0) })).toggleStyle(.checkbox)
+                                Toggle("货运", isOn: Binding(get: { workspace.activeRailway.stations[index].freight ?? true }, set: { workspace.updateStation(at: index, freight: $0) })).toggleStyle(.checkbox)
+                                Picker("方向", selection: Binding(get: { workspace.activeRailway.stations[index].direction ?? 3 }, set: { workspace.updateStation(at: index, direction: $0) })) {
+                                    Text("不通过").tag(0); Text("下行").tag(1); Text("上行").tag(2); Text("上下行").tag(3)
+                                }.labelsHidden().frame(width: 76)
+                            }.font(.caption)
+                            HStack {
+                                Stepper("等级 \(workspace.activeRailway.stations[index].level ?? 4)", value: Binding(get: { workspace.activeRailway.stations[index].level ?? 4 }, set: { workspace.updateStation(at: index, level: $0) }), in: 1...9)
+
+                                Toggle("显示", isOn: Binding(get: { workspace.activeRailway.stations[index].visible ?? true }, set: { workspace.updateStation(at: index, visible: $0) })).toggleStyle(.checkbox)
+                                Toggle("前单线", isOn: Binding(get: { workspace.activeRailway.stations[index].prevSingle ?? false }, set: { workspace.updateStation(at: index, prevSingle: $0) })).toggleStyle(.checkbox)
+                            }.font(.caption)
+                            LabeledContent("上行里程（km）") {
+                                TextField("上行里程（km）", value: Binding(
+                                    get: { workspace.activeRailway.stations[index].counter ?? 0 },
+                                    set: { workspace.updateStation(at: index, counter: $0) }
+                                ), format: .number.precision(.fractionLength(1)))
+                                    .labelsHidden()
+                                    .frame(width: 90)
+                            }
+                            .font(.caption)
+                            .help("原版称对里程，即上行方向的里程标。未设置时使用正向里程。")
                         }
-                        .buttonStyle(.borderless)
-                        HStack {
-                            TextField("股道（; 分隔）", text: Binding(get: { workspace.activeRailway.stations[index].tracks.joined(separator: ";") }, set: { workspace.updateStation(at: index, tracks: $0.split(separator: ";").map(String.init).filter { !$0.isEmpty }) }))
-                            Toggle("客运", isOn: Binding(get: { workspace.activeRailway.stations[index].passenger ?? true }, set: { workspace.updateStation(at: index, passenger: $0) })).toggleStyle(.checkbox)
-                            Toggle("货运", isOn: Binding(get: { workspace.activeRailway.stations[index].freight ?? true }, set: { workspace.updateStation(at: index, freight: $0) })).toggleStyle(.checkbox)
-                            Picker("方向", selection: Binding(get: { workspace.activeRailway.stations[index].direction ?? 3 }, set: { workspace.updateStation(at: index, direction: $0) })) {
-                                Text("不通过").tag(0); Text("下行").tag(1); Text("上行").tag(2); Text("上下行").tag(3)
-                            }.labelsHidden().frame(width: 76)
-                        }.font(.caption)
-                        HStack {
-                            Stepper("等级 \(workspace.activeRailway.stations[index].level ?? 4)", value: Binding(get: { workspace.activeRailway.stations[index].level ?? 4 }, set: { workspace.updateStation(at: index, level: $0) }), in: 1...9)
-                            TextField("对里程", value: Binding(get: { workspace.activeRailway.stations[index].counter ?? 0 }, set: { workspace.updateStation(at: index, counter: $0) }), format: .number.precision(.fractionLength(1))).frame(width: 90)
-                            Toggle("显示", isOn: Binding(get: { workspace.activeRailway.stations[index].visible ?? true }, set: { workspace.updateStation(at: index, visible: $0) })).toggleStyle(.checkbox)
-                            Toggle("前单线", isOn: Binding(get: { workspace.activeRailway.stations[index].prevSingle ?? false }, set: { workspace.updateStation(at: index, prevSingle: $0) })).toggleStyle(.checkbox)
-                        }.font(.caption)
+                        .padding(.vertical, 4)
+                        .modifier(StationOrderDropTarget(position: position, workspace: workspace,
+                                                            autoscroll: stationOrderAutoscroll))
                     }
                     Button { workspace.addStation() } label: { Label("添加车站", systemImage: "plus") }
                 }

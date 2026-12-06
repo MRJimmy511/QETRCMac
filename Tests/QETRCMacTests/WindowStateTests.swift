@@ -43,7 +43,6 @@ import os
         (\.isPageEditorPresented, \.isPageEditorPresented),
         (\.isRoutingEditorPresented, \.isRoutingEditorPresented),
         (\.isRouteFinderPresented, \.isRouteFinderPresented),
-        (\.isBatchOperationsPresented, \.isBatchOperationsPresented),
         (\.isComparisonPresented, \.isComparisonPresented),
         (\.isIntervalExchangePresented, \.isIntervalExchangePresented),
         (\.isTimetableAdjustPresented, \.isTimetableAdjustPresented),
@@ -150,7 +149,9 @@ import os
     workspace.isPageEditorPresented = true
     workspace.isRoutingEditorPresented = true
     workspace.isRouteFinderPresented = true
-    workspace.isBatchOperationsPresented = true
+    let oldBatchRequest = workspace.windowState.batchInspectorFocusRequest
+    workspace.windowState.batchInspectorFocusRequest = UUID()
+    #expect(workspace.windowState.batchInspectorFocusRequest != oldBatchRequest)
     workspace.isComparisonPresented = true
     workspace.isIntervalExchangePresented = true
     workspace.isTimetableAdjustPresented = true

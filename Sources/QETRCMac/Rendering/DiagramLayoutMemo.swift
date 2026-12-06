@@ -24,6 +24,7 @@ struct DiagramLayoutIdentity: Equatable {
     let pageID:UUID
     let trainIDs:[UUID]
     let selectedTrainID:UUID?
+    var additionalSelectedTrainIDs: Set<UUID> = []
     var axisX:CGFloat=1
     var axisY:CGFloat=1
     var collapsed=false

@@ -45,6 +45,12 @@ enum TrainTimeCalculations {
         return productOverflow || overflow ? nil : result
     }
 
+    static func displayOffset(_ seconds: Int64) -> String {
+        let value = seconds.magnitude
+        let clock = String(format: "%02llu:%02llu:%02llu", value / 3_600, value / 60 % 60, value % 60)
+        return (seconds < 0 ? "−" : "+") + clock
+    }
+
     static func display(_ seconds: Int64) -> String {
         String(format: "%02lld:%02lld:%02lld", seconds / 3_600, seconds / 60 % 60, seconds % 60)
     }

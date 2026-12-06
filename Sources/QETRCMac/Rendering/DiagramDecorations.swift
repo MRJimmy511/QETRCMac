@@ -49,10 +49,11 @@ extension DiagramRenderer {
         let leftRect=rulerWidth+mileWidth+CGFloat(m.labelWidth)
         let rightRect=CGFloat(m.labelWidth+(showCountBar ? m.countLabelWidth : 0))
         let leftStation=CGFloat(m.leftWhite)+rulerWidth+mileWidth
-        var base=topMargin
         for (ri,rail) in railways.enumerated() {
+            guard let range = railwayYRange(for: rail) else { continue }
+            let base = range.lowerBound
+            let height = range.upperBound - base
             let layout=DiagramOrdinateGeometry.layout(on:rail)
-            let height=CGFloat(layout.coefficients.last.flatMap { $0 } ?? 0)*(layout.usesRuler ? 1/CGFloat(secondsPerPixelY) : CGFloat(pixelsPerKilometer))
             let header=ri == 0 || !hideNonFirstSideHeader
             let title=CGFloat(header ? m.titleRowHeight : 0)
             let y=base-title-CGFloat(m.firstRowAppend),end=base+height+CGFloat(m.firstRowAppend)
@@ -109,7 +110,6 @@ extension DiagramRenderer {
                     if showCountBar { let x=countX+half*countWidth/2;line(x,sy,x+countWidth/2,sy) }
                 }
             }
-            base+=height+CGFloat(m.gapBetweenRailways)
         }
         let plotWidth=chartWidth-leftMargin-rightMargin
         for (top,shift) in [(true,dy),(false,bottomShift)] {

@@ -82,7 +82,7 @@ struct DiagramCGPainter {
         }
 
             if r.drawsTrainStroke(for:train) {
-                let width=max(r.effectiveLineWidth(for:train),0)+(train.id == r.selectedTrainID ? 1 : 0)
+                let width=max(r.effectiveLineWidth(for:train),0)+(r.isSelected(train.id) ? 1 : 0)
                 let pattern=dash(train.lineStyle)
                 let deviceScale=hypot(context.ctm.a,context.ctm.b)
                 if target == .raster,width >= 0,deviceScale > 0,width*deviceScale <= 1 {
@@ -107,7 +107,7 @@ struct DiagramCGPainter {
             }
         for label in labelsByTrain[train.id] ?? [] where label.visualBounds.intersects(clip) {
             let endpoint=label.kind == .start || label.kind == .end
-            let selected=train.id == r.selectedTrainID && (endpoint || (label.kind == .link && r.trainNameMarkStyle == 1))
+            let selected=r.isSelected(train.id) && (endpoint || (label.kind == .link && r.trainNameMarkStyle == 1))
             let c=r.trainLabelColor == 1 && (endpoint || label.kind == .link) ? text : trainColor(train)
             for leader in label.leaders {
                 guard let first=leader.first else { continue }
@@ -133,14 +133,14 @@ struct DiagramCGPainter {
                 }
             }
         }
-        for train in r.trains where r.isTrainDisplayed(train) && train.id != r.selectedTrainID { trainGroup(train) }
-        if let selected=r.trains.first(where: { $0.id == r.selectedTrainID && r.isTrainDisplayed($0) }) {
-            // Frozen built-in SystemJson.weaken_unselected=true. External Qt
-            // installation preferences remain outside the signed-off contract.
-            let backdrop=color(r.backgroundColorHex)
-            context.setFillColor(backdrop.copy(alpha:150/255) ?? backdrop)
-            context.fill(CGRect(origin:.zero,size:scene.size))
-            trainGroup(selected)
+        let paintOrder = r.trainPaintOrder
+        for train in paintOrder where !r.isSelected(train.id) { trainGroup(train) }
+        if paintOrder.contains(where: { r.isSelected($0.id) }) {
+            // Keep all selected lines above the dimmed background.
+            let backdrop = color(r.backgroundColorHex)
+            context.setFillColor(backdrop.copy(alpha: 150/255) ?? backdrop)
+            context.fill(CGRect(origin: .zero, size: scene.size))
+            for train in paintOrder where r.isSelected(train.id) { trainGroup(train) }
         }
         for decoration in r.decorations() where decoration.frame.insetBy(dx:-2,dy:-2).intersects(clip) {
             let ink:CGColor=switch decoration.ink {

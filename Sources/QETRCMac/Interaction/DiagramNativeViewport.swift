@@ -26,7 +26,17 @@ struct DiagramNativeViewport:NSViewRepresentable {
     func updateNSView(_ scroll:DiagramNativeScrollView,context:Context) {
         guard let content=scroll.documentView as? DiagramNativeContent else{return}
         content.state=state;content.updateRenderer(renderer)
-        content.onSelect={selectedTrainID=$0};content.captureIdentity=captureDragIdentity
+        content.onSelect = { selectedTrainID = $0 }
+        content.onToggleSelection = { id in
+            var ids = state.selectedTrainIDs
+            let wasSelected = ids.remove(id) != nil
+            if !wasSelected { ids.insert(id) }
+            let ordered = renderer.trains.map(\.id).filter { ids.contains($0) }
+            // Keep entries selected in the sidebar even when the canvas is filtered.
+            let offCanvas = ids.subtracting(ordered).sorted { $0.uuidString < $1.uuidString }
+            state.selectTrains(ordered + offCanvas, primary: wasSelected ? state.selectedTrainID : id)
+        }
+        content.captureIdentity=captureDragIdentity
         content.commit=onTimeDrag;content.focusInspector=onFocusInspector
         scroll.onViewport={ rect in
             content.needsDisplay=true
@@ -155,6 +165,7 @@ struct DiagramNativeViewport:NSViewRepresentable {
     var renderer:DiagramRenderer?
     weak var state:WindowState?
     var onSelect:((UUID?)->Void)?
+    var onToggleSelection: ((UUID) -> Void)?
     var captureIdentity:(()->DiagramDragIdentity)?
     var commit:((DiagramDragIntent)->Void)?
     var focusInspector:(()->Void)?
@@ -168,6 +179,7 @@ struct DiagramNativeViewport:NSViewRepresentable {
             selectedPoint=value.makeScene().points.first { $0.trainID==old.trainID && $0.index==old.index && $0.kind==old.kind && $0.runIndex==old.runIndex }
         }
         if let draft=keyboardDraft,draft.identity != captureIdentity?() {keyboardDraft=nil}
+        if renderer?.additionalSelectedTrainIDs != value.additionalSelectedTrainIDs { needsDisplay = true }
         renderer=value
     }
     private var previousFrameTime:CFTimeInterval?
@@ -237,7 +249,15 @@ struct DiagramNativeViewport:NSViewRepresentable {
         guard let r=interactionRenderer else{return}
         if let drag,dragSeconds != 0 {
             commit?(.init(identity:drag.identity,trainID:drag.trainID,index:drag.index,point:drag.point,scope:drag.scope,seconds:dragSeconds))
-        } else {onSelect?(r.nearestTrain(to:convert(event.locationInWindow,from:nil)))}
+        } else {
+            let hit = r.nearestTrain(to: convert(event.locationInWindow, from: nil))
+            let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            if flags == .command, let onToggleSelection {
+                if let hit { onToggleSelection(hit) }
+            } else {
+                onSelect?(hit)
+            }
+        }
     }
     override func cancelOperation(_ sender:Any?) {drag=nil;mouseStart=nil;keyboardDraft=nil;dragSeconds=0;needsDisplay=true}
     private func reveal(_ point:DiagramScene.Point,renderer r:DiagramRenderer) {

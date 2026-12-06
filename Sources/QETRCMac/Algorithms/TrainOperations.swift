@@ -20,19 +20,28 @@ enum TrainOperations {
     }
 
     static func shifted(_ time: RecordedTrainTime, by minutes: Int, periodHours: Int) -> RecordedTrainTime? {
+        guard let offset = minuteOffset(minutes) else { return nil }
+        return shifted(time, bySeconds: offset, periodHours: periodHours)
+    }
+
+    private static func shifted(_ time: RecordedTrainTime, bySeconds offset: Int64, periodHours: Int) -> RecordedTrainTime? {
         guard let clock = time.clock, clock.isValid(periodHours: periodHours),
-              let offset = minuteOffset(minutes),
               let result = clock.shifted(bySeconds: offset, periodHours: periodHours) else { return nil }
         return time.replacingClock(result)
     }
 
     static func shift(trains: inout [Train], identifiers: Set<Train.ID>, by minutes: Int, periodHours: Int = 24) {
+        guard let offset = minuteOffset(minutes) else { return }
+        shift(trains: &trains, identifiers: identifiers, bySeconds: offset, periodHours: periodHours)
+    }
+
+    static func shift(trains: inout [Train], identifiers: Set<Train.ID>, bySeconds offset: Int64, periodHours: Int) {
         var candidate = trains
         for index in candidate.indices where identifiers.isEmpty || identifiers.contains(candidate[index].id) {
             for stopIndex in candidate[index].stops.indices {
                 let stop = candidate[index].stops[stopIndex]
-                guard let arrival = shifted(stop.arrivalTime, by: minutes, periodHours: periodHours),
-                      let departure = shifted(stop.departureTime, by: minutes, periodHours: periodHours) else { return }
+                guard let arrival = shifted(stop.arrivalTime, bySeconds: offset, periodHours: periodHours),
+                      let departure = shifted(stop.departureTime, bySeconds: offset, periodHours: periodHours) else { return }
                 candidate[index].stops[stopIndex].arrivalTime = arrival
                 candidate[index].stops[stopIndex].departureTime = departure
             }

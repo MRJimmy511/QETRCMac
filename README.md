@@ -8,11 +8,11 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 
 ## 下载与安装
 
-当前版本：**1.0.0**（2026年12月2日初始开源版）。
+当前版本：**1.0.1**。
 
 从 [GitHub Releases](https://github.com/MRJimmy511/QETRCMac/releases/latest) 下载 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
 
-[1.0.0 版本说明](Docs/Releases/1.0.0.md)
+[更新记录](CHANGELOG.md)
 
 ## 主要功能
 

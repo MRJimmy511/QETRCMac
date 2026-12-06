@@ -50,6 +50,11 @@ struct DiagramRenderer {
     let routings: [TrainRouting]
     let routingTrains:[Train]
     let selectedTrainID: Train.ID?
+    var additionalSelectedTrainIDs: Set<Train.ID> = []
+
+    func isSelected(_ id: Train.ID) -> Bool {
+        id == selectedTrainID || additionalSelectedTrainIDs.contains(id)
+    }
     let scale: CGFloat
     let startHour: Int
     let endHour: Int
@@ -241,16 +246,13 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     /// Qt paints time-grid segments only inside each railway's vertical
     /// extent, leaving the inter-railway gap blank.
     var gridYRanges: [ClosedRange<CGFloat>] {
-        var base=topMargin
-        var result: [ClosedRange<CGFloat>] = []
-        for railway in railways {
-            let layout=DiagramOrdinateGeometry.layout(on:railway)
-            let factor=layout.usesRuler ? 1/CGFloat(secondsPerPixelY) : CGFloat(pixelsPerKilometer)
-            let height=CGFloat(layout.coefficients.last.flatMap { $0 } ?? 0)*factor
-            if !railway.stations.isEmpty,base.isFinite,height.isFinite,height >= 0 { result.append(base...(base+height)) }
-            base+=height+gapBetweenRailways
+        railways.compactMap { railway in
+            railway.stations.isEmpty ? nil : railwayYRange(for: railway)
         }
-        return result
+    }
+
+    func railwayYRange(for railway: Railway) -> ClosedRange<CGFloat>? {
+        ordinateLayout.ranges[railway.id]
     }
 
     private var allStations: [(railway: Railway, station: Station)] {
@@ -278,22 +280,41 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
 
     private func stationKey(_ railway: UUID, _ station: String) -> String { "\(railway)\u{1F}\(station)" }
     var stationCoordinates: [UUID: [CGFloat?]] { ordinateLayout.coordinates }
-    private var ordinateLayout: (coordinates:[UUID:[CGFloat?]],bottom:CGFloat) {
+    private struct OrdinateLayout {
+        var coordinates: [UUID: [CGFloat?]] = [:]
+        var ranges: [UUID: ClosedRange<CGFloat>] = [:]
+        var bottom: CGFloat = 0
+    }
+
+    private var ordinateLayout: OrdinateLayout {
         layoutMemo.value("ordinate") { buildOrdinateLayout() }
     }
-    private func buildOrdinateLayout() -> (coordinates:[UUID:[CGFloat?]],bottom:CGFloat) {
-        var result: [UUID: [CGFloat?]] = [:]
+
+    private func buildOrdinateLayout() -> OrdinateLayout {
+        var result = OrdinateLayout()
         var base = topMargin
         for railway in railways {
             let layout = DiagramOrdinateGeometry.layout(on: railway)
             let factor = layout.usesRuler ? 1 / CGFloat(secondsPerPixelY) : CGFloat(pixelsPerKilometer)
-            let coordinates = layout.coefficients.map { $0.map { base + CGFloat($0)*factor } }
-            result[railway.id] = coordinates
-            // Qt advances to the railway's last coefficient, not a sum of
-            // absolute intervals or an arbitrary minimum row height.
-            base = (coordinates.last.flatMap { $0 } ?? base) + gapBetweenRailways
+            let offsets = layout.coefficients.map { $0.map { CGFloat($0) * factor } }
+            var minimum: CGFloat = 0
+            var maximum: CGFloat = 0
+            for case let offset? in offsets where offset.isFinite {
+                minimum = min(minimum, offset)
+                maximum = max(maximum, offset)
+            }
+            // Station order can change independently of the kilometre or ruler
+            // coordinates. Preserve distances and include every drawable row.
+            let origin = base - minimum
+            let bottom = origin + maximum
+            result.coordinates[railway.id] = offsets.map { $0.map { origin + $0 } }
+            if base.isFinite && bottom.isFinite {
+                result.ranges[railway.id] = base...bottom
+            }
+            base = bottom + gapBetweenRailways
         }
-        return (result,railways.isEmpty ? topMargin-gapBetweenRailways : base-gapBetweenRailways)
+        result.bottom = railways.isEmpty ? topMargin - gapBetweenRailways : base - gapBetweenRailways
+        return result
     }
     private var stationY: [String: CGFloat] {
         let coordinates = stationCoordinates
@@ -487,12 +508,12 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
             // NoPen; valid_width also installs a separate transparent solid
             // expandItem. Invisible ink is not the same as train.isShow=false.
             let penWidth=effectiveLineWidth(for:train)
-            if penWidth == 0 && train.id != selectedTrainID {
+            if penWidth == 0 && !isSelected(train.id) {
                 let paths=(scene.strokesByTrain[train.id] ?? []).map { [$0.from,$0.to] }
                 if DiagramConnectionGeometry(trainID:train.id,polylines:paths).containsNativeCosmeticPoint(point) { return train.id }
                 continue
             }
-            let actualWidth=penWidth+(train.id == selectedTrainID ? 1 : 0)
+            let actualWidth=penWidth+(isSelected(train.id) ? 1 : 0)
             let expanded=validWidth > 1 ? penWidth.rounded()*CGFloat(validWidth) : actualWidth
             let tolerance=max(expanded,actualWidth)/2
             if (scene.strokesByTrain[train.id] ?? []).contains(where:{ distance(point,$0.from,$0.to)<=tolerance }) { return train.id }
@@ -502,7 +523,8 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
 
     var trainPaintOrder:[Train] {
         let shown=trains.filter(isTrainDisplayed)
-        return shown.filter { $0.id != selectedTrainID } + shown.filter { $0.id == selectedTrainID }
+        return shown.filter { !isSelected($0.id) } + shown.filter { additionalSelectedTrainIDs.contains($0.id) }
+            + shown.filter { $0.id == selectedTrainID }
     }
 
     /// Qt Train::fromJson resolves a UI width whose integer pen.width()==0
@@ -951,7 +973,9 @@ var renderer: DiagramRenderer {
         let showMileBar=self.showMileBar && !state.sideTablesCollapsed
         let showCountBar=self.showCountBar && !state.sideTablesCollapsed
         var result=DiagramRenderer(railways: railways, trains: trains, paths: paths, routings: routings, selectedTrainID: selectedTrainID, scale: scale, startHour: startHour, endHour: endHour, maxPassedStations: maxPassedStations, secondsPerPixel: secondsPerPixel / Double(state.axisScaleX), pixelsPerKilometer: pixelsPerKilometer * Double(state.axisScaleY), secondsPerPixelY: secondsPerPixelY, minuteMarkGapPixels: minuteMarkGapPixels, topMargin: CGFloat(margins.up), bottomMargin: CGFloat(margins.down), gapBetweenRailways: CGFloat(margins.gapBetweenRailways), leftMargin: CGFloat(Double(margins.left) - (showRulerBar ? 0 : Double(margins.rulerLabelWidth)) - (showMileBar ? 0 : Double(margins.mileLabelWidth))), rightMargin: CGFloat(Double(margins.right) - (showCountBar ? 0 : Double(margins.countLabelWidth))), margins: margins, periodHours: periodHours, minutesPerVerticalLine: minutesPerVerticalLine, minutesPerVerticalSecond: minutesPerVerticalSecond, minutesPerVerticalBold: minutesPerVerticalBold, dashSecondLevelVerticalLines: dashSecondLevelVerticalLines, defaultGridWidth: defaultGridWidth, boldGridWidth: boldGridWidth, validWidth: validWidth, showLineInStation: showLineInStation, showFullTrainName: showFullTrainName, showTimeMark: showTimeMark, secondRoundOption: secondRoundOption, showStationLevel: showStationLevel, boldLineLevel: boldLineLevel, gridColorHex: gridColorHex, textColorHex: textColorHex, backgroundColorHex: backgroundColorHex, inverseColors: inverseColors, hiddenCategories: hiddenCategories, showLinkLines: showLinkLines, showNonLocalLinkLines: showNonLocalLinkLines, maxLinkLineDuration: maxLinkLineDuration, linkLineLabelType: linkLineLabelType, linkLineColor: linkLineColor, floatingLinkLine: floatingLinkLine, baseLinkHeight: baseLinkHeight, stepLinkHeight: stepLinkHeight, showRulerBar: showRulerBar, showMileBar: showMileBar, showCountBar: showCountBar, avoidLabelOverlap: avoidLabelOverlap, startLabelHeight: startLabelHeight, endLabelHeight: endLabelHeight, baseLabelHeight: baseLabelHeight, stepLabelHeight: stepLabelHeight, trainLabelColor: trainLabelColor, trainNameMarkStyle: trainNameMarkStyle, showEndTrainName: showEndTrainName, hideStartLabelStarting: hideStartLabelStarting, hideStartLabelNonStarting: hideStartLabelNonStarting, hideEndLabelTerminal: hideEndLabelTerminal, hideEndLabelNonTerminal: hideEndLabelNonTerminal, hideEndLabelLink: hideEndLabelLink, bindings: bindings, typography: typography, hideNonFirstSideHeader:hideNonFirstSideHeader, presentationViewport:presentationViewport,counterPassenger:counterPassenger,routingTrains:routingTrains,typeLineWidths:typeLineWidths,ordinateAxisScale:state.axisScaleY,abscissaAxisScale:state.axisScaleX)
+        result.additionalSelectedTrainIDs = state.selectedTrainIDs.subtracting(selectedTrainID.map { [$0] } ?? [])
         if var identity=layoutIdentity {
+            identity.additionalSelectedTrainIDs = result.additionalSelectedTrainIDs
             identity.axisX=state.axisScaleX;identity.axisY=state.axisScaleY;identity.collapsed=state.sideTablesCollapsed
             result.layoutMemo=sceneStore.cache(for:identity)
         }

@@ -1,11 +1,27 @@
 import Foundation
 import Observation
 
+enum NewTrainMode: Hashable { case blank, template }
+
 /// Per-window interaction state. Never encoded or recorded in document history.
 /// Owns no document, saved revision, application preference, or derived business cache.
 @MainActor @Observable
 final class WindowState {
-    var selectedTrainID: Train.ID?
+    var selectedTrainID: Train.ID? {
+        didSet { additionalSelectedTrainIDs.removeAll() }
+    }
+    private var additionalSelectedTrainIDs: Set<Train.ID> = []
+    var selectedTrainIDs: Set<Train.ID> {
+        guard let selectedTrainID else { return [] }
+        return additionalSelectedTrainIDs.union([selectedTrainID])
+    }
+
+    func selectTrains(_ ids: [Train.ID], primary: Train.ID?) {
+        selectedTrainID = primary.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
+        if let selectedTrainID {
+            additionalSelectedTrainIDs = Set(ids).subtracting([selectedTrainID])
+        }
+    }
     var selectedPageID: DiagramPage.ID?
     var selectedRailwayName: String?
     var searchText: String = ""
@@ -28,7 +44,8 @@ final class WindowState {
     var isPageEditorPresented: Bool = false
     var isRoutingEditorPresented: Bool = false
     var isRouteFinderPresented: Bool = false
-    var isBatchOperationsPresented: Bool = false
+    var batchInspectorFocusRequest = UUID()
+    var newTrainMode: NewTrainMode?
     var isComparisonPresented: Bool = false
     var isIntervalExchangePresented: Bool = false
     var isTimetableAdjustPresented: Bool = false
@@ -40,8 +57,10 @@ final class WindowState {
     /// Reconcile identities against a borrowed value snapshot, not a stored copy.
     /// Nil selections stay nil; valid selections are not restored from undo history.
     func reconcileSelections(in document: DiagramDocument) {
-        if let selectedTrainID, !document.trains.contains(where: { $0.id == selectedTrainID }) {
-            self.selectedTrainID = nil
+        let selected = selectedTrainIDs
+        let valid = document.trains.map(\.id).filter { selected.contains($0) }
+        if valid.count != selected.count {
+            selectTrains(valid, primary: selectedTrainID)
         }
         if let selectedPageID, !document.pages.contains(where: { $0.id == selectedPageID }) {
             self.selectedPageID = document.pages.first?.id

@@ -33,6 +33,16 @@ final class DiagramWorkspace {
         get { windowState.selectedTrainID }
         set { windowState.selectedTrainID = newValue }
     }
+    var selectedTrainIDs: Set<Train.ID> {
+        get { windowState.selectedTrainIDs }
+        set {
+            guard newValue != windowState.selectedTrainIDs else { return }
+            let ordered = document.trains.map(\.id).filter { newValue.contains($0) }
+            let added = ordered.first { !windowState.selectedTrainIDs.contains($0) }
+            windowState.selectTrains(ordered, primary: added ?? selectedTrainID)
+        }
+    }
+
     var selectedPageID: DiagramPage.ID? {
         get { windowState.selectedPageID }
         set { windowState.selectedPageID = newValue }
@@ -92,10 +102,6 @@ final class DiagramWorkspace {
     var isRouteFinderPresented: Bool {
         get { windowState.isRouteFinderPresented }
         set { windowState.isRouteFinderPresented = newValue }
-    }
-    var isBatchOperationsPresented: Bool {
-        get { windowState.isBatchOperationsPresented }
-        set { windowState.isBatchOperationsPresented = newValue }
     }
     var isComparisonPresented: Bool {
         get { windowState.isComparisonPresented }
@@ -311,61 +317,154 @@ final class DiagramWorkspace {
     func addTrain() {
         let first = document.railway.stations.first?.name ?? "始发站"
         let last = document.railway.stations.last?.name ?? "终到站"
-        let committed = session.performTransaction(.init("添加列车")) { candidate in
-            candidate.trains.append(Train(number: "新建列车", category: "未分类", origin: first, destination: last, color: .accentColor,
-                                     stops: [.init(station: first, arrival: 480, departure: 480), .init(station: last, arrival: 600, departure: 600)]))
-            return .changed
-        }
-        guard committed else { return }
-        selectedTrainID = document.trains.last?.id
-        status = "已添加列车"
-    }
-
-    func duplicateSelectedTrain(offset: Int = 5) {
-        guard let sourceID = selectedTrainID, let source = document.trains.first(where: { $0.id == sourceID }) else { return }
-        var existing = Set(document.trains.map(\.number))
-        let number = uniqueCopyNumber(for: source.number, existing: &existing)
-        guard let copy = copiedTrain(from: source, number: number, offset: offset) else { status = "无法平移未知、非法或周期外时刻"; return }
-        session.performTransaction(.init("复制运行线")) { candidate in
-            candidate.resolvePathReferences()
-            let paths = candidate.orderedPathAssignments(for: source.id)
-            candidate.trains.append(copy)
-            for assignment in paths {
-                let order = candidate.paths[assignment.path].trainReferences[assignment.member].pathOrder
-                candidate.paths[assignment.path].trainReferences.append(.resolved(trainID: copy.id, originalName: copy.number, pathOrder: order))
-            }
-            return .changed
-        }
-        selectedTrainID = copy.id
-        isDirty = true; status = "已复制 \(source.number)，时刻偏移 \(offset >= 0 ? "+" : "")\(offset) 分钟"
+        appendNewTrain(Train(number: "新建列车", category: "未分类", origin: first, destination: last, color: .accentColor,
+                             stops: [.init(station: first, arrival: 480, departure: 480),
+                                     .init(station: last, arrival: 600, departure: 600)]))
     }
 
     @discardableResult
-    func duplicateFilteredTrains(offset: Int = 5) -> Int {
-        let identifiers = Set(filteredTrains.map(\.id))
-        let sources = document.trains.filter { identifiers.contains($0.id) }
-        guard !sources.isEmpty else { status = "当前筛选没有可复制的列车"; return 0 }
-        var existing = Set(document.trains.map(\.number))
-        let copies = sources.compactMap { source -> Train? in
-            copiedTrain(from: source, number: uniqueCopyNumber(for: source.number, existing: &existing), offset: offset)
+    func createBlankTrain(number: String, category: String, origin: String, destination: String) -> Bool {
+        let number = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !number.isEmpty, !document.trains.contains(where: { $0.number == number }) else {
+            status = number.isEmpty ? "车次不能为空" : "车次 \(number) 已存在"
+            return false
         }
-        guard copies.count == sources.count else { status = "无法平移未知、非法或周期外时刻"; return 0 }
-        session.performTransaction(.init("批量复制运行线")) { candidate in
+        return appendNewTrain(Train(number: number, category: category, origin: origin, destination: destination,
+                                    color: .accentColor, stops: []))
+    }
+
+    @discardableResult
+    private func appendNewTrain(_ train: Train) -> Bool {
+        guard session.performTransaction(.init("添加列车"), { candidate in
+            candidate.trains.append(train)
+            return .changed
+        }) else { return false }
+        selectedTrainID = train.id
+        status = "已添加列车 \(train.number)"
+        return true
+    }
+
+    struct TrainCopyDraft {
+        struct Row: Identifiable {
+            let sourceID: Train.ID
+            let sourceNumber: String
+            fileprivate let train: Train
+            var number: String
+            var id: Train.ID { train.id }
+            var stopCount: Int { train.stops.count }
+        }
+
+        fileprivate let documentID: UUID
+        fileprivate let revision: DocumentRevision
+        let offsetSeconds: Int64
+        var rows: [Row]
+    }
+
+    func prepareTrainCopies(targets: Set<Train.ID>, offset: Int) -> TrainCopyDraft? {
+        let (seconds, overflow) = Int64(offset).multipliedReportingOverflow(by: 60)
+        guard !overflow else { status = "时间偏移超出范围"; return nil }
+        return prepareTrainCopies(targets: targets, offsetSeconds: seconds)
+    }
+
+    func prepareAnchoredTrainCopy(sourceID: Train.ID, anchor: TrainCopyTiming.Anchor.ID,
+                                  target: TrainTimeValue, number: String) -> TrainCopyDraft? {
+        guard let source = document.trains.first(where: { $0.id == sourceID }),
+              !number.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !document.trains.contains(where: { $0.number == number.trimmingCharacters(in: .whitespacesAndNewlines) }),
+              let targetSeconds = target.secondsSinceStart else {
+            status = "请选择模板并输入有效、不重复的新车次及目标时刻"
+            return nil
+        }
+        do {
+            let anchors = try TrainCopyTiming.anchors(source.stops, periodHours: document.options.periodHours)
+            guard let original = anchors.first(where: { $0.id == anchor }) else {
+                status = "所选锚点已失效"
+                return nil
+            }
+            let (seconds, overflow) = targetSeconds.subtractingReportingOverflow(original.seconds)
+            guard !overflow else { status = "时间偏移超出范围"; return nil }
+            guard var draft = prepareTrainCopies(targets: [sourceID], offsetSeconds: seconds) else { return nil }
+            draft.rows[0].number = number
+            return draft
+        } catch {
+            status = error.localizedDescription
+            return nil
+        }
+    }
+
+    func prepareTrainCopies(targets: Set<Train.ID>, offsetSeconds: Int64, rebaseFirstCycle: Bool = false) -> TrainCopyDraft? {
+        let sources = document.trains.filter { targets.contains($0.id) }
+        guard !targets.isEmpty, sources.count == targets.count else {
+            status = "请选择仍在当前运行图中的列车"
+            return nil
+        }
+        var existing = Set(document.trains.map(\.number))
+        var rows: [TrainCopyDraft.Row] = []
+        for source in sources {
+            let number = uniqueCopyNumber(for: source.number, existing: &existing)
+            do {
+                let train = try copiedTrain(from: source, number: number, offsetSeconds: offsetSeconds, rebaseFirstCycle: rebaseFirstCycle)
+                rows.append(.init(sourceID: source.id, sourceNumber: source.number, train: train, number: number))
+            } catch {
+                status = error.localizedDescription
+                return nil
+            }
+        }
+        return .init(documentID: session.documentID, revision: session.revision, offsetSeconds: offsetSeconds, rows: rows)
+    }
+
+    @discardableResult
+    func commitTrainCopies(_ draft: TrainCopyDraft, selectCopies: Bool = true) -> Int {
+        guard draft.documentID == session.documentID, draft.revision == session.revision,
+              !draft.rows.isEmpty else {
+            status = "运行图已变化，请重新预览副本"
+            return 0
+        }
+        var names = Set(document.trains.map(\.number))
+        var copies: [Train] = []
+        for row in draft.rows {
+            let number = row.number.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !number.isEmpty, names.insert(number).inserted else {
+                status = number.isEmpty ? "副本车次不能为空" : "车次 \(number) 重复"
+                return 0
+            }
+            var train = row.train
+            train.number = number
+            copies.append(train)
+        }
+        let committed = session.performTransaction(.init("批量复制运行线")) { candidate in
             candidate.resolvePathReferences()
-            let memberships = sources.map { candidate.orderedPathAssignments(for: $0.id) }
-            candidate.trains.append(contentsOf: copies)
-            for (copy, paths) in zip(copies, memberships) {
-                for assignment in paths {
+            for (row, copy) in zip(draft.rows, copies) {
+                for assignment in candidate.orderedPathAssignments(for: row.sourceID) {
                     let order = candidate.paths[assignment.path].trainReferences[assignment.member].pathOrder
-                    candidate.paths[assignment.path].trainReferences.append(.resolved(trainID: copy.id, originalName: copy.number, pathOrder: order))
+                    candidate.paths[assignment.path].trainReferences.append(
+                        .resolved(trainID: copy.id, originalName: copy.number, pathOrder: order))
                 }
             }
+            candidate.trains.append(contentsOf: copies)
             return .changed
         }
-        selectedTrainID = copies.last?.id
-        isDirty = true
-        status = "已批量复制 \(copies.count) 列车，时刻偏移 \(offset >= 0 ? "+" : "")\(offset) 分钟"
+        guard committed else { status = "未能创建副本"; return 0 }
+        if selectCopies {
+            windowState.selectTrains(copies.map(\.id), primary: copies.last?.id)
+        } else {
+            selectedTrainID = copies.last?.id
+        }
+        status = "已复制 \(copies.count) 趟列车"
         return copies.count
+    }
+
+    func duplicateSelectedTrain(offset: Int = 5) {
+        let (seconds, overflow) = Int64(offset).multipliedReportingOverflow(by: 60)
+        guard !overflow, let id = selectedTrainID,
+              let draft = prepareTrainCopies(targets: [id], offsetSeconds: seconds, rebaseFirstCycle: true) else { return }
+        commitTrainCopies(draft, selectCopies: false)
+    }
+
+    @discardableResult
+    func duplicateFilteredTrains(offset: Int = 5, targets: Set<Train.ID>? = nil, selectCopies: Bool = false) -> Int {
+        guard let draft = prepareTrainCopies(targets: batchTrainTargets(targets), offset: offset) else { return 0 }
+        return commitTrainCopies(draft, selectCopies: selectCopies)
     }
 
     private func uniqueCopyNumber(for number: String, existing: inout Set<String>) -> String {
@@ -380,15 +479,8 @@ final class DiagramWorkspace {
         return candidate
     }
 
-    private func copiedTrain(from source: Train, number: String, offset: Int) -> Train? {
-        var stops = source.stops
-        if offset != 0 {
-            for index in stops.indices {
-                guard let arrival = TrainOperations.shifted(stops[index].arrivalTime, by: offset, periodHours: document.options.periodHours),
-                      let departure = TrainOperations.shifted(stops[index].departureTime, by: offset, periodHours: document.options.periodHours) else { return nil }
-                stops[index].arrivalTime = arrival; stops[index].departureTime = departure
-            }
-        }
+    private func copiedTrain(from source: Train, number: String, offsetSeconds: Int64, rebaseFirstCycle: Bool) throws -> Train {
+        let stops = try TrainCopyTiming.shift(source.stops, by: offsetSeconds, periodHours: document.options.periodHours, rebaseFirstCycle: rebaseFirstCycle)
         return Train(number: number, downNumber: "", upNumber: "", category: source.category, passenger: source.passenger,
               origin: source.origin, destination: source.destination,
               color: source.color, colorHex: source.colorHex, lineWidth: source.lineWidth,
@@ -876,11 +968,21 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
 
     func moveStop(in trainID: Train.ID, from stopIndex: Int, by offset: Int) {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }) else { return }
-        let destination = stopIndex + offset
-        guard document.trains[index].stops.indices.contains(stopIndex), document.trains[index].stops.indices.contains(destination) else { return }
-        captureUndo(); document.trains[index].stops.swapAt(stopIndex, destination)
-        TrainOperations.resetTerminals(trains: &document.trains, identifiers: [trainID])
-        isDirty = true; status = "已调整经停站顺序"
+        let (destination, overflow) = stopIndex.addingReportingOverflow(offset)
+        let stops = document.trains[index].stops
+        guard !overflow, stops.indices.contains(stopIndex), stops.indices.contains(destination),
+              stopIndex != destination else { return }
+        let committed = session.performTransaction(.init("调整经停站顺序")) { candidate in
+            var train = candidate.trains[index]
+            let moved = train.stops.remove(at: stopIndex)
+            train.stops.insert(moved, at: destination)
+            if train.origin == stops.first?.station { train.origin = train.stops[0].station }
+            if train.destination == stops.last?.station { train.destination = train.stops[train.stops.count - 1].station }
+            guard train.stops != stops else { return .unchanged }
+            candidate.trains[index] = train
+            return .changed
+        }
+        if committed { status = "已调整经停站顺序" }
     }
 
     func applyRuler(_ ruler: Ruler, to trainID: Train.ID) {
@@ -1008,7 +1110,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         captureUndo(); document.trains[index] = candidate; isDirty = true; status = "已删除 \(before - candidate.stops.count) 个连续重复车站"
     }
 
-    func inferAllTrainTypes() { captureUndo(); TrainOperations.inferCategories(trains: &document.trains, rules: document.typeRules); isDirty = true; status = "已自动推断列车类型" }
+    func inferAllTrainTypes() { applyAutomaticTrainEdit(.inferTypes, targets: Set(document.trains.map(\.id))) }
     func addTypeRule() {
         let committed = session.performTransaction(.init("添加类型规则")) { candidate in
             candidate.typeRules.append(TrainTypeRule(category: "新类型", pattern: "^$", passenger: true))
@@ -1078,111 +1180,169 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         guard committed else { return }
         status = "已更新类型 \(name) 的运行线样式"
     }
-    func autoSetPenStyles() { captureUndo(); TrainOperations.autoPenStyles(trains: &document.trains, typeStyles: document.typeStyles); isDirty = true; status = "已按列车类型自动设置运行线样式" }
-    func autoSetBusinessStops() {
-        do { try TimeExchangeValidation.requireCalculable(document.trains.flatMap(\.stops), periodHours: document.options.periodHours) }
-        catch { status = "无法设置营业站：\(error.localizedDescription)"; return }
-        var count = 0
-        let railway = activeRailway
-        session.performTransaction(.init("自动设置营业站")) { document in
-            count = TrainOperations.autoBusiness(trains: &document.trains, on: railway, periodHours: document.options.periodHours)
-            return count > 0 ? .changed : .unchanged
-        }
-        guard count > 0 else { status = "营业站设置无需调整"; return }
-        status = "已自动设置 \(count) 个营业站"
-    }
-    func resetAllTerminals() { captureUndo(); TrainOperations.resetTerminals(trains: &document.trains); isDirty = true; status = "已按时刻表重设始发终到" }
-    func correctAllTimetables() {
-        var count = 0
-        var rejectedExpanded = false
-        session.performTransaction(.init("更正时刻顺序")) { document in
-            count = TrainOperations.correctTimetables(trains: &document.trains, periodHours: document.options.periodHours)
-            if count > 0 && document.trains.contains(where: { TrainTimeCalculations.expand($0.stops, periodHours: document.options.periodHours) == nil }) {
-                rejectedExpanded = true; return .unchanged
+    enum AutomaticTrainEdit {
+        case inferTypes, penStyles, businessStops, terminals, correctTimetables
+
+        var title: String {
+            switch self {
+            case .inferTypes: "按车次判断列车类型"
+            case .penStyles: "按类型设置运行线样式"
+            case .businessStops: "按运营营业站设置停站业务"
+            case .terminals: "按时刻表重设始发终到"
+            case .correctTimetables: "更正时刻表顺序"
             }
-            return count > 0 ? .changed : .unchanged
         }
-        if rejectedExpanded { status = "存在不可计算的时刻，未修改文档"; return }
-        guard count > 0 else { status = "未发现需要更正的时刻"; return }
-        status = "已自动重排 \(count) 趟列车的时刻表记录（保留时刻与端点）"
     }
 
-    func shiftFilteredTrains(by minutes: Int) {
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !identifiers.isEmpty, minutes != 0 else { return }
+    func autoSetPenStyles() { applyAutomaticTrainEdit(.penStyles, targets: Set(document.trains.map(\.id))) }
+    func autoSetBusinessStops() { applyAutomaticTrainEdit(.businessStops, targets: Set(document.trains.map(\.id))) }
+    func resetAllTerminals() { applyAutomaticTrainEdit(.terminals, targets: Set(document.trains.map(\.id))) }
+    func correctAllTimetables() { applyAutomaticTrainEdit(.correctTimetables, targets: Set(document.trains.map(\.id))) }
+
+    func applyAutomaticTrainEdit(_ edit: AutomaticTrainEdit, targets: Set<Train.ID>) {
+        guard !targets.isEmpty else { return }
+        let railway = activeRailway
+        var failure: String?
+        let committed = session.performTransaction(.init(edit.title)) { candidate in
+            let indices = candidate.trains.indices.filter { targets.contains(candidate.trains[$0].id) }
+            guard indices.count == targets.count else { return .unchanged }
+            let original = indices.map { candidate.trains[$0] }
+            var trains = original
+            let period = candidate.options.periodHours
+            switch edit {
+            case .inferTypes:
+                TrainOperations.inferCategories(trains: &trains, rules: candidate.typeRules)
+            case .penStyles:
+                TrainOperations.autoPenStyles(trains: &trains, typeStyles: candidate.typeStyles)
+            case .businessStops:
+                guard Set(railway.stations.map(\.name)).count == railway.stations.count else {
+                    failure = "当前线路存在重名车站，无法唯一判断营业站"
+                    return .unchanged
+                }
+                do { try TimeExchangeValidation.requireCalculable(trains.flatMap(\.stops), periodHours: period) }
+                catch { failure = "无法设置营业站：\(error.localizedDescription)"; return .unchanged }
+                _ = TrainOperations.autoBusiness(trains: &trains, on: railway, periodHours: period)
+            case .terminals:
+                TrainOperations.resetTerminals(trains: &trains)
+            case .correctTimetables:
+                let count = TrainOperations.correctTimetables(trains: &trains, periodHours: period)
+                guard count > 0 else { return .unchanged }
+                guard trains.allSatisfy({ TrainTimeCalculations.expand($0.stops, periodHours: period) != nil }) else {
+                    failure = "存在不可计算的时刻，未更正"
+                    return .unchanged
+                }
+            }
+            var changed = false
+            for ((index, old), updated) in zip(zip(indices, original), trains) {
+                if old.category != updated.category || old.passenger != updated.passenger
+                    || old.color != updated.color || old.colorHex != updated.colorHex
+                    || old.lineStyle != updated.lineStyle || old.lineWidth != updated.lineWidth
+                    || old.origin != updated.origin || old.destination != updated.destination
+                    || old.stops != updated.stops {
+                    candidate.trains[index] = updated
+                    changed = true
+                }
+            }
+            return changed ? .changed : .unchanged
+        }
+        status = failure ?? (committed ? "已处理目标列车：\(edit.title)" : "无需修改")
+    }
+
+    private func batchTrainTargets(_ targets: Set<Train.ID>?) -> Set<Train.ID> {
+        guard let targets else { return Set(filteredTrains.map(\.id)) }
+        return targets.intersection(document.trains.map(\.id))
+    }
+
+    func shiftFilteredTrains(by minutes: Int, targets: Set<Train.ID>? = nil) {
+        let (offset, overflow) = Int64(minutes).multipliedReportingOverflow(by: 60)
+        guard !overflow else { return }
+        shiftFilteredTrains(bySeconds: offset, targets: targets)
+    }
+
+    func shiftFilteredTrains(bySeconds offset: Int64, targets: Set<Train.ID>? = nil) {
+        let identifiers = batchTrainTargets(targets)
+        guard !identifiers.isEmpty, offset != 0 else { return }
         let committed = session.performTransaction(.init("批量平移时刻")) { document in
             let before = document.trains.map(\.stops)
-            TrainOperations.shift(trains: &document.trains, identifiers: identifiers, by: minutes,
+            TrainOperations.shift(trains: &document.trains, identifiers: identifiers, bySeconds: offset,
                                   periodHours: document.options.periodHours)
             return before == document.trains.map(\.stops) ? .unchanged : .changed
         }
         guard committed else { status = "时刻未改变；请检查时刻及周期有效性"; return }
-        status = "已平移 \(identifiers.count) 列车时刻 \(minutes >= 0 ? "+" : "")\(minutes) 分钟"
+        status = "已平移 \(identifiers.count) 列车时刻 \(TrainTimeCalculations.displayOffset(offset))"
     }
 
-    func setCategoryForFilteredTrains(_ category: String) {
+    private func editBatchTrains(_ title: String, targets: Set<Train.ID>?,
+                                 edit: (inout Train) -> Bool, tag: String? = nil) {
+        let identifiers = batchTrainTargets(targets)
+        guard !identifiers.isEmpty else { return }
+        var count = 0
+        let committed = session.performTransaction(.init(title)) { candidate in
+            for index in candidate.trains.indices where identifiers.contains(candidate.trains[index].id) {
+                if edit(&candidate.trains[index]) { count += 1 }
+            }
+            guard count > 0 else { return .unchanged }
+            if let tag, !candidate.tagDefinitions.contains(where: { $0.name == tag }) {
+                candidate.tagDefinitions.append(TrainTagDefinition(name: tag))
+            }
+            return .changed
+        }
+        status = committed ? "\(title)：\(count) 趟" : "无需修改"
+    }
+
+    func setCategoryForFilteredTrains(_ category: String, targets: Set<Train.ID>? = nil) {
         let value = category.trimmingCharacters(in: .whitespacesAndNewlines)
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !value.isEmpty, !identifiers.isEmpty else { return }
-        captureUndo()
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) { document.trains[index].category = value }
-        isDirty = true; status = "已将 \(identifiers.count) 列车分类为 \(value)"
-    }
-
-    func setVisibilityForFilteredTrains(_ visible: Bool) {
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !identifiers.isEmpty else { return }
-        captureUndo()
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) { document.trains[index].visible = visible }
-        isDirty = true; status = visible ? "已显示 \(identifiers.count) 列车运行线" : "已隐藏 \(identifiers.count) 列车运行线"
-    }
-
-    func setPenForFilteredTrains(width: Double, style: Int, color: Color? = nil) {
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !identifiers.isEmpty else { return }
-        captureUndo()
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) {
-            document.trains[index].lineWidth = width; document.trains[index].lineStyle = style
-            if let color { document.trains[index].color = color; document.trains[index].colorHex = color.hexString }
+        guard !value.isEmpty else { return }
+        editBatchTrains("设置列车类型", targets: targets) { train in
+            guard train.category != value else { return false }
+            train.category = value
+            return true
         }
-        isDirty = true; status = "已设置 \(identifiers.count) 列车的运行线样式"
     }
 
-    func resetPenForFilteredTrains() {
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !identifiers.isEmpty else { return }
-        captureUndo()
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) { document.trains[index].lineWidth = 0; document.trains[index].lineStyle = 1 }
-        isDirty = true; status = "已恢复 \(identifiers.count) 列车的默认运行线样式"
-    }
-
-    func addTagToFilteredTrains(_ tag: String) {
-        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !normalized.isEmpty, !identifiers.isEmpty else { return }
-        captureUndo()
-        var changed = 0
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) && !document.trains[index].tags.contains(normalized) {
-            document.trains[index].tags.append(normalized); changed += 1
+    func setVisibilityForFilteredTrains(_ visible: Bool, targets: Set<Train.ID>? = nil) {
+        editBatchTrains(visible ? "显示运行线" : "隐藏运行线", targets: targets) { train in
+            guard train.visible != visible else { return false }
+            train.visible = visible
+            return true
         }
-        guard changed > 0 else { return }
-        ensureTagDefinition(normalized)
-        isDirty = true; status = "已向 \(changed) 列车添加标签 \(normalized)"
     }
 
-    func removeTagFromFilteredTrains(_ tag: String) {
+    func setPenForFilteredTrains(width: Double, style: Int, color: Color? = nil, targets: Set<Train.ID>? = nil) {
+        guard width.isFinite, width >= 0, (0...5).contains(style) else { return }
+        let hex = color?.hexString
+        editBatchTrains("设置运行线样式", targets: targets) { train in
+            guard train.lineWidth != width || train.lineStyle != style || (hex != nil && train.colorHex != hex)
+            else { return false }
+            train.lineWidth = width
+            train.lineStyle = style
+            if let color { train.color = color; train.colorHex = hex }
+            return true
+        }
+    }
+
+    func resetPenForFilteredTrains(targets: Set<Train.ID>? = nil) {
+        setPenForFilteredTrains(width: 0, style: 1, targets: targets)
+    }
+
+    func addTagToFilteredTrains(_ tag: String, targets: Set<Train.ID>? = nil) {
         let value = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-        let identifiers = Set(filteredTrains.map(\.id))
-        guard !value.isEmpty, !identifiers.isEmpty else { return }
-        captureUndo()
-        var changed = 0
-        for index in document.trains.indices where identifiers.contains(document.trains[index].id) {
-            let oldCount = document.trains[index].tags.count
-            document.trains[index].tags.removeAll { $0 == value }
-            if document.trains[index].tags.count != oldCount { changed += 1 }
+        guard !value.isEmpty else { return }
+        editBatchTrains("添加标签", targets: targets, edit: { train in
+            guard !train.tags.contains(value) else { return false }
+            train.tags.append(value)
+            return true
+        }, tag: value)
+    }
+
+    func removeTagFromFilteredTrains(_ tag: String, targets: Set<Train.ID>? = nil) {
+        let value = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        editBatchTrains("删除标签", targets: targets) { train in
+            guard train.tags.contains(value) else { return false }
+            train.tags.removeAll { $0 == value }
+            return true
         }
-        guard changed > 0 else { return }
-        isDirty = true; status = "已从 \(changed) 列车删除标签 \(value)"
     }
 
     func greedyPlanSelectedTrain() {
@@ -1571,10 +1731,16 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     func moveStation(from stationIndex: Int, by offset: Int) {
         guard document.railways.indices.contains(activeRailwayIndex) else { return }
         guard document.railways.filter({ $0.name == activeRailway.name }).count == 1 else { status = "线路名称有歧义，未调整车站"; return }
-        let destination = stationIndex + offset
-        guard document.railways[activeRailwayIndex].stations.indices.contains(stationIndex), document.railways[activeRailwayIndex].stations.indices.contains(destination) else { return }
-        captureUndo(); document.railways[activeRailwayIndex].stations.swapAt(stationIndex, destination)
-        isDirty = true; status = "已调整车站顺序"
+        let (destination, overflow) = stationIndex.addingReportingOverflow(offset)
+        let railwayIndex = activeRailwayIndex
+        let indices = document.railways[railwayIndex].stations.indices
+        guard !overflow, indices.contains(stationIndex), indices.contains(destination), stationIndex != destination else { return }
+        let committed = session.performTransaction(.init("调整线路车站顺序")) { candidate in
+            let moved = candidate.railways[railwayIndex].stations.remove(at: stationIndex)
+            candidate.railways[railwayIndex].stations.insert(moved, at: destination)
+            return .changed
+        }
+        if committed { status = "已调整车站顺序" }
     }
 
     func addRuler() {

@@ -2683,3 +2683,44 @@ import PDFKit
     #expect(linked.showsEndLabel(for: terminal))
     #expect(linked.showsEndLabel(for: through))
 }
+
+@Test @MainActor func explicitBatchTargetsNeverFallBackToAllTrains() {
+    let workspace = DiagramWorkspace(document: .preview)
+    let original = workspace.document.trains
+    let first = original[0]
+    let revision = workspace.session.revision
+    #expect(workspace.filteredTrains.count == 2)
+    #expect(workspace.duplicateFilteredTrains(targets: []) == 0)
+    workspace.shiftFilteredTrains(by: 5, targets: [])
+    #expect(workspace.session.revision == revision)
+
+    #expect(workspace.duplicateFilteredTrains(offset: 5, targets: [first.id]) == 1)
+    #expect(workspace.document.trains.map(\.number) == original.map(\.number) + [first.number + "-副本"])
+    workspace.undo()
+    #expect(workspace.document.trains.map(\.id) == original.map(\.id))
+
+    workspace.shiftFilteredTrains(by: 5, targets: [first.id])
+    #expect(workspace.document.trains[0].stops.first?.departure == first.stops[0].departure + 5)
+    #expect(workspace.document.trains[1].stops == original[1].stops)
+    workspace.undo()
+    #expect(workspace.document.trains.map(\.stops) == original.map(\.stops))
+}
+
+@Test @MainActor func multiTrainSelectionCopiesAndRenamesOnlyTheNewTrains() {
+    let workspace = DiagramWorkspace(document: .preview)
+    let originals = workspace.document.trains
+    let ids = Set(originals.map(\.id))
+    let revision = workspace.session.revision
+    workspace.selectedTrainIDs = ids
+    #expect(workspace.selectedTrainIDs == ids)
+    #expect(workspace.session.revision == revision)
+    #expect(workspace.duplicateFilteredTrains(offset: 5, targets: ids, selectCopies: true) == 2)
+    let copies = Array(workspace.document.trains.suffix(2))
+    #expect(workspace.selectedTrainIDs == Set(copies.map(\.id)))
+    workspace.updateTrainPresentation(id: copies[0].id, number: "新车次A")
+    #expect(workspace.document.trains.map(\.number) == originals.map(\.number) + ["新车次A", copies[1].number])
+    workspace.undo()
+    workspace.undo()
+    #expect(workspace.document.trains.map(\.id) == originals.map(\.id))
+    #expect(workspace.selectedTrainIDs.isEmpty)
+}

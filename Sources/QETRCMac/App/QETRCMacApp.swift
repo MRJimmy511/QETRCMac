@@ -85,24 +85,60 @@ private struct WorkspaceCommands: Commands {
             Button("聚焦运行图") {view(.focus)}.keyboardShortcut("d",modifiers:[.command,.shift])
         }
         CommandMenu("运行图") {
-            Button("添加列车") { workspace?.addTrain() }
-                .keyboardShortcut("t", modifiers: [.command, .shift])
-            Button("复制所选运行线") { workspace?.duplicateSelectedTrain() }.keyboardShortcut("d",modifiers:.command)
-            Button("区间换线…") { workspace?.isIntervalExchangePresented = true }
-            Button("调整所选列车时刻…") { workspace?.isTimetableAdjustPresented = true }.keyboardShortcut("t",modifiers:[.command,.option])
             Button("重新铺画") { workspace?.refresh() }
                 .keyboardShortcut("r")
-            Divider()
+                .disabled(workspace == nil)
             Button("显示全部列车") { workspace?.showAllTrains() }
-            Button("运行图分析") { workspace?.isAnalysisPresented = true }
+                .disabled(workspace == nil)
             Divider()
-            Button("自动推断所有列车类型") { workspace?.inferAllTrainTypes() }
-            Button("按时刻表重设始发终到") { workspace?.resetAllTerminals() }
-            Button("自动更正全部时刻表") { workspace?.correctAllTimetables() }
-            Button("批量列车操作…") { workspace?.isBatchOperationsPresented = true }
+            Button("页面设置…") { workspace?.isPageEditorPresented = true }
+                .disabled(workspace == nil)
+            Button("运行图分析") { workspace?.isAnalysisPresented = true }
+                .disabled(workspace == nil)
             Button("运行图对比…") { workspace?.compareDiagram() }
-            Button("识别交路虚拟车次") { workspace?.identifyRoutingEntries() }
+                .disabled(workspace == nil)
+        }
+        CommandMenu("线路") {
+            Button("编辑当前线路…") { workspace?.isRailwayEditorPresented = true }
+                .disabled(workspace == nil)
+            Button("添加线路…") {
+                workspace?.addRailway()
+                workspace?.isRailwayEditorPresented = true
+            }
+            .disabled(workspace == nil)
+            Divider()
+            Button("列车径路…") { workspace?.isRouteFinderPresented = true }
+                .disabled(workspace == nil)
+        }
+        CommandMenu("列车") {
+            Button("新增空白列车…") { workspace?.windowState.newTrainMode = .blank }
+            .keyboardShortcut("t", modifiers: [.command, .shift])
+            .disabled(workspace == nil)
+            Button("编辑所选列车…") {
+                workspace?.isInspectorVisible = true
+                workspace?.windowState.inspectorFocusRequest = UUID()
+            }
+            .disabled(workspace?.selectedTrain == nil)
+            Button("前往检查器的批量操作") {
+                workspace?.isInspectorVisible = true
+                workspace?.windowState.batchInspectorFocusRequest = UUID()
+            }
+            .keyboardShortcut("d", modifiers: .command)
+            .disabled(workspace == nil)
+            Button("调整所选列车时刻…") { workspace?.isTimetableAdjustPresented = true }
+                .keyboardShortcut("t", modifiers: [.command, .option])
+                .disabled(workspace?.selectedTrain == nil)
+            Button("区间换线…") { workspace?.isIntervalExchangePresented = true }
+                .disabled(workspace == nil)
             Button("贪心排图（所选列车）") { workspace?.greedyPlanSelectedTrain() }
+                .disabled(workspace?.selectedTrain == nil)
+            Divider()
+            Button("列车类型规则…") { workspace?.isTypeRulesPresented = true }
+                .disabled(workspace == nil)
+            Button("交路编辑…") { workspace?.isRoutingEditorPresented = true }
+                .disabled(workspace == nil)
+            Button("识别交路虚拟车次") { workspace?.identifyRoutingEntries() }
+                .disabled(workspace == nil)
         }
         CommandMenu("导入与导出") {
             Button("导入 TRC 运行图…") { workspace?.isImporting = true }
