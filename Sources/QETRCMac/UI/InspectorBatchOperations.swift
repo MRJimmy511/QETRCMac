@@ -16,6 +16,7 @@ struct InspectorBatchOperations: View {
     @State private var hours = "00"
     @State private var minutes = "05"
     @State private var seconds = "00"
+    @State private var copyCountText = "1"
     @State private var category = ""
     @State private var lineWidth = "0"
     @State private var lineStyle = 1
@@ -69,6 +70,7 @@ struct InspectorBatchOperations: View {
         .buttonStyle(.bordered)
         .onChange(of: targets) { _, _ in clearDraft() }
         .onChange(of: offset) { _, _ in clearDraft() }
+        .onChange(of: copyCountText) { _, _ in clearDraft() }
         .onChange(of: workspace.windowState.batchInspectorFocusRequest) { _, _ in showsCopy = true }
         .confirmationDialog(confirmation?.title ?? "确认批量修改",
                             isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
@@ -128,35 +130,85 @@ struct InspectorBatchOperations: View {
                 }
             }
             .disabled(targets.isEmpty || offset == nil || offset == 0)
-            Button(targets.count == 1 ? "预览平移新车次" : "预览批量副本") {
-                guard let offset else { return }
-                draft = workspace.prepareTrainCopies(targets: targets, offsetSeconds: offset)
+            copyControls
+        }
+    }
+
+    private var copyControls: some View {
+        let count = Int(copyCountText) ?? 0
+        let maximum = offset.map {
+            $0 == 0 && !targets.isEmpty ? 1 : workspace.maximumTrainCopyCount(targets: targets, intervalSeconds: $0)
+        } ?? 0
+        let valid = count > 0 && count <= maximum
+        return VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            Text("等间隔复制").font(.callout.weight(.semibold))
+            Text("使用上面的时分秒作为间隔，正值延后，负值提前。")
+                .font(.caption).foregroundStyle(.secondary)
+            TextField("每趟复制数量", text: $copyCountText)
+                .textFieldStyle(.roundedBorder)
+            Text("当前每趟最多 \(maximum) 条")
+                .font(.caption).foregroundStyle(.secondary)
+            if let offset, valid {
+                let from = TrainTimeCalculations.displayOffset(offset)
+                let to = TrainTimeCalculations.displayOffset(offset * Int64(count))
+                Text(count == 1 ? "偏移 \(from)" : "偏移 \(from) 至 \(to)")
+                    .font(.caption).monospacedDigit()
+                Text("来源 \(targets.count) 趟 · 预计新增 \(targets.count * count) 趟")
+                    .font(.caption)
+            } else {
+                Text("总偏移须小于 24 小时，复制数量还受运行图周期及预览负荷限制。零间隔仅允许单次原时刻复制。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("预览副本") {
+                guard valid, let offset else { return }
+                draft = offset == 0
+                    ? workspace.prepareTrainCopies(targets: targets, offsetSeconds: offset)
+                    : workspace.prepareIntervalTrainCopies(targets: targets, intervalSeconds: offset, count: count)
                 message = draft == nil ? workspace.status : nil
             }
-            .disabled(targets.isEmpty || offset == nil)
+            .disabled(!valid)
             if let draft {
-                Text("拟创建 \(draft.rows.count) 趟")
-                ForEach(draft.rows) { row in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("来源 \(row.sourceNumber)").font(.caption).foregroundStyle(.secondary)
-                        TextField("新车次", text: Binding(
-                            get: { self.draft?.rows.first { $0.id == row.id }?.number ?? row.number },
-                            set: { value in
-                                guard let index = self.draft?.rows.firstIndex(where: { $0.id == row.id }) else { return }
-                                self.draft?.rows[index].number = value
-                            }))
-                        .accessibilityLabel("新车次，来源 \(row.sourceNumber)")
-                    }
-                }
-                HStack {
-                    Button("确认创建 \(draft.rows.count) 趟") {
-                        if workspace.commitTrainCopies(draft) > 0 {
-                            self.draft = nil
+                copyPreview(draft)
+            }
+        }
+    }
+
+    private func copyPreview(_ draft: DiagramWorkspace.TrainCopyDraft) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("拟创建 \(draft.rows.count) 趟")
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    ForEach(draft.rows.indices, id: \.self) { index in
+                        let row = draft.rows[index]
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(row.sourceNumber) · \(TrainTimeCalculations.displayOffset(row.offsetSeconds))")
+                                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            TextField("新车次", text: Binding(
+                                get: {
+                                    guard let current = self.draft?.rows, current.indices.contains(index),
+                                          current[index].id == row.id else { return row.number }
+                                    return current[index].number
+                                },
+                                set: { value in
+                                    guard let current = self.draft?.rows, current.indices.contains(index),
+                                          current[index].id == row.id else { return }
+                                    self.draft?.rows[index].number = value
+                                }))
+                                .accessibilityLabel("新车次，来源 \(row.sourceNumber)，偏移 \(TrainTimeCalculations.displayOffset(row.offsetSeconds))")
                         }
-                        message = workspace.status
                     }
-                    Button("取消预览") { clearDraft() }
                 }
+            }
+            .frame(height: min(CGFloat(draft.rows.count) * 52, 250))
+            HStack {
+                Button("确认创建 \(draft.rows.count) 趟") {
+                    if workspace.commitTrainCopies(draft) > 0 {
+                        self.draft = nil
+                    }
+                    message = workspace.status
+                }
+                Button("取消预览") { clearDraft() }
             }
         }
     }

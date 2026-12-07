@@ -348,6 +348,7 @@ final class DiagramWorkspace {
         struct Row: Identifiable {
             let sourceID: Train.ID
             let sourceNumber: String
+            let offsetSeconds: Int64
             fileprivate let train: Train
             var number: String
             var id: Train.ID { train.id }
@@ -356,8 +357,8 @@ final class DiagramWorkspace {
 
         fileprivate let documentID: UUID
         fileprivate let revision: DocumentRevision
-        let offsetSeconds: Int64
         var rows: [Row]
+        var offsetSeconds: Int64 { rows.first?.offsetSeconds ?? 0 }
     }
 
     func prepareTrainCopies(targets: Set<Train.ID>, offset: Int) -> TrainCopyDraft? {
@@ -393,24 +394,87 @@ final class DiagramWorkspace {
     }
 
     func prepareTrainCopies(targets: Set<Train.ID>, offsetSeconds: Int64, rebaseFirstCycle: Bool = false) -> TrainCopyDraft? {
+        prepareTrainCopies(targets: targets, offsets: [offsetSeconds], rebaseFirstCycle: rebaseFirstCycle)
+    }
+
+    // Keep both generated rows and timetable records bounded independently of the time limit.
+    private static let copyOffsetLimit: UInt64 = 86_399
+    private static let copyRowLimit = 1_440
+    private static let copyStopLimit = 100_000
+
+    func maximumTrainCopyCount(targets: Set<Train.ID>, intervalSeconds: Int64) -> Int {
+        let budget = maximumScheduledCopyCount(targets: targets, intervalSeconds: intervalSeconds)
+        guard budget > 0, let period = TrainTimeCalculations.periodSeconds(document.options.periodHours) else { return 0 }
+        var maximum = budget
+        for source in document.trains where targets.contains(source.id) {
+            guard let first = source.stops.lazy.compactMap({ $0.arrivalTime.seconds ?? $0.departureTime.seconds }).first else { continue }
+            guard first < period else { return 0 }
+            // The first recorded clock must still be in the initial cycle after shifting.
+            // Later whole-cycle crossings are represented by the stop order.
+            let available = intervalSeconds < 0 ? first : period - 1 - first
+            maximum = min(maximum, Int(UInt64(available) / intervalSeconds.magnitude))
+        }
+        return maximum
+    }
+
+    private func maximumScheduledCopyCount(targets: Set<Train.ID>, intervalSeconds: Int64) -> Int {
+        let sources = document.trains.filter { targets.contains($0.id) }
+        guard !sources.isEmpty, sources.count == targets.count, intervalSeconds != 0 else { return 0 }
+        let byTime = Int(Self.copyOffsetLimit / intervalSeconds.magnitude)
+        var stopsPerCopy = 0
+        for source in sources {
+            guard source.stops.count <= Self.copyStopLimit - stopsPerCopy else { return 0 }
+            stopsPerCopy += source.stops.count
+        }
+        let byStops = stopsPerCopy > 0 ? Self.copyStopLimit / stopsPerCopy : Self.copyRowLimit
+        return min(byTime, Self.copyRowLimit / sources.count, byStops)
+    }
+
+    func prepareIntervalTrainCopies(targets: Set<Train.ID>, intervalSeconds: Int64, count: Int) -> TrainCopyDraft? {
+        guard !targets.isEmpty, count > 0, intervalSeconds != 0 else {
+            status = "请选择列车，并输入非零间隔和有效的复制数量"
+            return nil
+        }
+        guard count <= Self.copyOffsetLimit / intervalSeconds.magnitude else {
+            status = "时间间隔乘以复制数量必须小于 24 小时"
+            return nil
+        }
+        guard count <= maximumScheduledCopyCount(targets: targets, intervalSeconds: intervalSeconds) else {
+            status = "超出当前选择允许的复制数量，请减少数量或减少所选列车"
+            return nil
+        }
+        return prepareTrainCopies(targets: targets, offsets: (1...count).map { intervalSeconds * Int64($0) })
+    }
+
+    private func prepareTrainCopies(targets: Set<Train.ID>, offsets: [Int64], rebaseFirstCycle: Bool = false) -> TrainCopyDraft? {
         let sources = document.trains.filter { targets.contains($0.id) }
         guard !targets.isEmpty, sources.count == targets.count else {
             status = "请选择仍在当前运行图中的列车"
             return nil
         }
         var existing = Set(document.trains.map(\.number))
+        var nextSuffix: [String: Int] = [:]
         var rows: [TrainCopyDraft.Row] = []
+        rows.reserveCapacity(sources.count * offsets.count)
         for source in sources {
-            let number = uniqueCopyNumber(for: source.number, existing: &existing)
+            var offset = offsets[0]
             do {
-                let train = try copiedTrain(from: source, number: number, offsetSeconds: offsetSeconds, rebaseFirstCycle: rebaseFirstCycle)
-                rows.append(.init(sourceID: source.id, sourceNumber: source.number, train: train, number: number))
+                let shift = offset == 0 ? nil : try TrainCopyTiming.prepareShift(source.stops, periodHours: document.options.periodHours)
+                for seconds in offsets {
+                    offset = seconds
+                    let stops = try shift?(seconds, rebaseFirstCycle) ?? source.stops
+                    let number = uniqueCopyNumber(for: source.number, existing: &existing,
+                                                  nextSuffix: &nextSuffix, numbered: offsets.count > 1)
+                    let train = copiedTrain(from: source, number: number, stops: stops)
+                    rows.append(.init(sourceID: source.id, sourceNumber: source.number, offsetSeconds: seconds,
+                                      train: train, number: number))
+                }
             } catch {
-                status = error.localizedDescription
+                status = "\(source.number) · \(TrainTimeCalculations.displayOffset(offset))：\(error.localizedDescription)"
                 return nil
             }
         }
-        return .init(documentID: session.documentID, revision: session.revision, offsetSeconds: offsetSeconds, rows: rows)
+        return .init(documentID: session.documentID, revision: session.revision, rows: rows)
     }
 
     @discardableResult
@@ -434,10 +498,14 @@ final class DiagramWorkspace {
         }
         let committed = session.performTransaction(.init("批量复制运行线")) { candidate in
             candidate.resolvePathReferences()
+            let assignments = Dictionary(uniqueKeysWithValues: Set(draft.rows.map(\.sourceID)).map { source in
+                (source, candidate.orderedPathAssignments(for: source).map { assignment in
+                    (assignment.path, candidate.paths[assignment.path].trainReferences[assignment.member].pathOrder)
+                })
+            })
             for (row, copy) in zip(draft.rows, copies) {
-                for assignment in candidate.orderedPathAssignments(for: row.sourceID) {
-                    let order = candidate.paths[assignment.path].trainReferences[assignment.member].pathOrder
-                    candidate.paths[assignment.path].trainReferences.append(
+                for (path, order) in assignments[row.sourceID] ?? [] {
+                    candidate.paths[path].trainReferences.append(
                         .resolved(trainID: copy.id, originalName: copy.number, pathOrder: order))
                 }
             }
@@ -467,20 +535,17 @@ final class DiagramWorkspace {
         return commitTrainCopies(draft, selectCopies: selectCopies)
     }
 
-    private func uniqueCopyNumber(for number: String, existing: inout Set<String>) -> String {
+    private func uniqueCopyNumber(for number: String, existing: inout Set<String>,
+                                  nextSuffix: inout [String: Int], numbered: Bool) -> String {
         let base = "\(number)-副本"
-        var candidate = base
-        var suffix = 1
-        while existing.contains(candidate) {
-            suffix += 1
-            candidate = "\(base)\(suffix)"
-        }
-        existing.insert(candidate)
-        return candidate
+        if !numbered, existing.insert(base).inserted { return base }
+        var suffix = nextSuffix[base] ?? (numbered ? 1 : 2)
+        while !existing.insert("\(base)\(suffix)").inserted { suffix += 1 }
+        nextSuffix[base] = suffix + 1
+        return "\(base)\(suffix)"
     }
 
-    private func copiedTrain(from source: Train, number: String, offsetSeconds: Int64, rebaseFirstCycle: Bool) throws -> Train {
-        let stops = try TrainCopyTiming.shift(source.stops, by: offsetSeconds, periodHours: document.options.periodHours, rebaseFirstCycle: rebaseFirstCycle)
+    private func copiedTrain(from source: Train, number: String, stops: [TimetableStop]) -> Train {
         return Train(number: number, downNumber: "", upNumber: "", category: source.category, passenger: source.passenger,
               origin: source.origin, destination: source.destination,
               color: source.color, colorHex: source.colorHex, lineWidth: source.lineWidth,

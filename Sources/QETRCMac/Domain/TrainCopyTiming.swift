@@ -35,6 +35,10 @@ enum TrainCopyTiming {
 
     static func timeline(_ stops: [TimetableStop], periodHours: Int) throws -> [Row] {
         guard let period = TrainTimeCalculations.periodSeconds(periodHours) else { throw Failure.invalidPeriod }
+        return try timeline(stops, period: period)
+    }
+
+    private static func timeline(_ stops: [TimetableStop], period: Int64) throws -> [Row] {
         var previous: Int64 = 0
         return try stops.map { stop in
             func expand(_ recorded: RecordedTrainTime) throws -> Int64? {
@@ -72,8 +76,21 @@ enum TrainCopyTiming {
 
     static func shift(_ stops: [TimetableStop], by offset: Int64, periodHours: Int, rebaseFirstCycle: Bool = false) throws -> [TimetableStop] {
         guard offset != 0 else { return stops }
+        return try prepareShift(stops, periodHours: periodHours)(offset, rebaseFirstCycle)
+    }
+
+    /// Reuse the original train's expanded timeline for every independent copy.
+    static func prepareShift(_ stops: [TimetableStop], periodHours: Int) throws -> (Int64, Bool) throws -> [TimetableStop] {
         guard let period = TrainTimeCalculations.periodSeconds(periodHours) else { throw Failure.invalidPeriod }
-        let source = try timeline(stops, periodHours: periodHours)
+        let source = try timeline(stops, period: period)
+        return { offset, rebaseFirstCycle in
+            try shift(stops, source: source, by: offset, period: period, rebaseFirstCycle: rebaseFirstCycle)
+        }
+    }
+
+    private static func shift(_ stops: [TimetableStop], source: [Row], by offset: Int64,
+                              period: Int64, rebaseFirstCycle: Bool) throws -> [TimetableStop] {
+        guard offset != 0 else { return stops }
         var adjustedOffset = offset
         // Older immediate duplication treats the first clock as periodic.
         // Anchored and Inspector previews keep their absolute timeline.
