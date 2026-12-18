@@ -133,6 +133,8 @@ private struct WorkspaceCommands: Commands {
             Button("贪心排图（所选列车）") { workspace?.greedyPlanSelectedTrain() }
                 .disabled(workspace?.selectedTrain == nil)
             Divider()
+            Button("车次字头说明…") { workspace?.windowState.isTrainPrefixGuidePresented = true }
+                .disabled(workspace == nil)
             Button("列车类型规则…") { workspace?.isTypeRulesPresented = true }
                 .disabled(workspace == nil)
             Button("交路编辑…") { workspace?.isRoutingEditorPresented = true }

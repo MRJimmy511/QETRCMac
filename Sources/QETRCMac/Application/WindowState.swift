@@ -50,6 +50,7 @@ final class WindowState {
     var isIntervalExchangePresented: Bool = false
     var isTimetableAdjustPresented: Bool = false
     var isTypeRulesPresented: Bool = false
+    var isTrainPrefixGuidePresented = false
     var isTagEditorPresented: Bool = false
     var isSavedFilterEditorPresented: Bool = false
     var status: String = "就绪"

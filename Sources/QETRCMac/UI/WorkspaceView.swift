@@ -6,6 +6,7 @@ struct WorkspaceView: View {
     @State private var isScalePopoverPresented=false
 
     var body: some View {
+        @Bindable var windowState = workspace.windowState
         NavigationSplitView {
             navigation
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260)
@@ -43,6 +44,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isIntervalExchangePresented) { IntervalExchangeView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTimetableAdjustPresented) { TimetableAdjustView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTypeRulesPresented) { TypeRulesView(workspace: workspace) }
+            .sheet(isPresented: $windowState.isTrainPrefixGuidePresented) { TrainPrefixGuideView() }
             .sheet(isPresented: $workspace.isTagEditorPresented) { TagDefinitionsView(workspace: workspace) }
             .sheet(isPresented: $workspace.isSavedFilterEditorPresented) { SavedFilterEditorView(workspace: workspace) }
         }

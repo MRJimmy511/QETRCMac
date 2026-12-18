@@ -93,7 +93,7 @@ import AppKit
     func key(_ code:UInt16,_ flags:NSEvent.ModifierFlags = []) throws -> NSEvent {
         try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:flags,timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:code))
     }
-    content.keyDown(with:try key(125))
+    content.keyDown(with:try key(125,.shift))
     content.keyDown(with:try key(124,.option))
     #expect(content.hasPendingEdit)
     _=content.resignFirstResponder()
@@ -156,7 +156,7 @@ import AppKit
         try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:flags,timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:code))
     }
     let before=w.document.trains[0].stops[0].departureTime,rev=w.session.revision
-    content.keyDown(with:try key(125));content.keyDown(with:try key(124,.option))
+    content.keyDown(with:try key(125,.shift));content.keyDown(with:try key(124,.option))
     #expect(w.session.revision == rev && w.document.trains[0].stops[0].departureTime == before)
     content.keyDown(with:try key(36))
     #expect(w.document.trains[0].stops[0].departureTime.seconds == before.seconds.map {$0+1})
@@ -218,7 +218,7 @@ import AppKit
     content.state=w.windowState;content.renderer=w.diagramRenderer(scope:.currentView)
     content.onSelect={id in w.selectedTrainID=id;content.updateRenderer(w.diagramRenderer(scope:.currentView))}
     for expected in [document.trains[1].id,document.trains[2].id,document.trains[0].id] {
-        let event=try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:124))
+        let event=try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.shift,timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:124))
         content.keyDown(with:event)
         #expect(w.selectedTrainID == expected)
     }
@@ -232,7 +232,7 @@ import AppKit
     let content=DiagramNativeContent(frame:.init(x:0,y:0,width:r.chartWidth,height:r.chartHeight))
     content.state=w.windowState;content.renderer=r;scroll.documentView=content
     content.onSelect={id in w.selectedTrainID=id;content.updateRenderer(w.diagramRenderer(scope:.currentView))}
-    let event=try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:124))
+    let event=try #require(NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.shift,timestamp:0,windowNumber:0,context:nil,characters:"",charactersIgnoringModifiers:"",isARepeat:false,keyCode:124))
     content.keyDown(with:event)
     let id=try #require(w.selectedTrainID)
     let first=try #require(r.makeScene().pointsByTrain[id]?.first)
@@ -345,4 +345,29 @@ import AppKit
     #expect(abs(w.windowState.axisScaleY-1.1)<0.000001)
     #expect(w.scale == 1)
     #expect(w.session.revision == revision && w.session.savedStateID == saved)
+}
+
+@Test @MainActor func keyboardArrowsScrollDiagramWithoutEditingOrSelectingTrains() throws {
+    let workspace = DiagramWorkspace(document: .preview)
+    let revision = workspace.session.revision
+    let selectedTrain = workspace.selectedTrainID
+    let scroll = DiagramNativeScrollView(frame: CGRect(x: 0, y: 0, width: 600, height: 400))
+    scroll.contentView = DiagramNativeClipView()
+    let content = DiagramNativeContent(frame: CGRect(x: 0, y: 0, width: 2000, height: 2000))
+    content.renderer = workspace.diagramRenderer(scope: .currentView)
+    content.onSelect = { workspace.selectedTrainID = $0 }
+    scroll.documentView = content
+    let steps: [(UInt16, CGPoint)] = [
+        (123, .zero), (126, .zero), (124, .init(x: 40, y: 0)),
+        (125, .init(x: 40, y: 40)), (123, .init(x: 0, y: 40)), (126, .zero)
+    ]
+    for (key, expectedOrigin) in steps {
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero,
+            modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: key))
+        content.keyDown(with: event)
+        #expect(scroll.contentView.bounds.origin == expectedOrigin)
+    }
+    #expect(workspace.selectedTrainID == selectedTrain)
+    #expect(workspace.session.revision == revision)
 }

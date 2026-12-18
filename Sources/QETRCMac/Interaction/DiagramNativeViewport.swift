@@ -272,9 +272,23 @@ struct DiagramNativeViewport:NSViewRepresentable {
         }
     }
     override func keyDown(with event:NSEvent) {
-        guard let r=interactionRenderer else{super.keyDown(with:event);return}
         let flags=event.modifierFlags.intersection([.command,.control,.option,.shift])
-        if flags == [.command,.option], [123,124,125,126].contains(event.keyCode) {
+        let isArrow = (123...126).contains(event.keyCode)
+        if flags.isEmpty, isArrow, let scroll = enclosingScrollView as? DiagramNativeScrollView {
+            guard !hasPendingEdit else { return }
+            var origin = scroll.contentView.bounds.origin
+            switch event.keyCode {
+            case 123: origin.x -= 40
+            case 124: origin.x += 40
+            case 125: origin.y += 40
+            case 126: origin.y -= 40
+            default: break
+            }
+            scroll.scroll(to: origin)
+            return
+        }
+        guard let r=interactionRenderer else{super.keyDown(with:event);return}
+        if flags == [.command,.option], isArrow {
             guard !hasPendingEdit,let scroll=enclosingScrollView as? DiagramNativeScrollView else{return}
             let horizontal=event.keyCode==123 || event.keyCode==124
             let increase=event.keyCode==124 || event.keyCode==126
@@ -287,7 +301,7 @@ struct DiagramNativeViewport:NSViewRepresentable {
             return
         }
         if event.keyCode==48 {cancelOperation(nil);focusInspector?();return}
-        if flags.isEmpty && [123,124].contains(event.keyCode) {
+        if flags == .shift && [123,124].contains(event.keyCode) {
             let trains=r.trains.filter(r.isTrainDisplayed)
             guard !trains.isEmpty else{return}
             let current=trains.firstIndex {$0.id==r.selectedTrainID} ?? (event.keyCode==124 ? -1:0)
@@ -296,7 +310,7 @@ struct DiagramNativeViewport:NSViewRepresentable {
             if let point=r.makeScene().pointsByTrain[trains[index].id]?.first {reveal(point,renderer:r)}
             return
         }
-        if flags.isEmpty && [125,126].contains(event.keyCode),let id=r.selectedTrainID {
+        if flags == .shift && [125,126].contains(event.keyCode),let id=r.selectedTrainID {
             let points=r.makeScene().pointsByTrain[id] ?? []
             guard !points.isEmpty else{return}
             let old=selectedPoint.flatMap {p in points.firstIndex(of:p)} ?? (event.keyCode==125 ? -1:0)
