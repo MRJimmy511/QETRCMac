@@ -61,7 +61,17 @@ struct IntervalPairTrain: Hashable {
     var isTerminal: Bool
 }
 
+enum EventDirection: Int, Hashable {
+    case down = 0, up = 1
+    var title: String { self == .down ? "下行" : "上行" }
+}
+
+enum StationActivity: String, Hashable {
+    case arrival = "到达", departure = "出发", pass = "通过"
+}
+
 struct SectionEvent: Identifiable, Hashable {
+    let direction: EventDirection
     let id = UUID()
     var train: String
     var from: String
@@ -73,10 +83,12 @@ struct SectionEvent: Identifiable, Hashable {
 }
 
 struct StationEvent: Identifiable, Hashable {
+    let direction: EventDirection
+    let activity: StationActivity
     let id = UUID()
     var train: String
     var station: String
-    var kind: String
+    var kind: String { activity.rawValue }
     var timeSeconds: Int64
     var time: Int { Int(timeSeconds / 60) }
 }
@@ -326,7 +338,7 @@ enum DiagramAnalysis {
 
     static func sectionEvents(on railway: Railway, trains: [Train], at kilometer: Double, periodHours: Int = 24,
                               paths: [TrainPath] = [], allRailways: [Railway] = [], maxPassedStations: Int = 3,
-                              bindings: DocumentBindingResult? = nil) -> [SectionEvent] {
+                              bindings: DocumentBindingResult? = nil, direction: EventDirection? = nil) -> [SectionEvent] {
         let stations = railway.stations
         guard let index = Array(zip(stations, stations.dropFirst())).firstIndex(where: { min($0.kilometer, $1.kilometer) <= kilometer && kilometer <= max($0.kilometer, $1.kilometer) }) else { return [] }
         let graph = bindings ?? bindingGraph(trains: trains, paths: paths, railways: allRailways.isEmpty ? [railway] : allRailways, maximum: maxPassedStations)
@@ -335,9 +347,14 @@ enum DiagramAnalysis {
             let stops = normalised(train.stops, periodHours: periodHours)
             guard stops.count == train.stops.count else { continue }
             for run in graph.trains[train.id]?.runs ?? [] where run.railwayID == railway.id {
-                for (first, last) in zip(run.stops, run.stops.dropFirst()) where first.stationIndex == index && last.stationIndex == index + 1 {
-                    guard stops.indices.contains(first.timetableIndex), stops.indices.contains(last.timetableIndex) else { continue }
-                    events.append(SectionEvent(train: train.number, from: stations[index].name, to: stations[index + 1].name,
+                guard let travel = EventDirection(rawValue: run.direction),
+                      direction == nil || direction == travel else { continue }
+                for (first, last) in zip(run.stops, run.stops.dropFirst()) {
+                    let i = first.stationIndex, j = last.stationIndex
+                    guard min(i,j) <= index, max(i,j) > index,
+                          stations.indices.contains(i), stations.indices.contains(j),
+                          stops.indices.contains(first.timetableIndex), stops.indices.contains(last.timetableIndex) else { continue }
+                    events.append(SectionEvent(direction: travel, train: train.number, from: stations[i].name, to: stations[j].name,
                                                departureSeconds: stops[first.timetableIndex].departureSeconds, arrivalSeconds: stops[last.timetableIndex].arrivalSeconds))
                 }
             }
@@ -345,22 +362,48 @@ enum DiagramAnalysis {
         return events.sorted { $0.departureSeconds < $1.departureSeconds }
     }
 
+    // Preserve the legacy clock-record projection for existing consumers.
+    // The station event panel follows TrainLine's incoming/outgoing run semantics.
+    enum StationEventMode { case recorded, traffic }
+
     static func stationEvents(on railway: Railway, trains: [Train], station: String, periodHours: Int = 24,
                               paths: [TrainPath] = [], allRailways: [Railway] = [], maxPassedStations: Int = 3,
-                              bindings: DocumentBindingResult? = nil) -> [StationEvent] {
+                              bindings: DocumentBindingResult? = nil, mode: StationEventMode = .recorded,
+                              direction: EventDirection? = nil, activity: StationActivity? = nil) -> [StationEvent] {
         guard let stationIndex = TrainRailwayBinding.stationIndex(named: station, on: railway, exact: true) else { return [] }
         let graph = bindings ?? bindingGraph(trains: trains, paths: paths, railways: allRailways.isEmpty ? [railway] : allRailways, maximum: maxPassedStations)
         var events: [StationEvent] = []
         for train in trains {
             let stops = normalised(train.stops, periodHours: periodHours)
             guard stops.count == train.stops.count else { continue }
-            var seen = Set<Int>()
+            var seen = [Int: Set<StationActivity>]()
             for run in graph.trains[train.id]?.runs ?? [] where run.railwayID == railway.id {
-                for mapped in run.stops where mapped.stationIndex == stationIndex {
-                    guard seen.insert(mapped.timetableIndex).inserted, stops.indices.contains(mapped.timetableIndex) else { continue }
-                    let stop = stops[mapped.timetableIndex]
-                    events.append(StationEvent(train: train.number, station: station, kind: "到达", timeSeconds: stop.arrivalSeconds))
-                    if stop.departureSeconds != stop.arrivalSeconds { events.append(StationEvent(train: train.number, station: station, kind: "出发", timeSeconds: stop.departureSeconds)) }
+                guard let travel = EventDirection(rawValue: run.direction),
+                      direction == nil || direction == travel else { continue }
+                for (position, mapped) in run.stops.enumerated() where mapped.stationIndex == stationIndex {
+                    let index = mapped.timetableIndex
+                    guard stops.indices.contains(index) else { continue }
+                    let stop = stops[index]
+                    func add(_ kind: StationActivity) {
+                        guard activity == nil || activity == kind,
+                              seen[index, default: []].insert(kind).inserted else { return }
+                        events.append(StationEvent(direction: travel, activity: kind, train: train.number,
+                                                   station: station, timeSeconds: kind == .departure ? stop.departureSeconds : stop.arrivalSeconds))
+                    }
+                    let first = position == 0, last = position + 1 == run.stops.count
+                    if mode == .recorded {
+                        add(.arrival)
+                        if stop.departureSeconds != stop.arrivalSeconds { add(.departure) }
+                    } else if stop.departureSeconds != stop.arrivalSeconds {
+                        if !first { add(.arrival) }
+                        if !last { add(.departure) }
+                    } else if first && stop.station == train.origin {
+                        add(.departure)
+                    } else if last && stop.station == train.destination {
+                        add(.arrival)
+                    } else {
+                        add(.pass)
+                    }
                 }
             }
         }

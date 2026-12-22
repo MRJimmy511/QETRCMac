@@ -111,7 +111,7 @@ private struct RailwayStationDragPreview: View {
             Text("上行里程 \(station.counter.map { $0.formatted() + " km" } ?? "同正向里程")")
             Text("股道 \(station.tracks.isEmpty ? "未设置" : station.tracks.joined(separator: "、"))")
             Text("方向 \(["不通过", "下行", "上行", "上下行"][min(3, max(0, station.direction ?? 3))]) · 客运 \((station.passenger ?? true) ? "是" : "否") · 货运 \((station.freight ?? true) ? "是" : "否")")
-            Text("显示 \((station.visible ?? true) ? "是" : "否") · 前单线 \((station.prevSingle ?? false) ? "是" : "否")")
+            Text("显示 \((station.visible ?? true) ? "是" : "否") · 前一区间正线数 \(station.previousTrackCount.map(String.init) ?? "未设置")")
         }
         .font(.caption)
         .fixedSize(horizontal: true, vertical: true)

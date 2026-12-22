@@ -1453,7 +1453,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         if let level { document.railways[activeRailwayIndex].stations[stationIndex].level = min(max(level, 1), 9) }
         if let counter { document.railways[activeRailwayIndex].stations[stationIndex].counter = counter }
         if let visible { document.railways[activeRailwayIndex].stations[stationIndex].visible = visible }
-        if let prevSingle { document.railways[activeRailwayIndex].stations[stationIndex].prevSingle = prevSingle }
+        if let prevSingle { document.railways[activeRailwayIndex].stations[stationIndex].previousTrackCount = prevSingle ? 1 : 2 }
         isDirty = true; status = "已更新车站属性"
     }
 
@@ -1581,7 +1581,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
                 station.kilometer = mirrored
                 station.counter = mirrored
             }
-            station.prevSingle = index + 1 < source.stations.count ? source.stations[index + 1].prevSingle : false
+            station.previousTrackCount = index + 1 < source.stations.count ? source.stations[index + 1].previousTrackCount : 2
             if station.direction == 1 { station.direction = 2 }
             else if station.direction == 2 { station.direction = 1 }
             return station

@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 struct WorkspaceView: View {
     @Bindable var workspace: DiagramWorkspace
+    @State private var lineCheck = RunningLineMonitor()
     @State private var isScalePopoverPresented=false
+    @State private var trainsExpanded = true
 
     var body: some View {
         @Bindable var windowState = workspace.windowState
@@ -34,6 +36,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .inspector(isPresented: $workspace.isInspectorVisible) { InspectorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isAnalysisPresented) {
                 AnalysisView(document: workspace.document, railway: workspace.activeRailway, bindings: workspace.bindingResult,
+                             lineCheck: lineCheck, session: workspace.session,
                              onExportPairCSV: workspace.exportIntervalPairCountCSV)
             }
             .sheet(isPresented: $workspace.isRailwayEditorPresented) { RailwayEditorView(workspace: workspace) }
@@ -45,6 +48,8 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isTimetableAdjustPresented) { TimetableAdjustView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTypeRulesPresented) { TypeRulesView(workspace: workspace) }
             .sheet(isPresented: $windowState.isTrainPrefixGuidePresented) { TrainPrefixGuideView() }
+            .sheet(isPresented: $windowState.isRulerInterpolationPresented) { RulerInterpolationView(workspace: workspace) }
+            .sheet(isPresented: $windowState.isSmartRulerPresented) { SmartRulerView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTagEditorPresented) { TagDefinitionsView(workspace: workspace) }
             .sheet(isPresented: $workspace.isSavedFilterEditorPresented) { SavedFilterEditorView(workspace: workspace) }
         }
@@ -61,6 +66,23 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
     }
 
     private var navigation: some View {
+        ScrollViewReader { sidebar in
+            navigationList
+                .onChange(of: workspace.windowState.trainRevealRequest) { _, request in
+                    guard let id = workspace.selectedTrainID else { return }
+                    trainsExpanded = true
+                    // Give a collapsed section a layout pass before resolving the row.
+                    DispatchQueue.main.async {
+                        guard request == workspace.windowState.trainRevealRequest,
+                              id == workspace.selectedTrainID,
+                              workspace.filteredTrains.contains(where: { $0.id == id }) else { return }
+                        sidebar.scrollTo(id, anchor: .center)
+                    }
+                }
+        }
+    }
+
+    private var navigationList: some View {
         List(selection: $workspace.selectedTrainIDs) {
             Section("运行图") {
                 Label(workspace.document.railway.name, systemImage: "point.topleft.down.curvedto.point.bottomright.up")
@@ -74,10 +96,11 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                         .onTapGesture { workspace.selectedPageID = page.id }
                 }
             }
-            Section("列车") {
+            Section("列车", isExpanded: $trainsExpanded) {
                 ForEach(workspace.filteredTrains) { train in
                     TrainRow(train: train)
                         .tag(train.id)
+                        .id(train.id)
                 }
             }
             if !workspace.document.routings.isEmpty {
@@ -212,8 +235,9 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
 
     private var statusBar: some View {
         HStack {
-            Text(workspace.status)
+            Text(workspace.status).lineLimit(1).truncationMode(.middle)
             Spacer()
+            RunningLineBadge(workspace: workspace, monitor: lineCheck)
             Text("\(workspace.document.trains.filter(\.visible).count) / \(workspace.document.trains.count) 列车")
             Text("·")
             Text("\(workspace.document.railway.stations.count) 车站")
@@ -584,6 +608,7 @@ private struct TrainInspectorActions: View {
                         Button("调整选定区间…") { workspace.isTimetableAdjustPresented = true }
                     } label: { actionLabel("时刻平移") }
                     Menu {
+                        Button("按方向标尺…") { workspace.windowState.isRulerInterpolationPresented = true }
                         Button("当前线路") { workspace.interpolateSelectedTrain() }
                         Button("所有相关线路") { workspace.interpolateSelectedTrainGlobally() }
                     } label: { actionLabel("时刻插值") }
@@ -1409,6 +1434,7 @@ private struct RailwayEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var rulerIndex: Int?
     @State private var showingSpeedRuler = false
+    @State private var showingSmartRuler = false
     @State private var showingJoinRailway = false
     @State private var joinRailwayName = ""
     @State private var joinBefore = false
@@ -1423,6 +1449,7 @@ private struct RailwayEditorView: View {
                         set: { workspace.renameActiveRailway(to: $0) }
                     ))
                     LabeledContent("车站数量", value: "\(workspace.activeRailway.stations.count)")
+                    RailwayTrackSummary(workspace: workspace)
                 }
                 Section("车站") {
                     ForEach(workspace.document.railways[workspace.activeRailwayIndex].stations.indices, id: \.self) { index in
@@ -1457,8 +1484,8 @@ private struct RailwayEditorView: View {
                                 Stepper("等级 \(workspace.activeRailway.stations[index].level ?? 4)", value: Binding(get: { workspace.activeRailway.stations[index].level ?? 4 }, set: { workspace.updateStation(at: index, level: $0) }), in: 1...9)
 
                                 Toggle("显示", isOn: Binding(get: { workspace.activeRailway.stations[index].visible ?? true }, set: { workspace.updateStation(at: index, visible: $0) })).toggleStyle(.checkbox)
-                                Toggle("前单线", isOn: Binding(get: { workspace.activeRailway.stations[index].prevSingle ?? false }, set: { workspace.updateStation(at: index, prevSingle: $0) })).toggleStyle(.checkbox)
                             }.font(.caption)
+                            IntervalTrackPicker(workspace: workspace, index: index)
                             LabeledContent("上行里程（km）") {
                                 TextField("上行里程（km）", value: Binding(
                                     get: { workspace.activeRailway.stations[index].counter ?? 0 },
@@ -1487,7 +1514,8 @@ private struct RailwayEditorView: View {
                         Button { rulerIndex = index } label: { LabeledContent(workspace.activeRailway.rulers[index].name, value: "\(workspace.activeRailway.rulers[index].intervals.count) 区间") }
                     }
                     Button { workspace.addRuler() } label: { Label("添加标尺", systemImage: "plus") }
-                    Button { workspace.synthesizeRuler() } label: { Label("从列车时刻综合", systemImage: "wand.and.stars") }
+                    Button { showingSmartRuler = true } label: { Label("智能标尺推定…", systemImage: "wand.and.stars") }
+                        .disabled(workspace.document.trains.isEmpty)
                     Button { showingSpeedRuler = true } label: { Label("按速度生成标尺", systemImage: "speedometer") }
                 }
                 Section("天窗") {
@@ -1524,6 +1552,7 @@ private struct RailwayEditorView: View {
                 if let rulerIndex { RulerDetailEditor(workspace: workspace, rulerIndex: rulerIndex) }
             }
             .sheet(isPresented: $showingSpeedRuler) { SpeedRulerView(workspace: workspace) }
+            .sheet(isPresented: $showingSmartRuler) { SmartRulerView(workspace: workspace) }
             .sheet(isPresented: $showingJoinRailway) {
                 NavigationStack {
                     Form {
@@ -1677,20 +1706,22 @@ private struct AnalysisView: View {
     let document: DiagramDocument
     let railway: Railway
     let bindings: DocumentBindingResult
+    let lineCheck: RunningLineMonitor
+    let session: DocumentSession
     let onExportPairCSV: ([IntervalPairCount], String, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var tab = 0
     @State private var sectionKilometer = 0.0
     @State private var selectedStation = ""
+    @State private var sectionDirection: EventDirection?
+    @State private var stationDirection: EventDirection?
+    @State private var stationActivity: StationActivity?
     @State private var pairAsSource = true
     @State private var pairPassengerStationsOnly = false
     @State private var pairFreightStationsOnly = false
     @State private var pairBusinessOnly = false
     @State private var pairStopOnly = false
     @State private var pairCategory = ""
-    private var statistics: DiagramStatistics { DiagramAnalysis.statistics(for: document, bindings: bindings) }
-    private var conflicts: [Conflict] { DiagramAnalysis.conflicts(in: document, bindings: bindings) }
-    private var issues: [ValidationIssue] { DiagramAnalysis.validate(document) }
     private var intervalCounts: [IntervalCount] {
         DiagramAnalysis.intervalCounts(on: railway, trains: document.trains, paths: document.paths,
                                        allRailways: document.railways,
@@ -1707,8 +1738,71 @@ private struct AnalysisView: View {
                                            maxPassedStations: document.options.maxPassedStations,
                                            periodHours: document.options.periodHours, bindings: bindings)
     }
-    private var sectionEvents: [SectionEvent] { DiagramAnalysis.sectionEvents(on: railway, trains: document.trains, at: sectionKilometer, periodHours: document.options.periodHours, paths: document.paths, allRailways: document.railways, maxPassedStations: document.options.maxPassedStations, bindings: bindings) }
-    private var stationEvents: [StationEvent] { DiagramAnalysis.stationEvents(on: railway, trains: document.trains, station: selectedStation, periodHours: document.options.periodHours, paths: document.paths, allRailways: document.railways, maxPassedStations: document.options.maxPassedStations, bindings: bindings) }
+    private func directionPicker(_ direction: Binding<EventDirection?>) -> some View {
+        Picker("行别", selection: direction) {
+            Text("全部").tag(EventDirection?.none)
+            Text("下行").tag(EventDirection.down as EventDirection?)
+            Text("上行").tag(EventDirection.up as EventDirection?)
+        }.pickerStyle(.segmented)
+    }
+
+    private var sectionPane: some View {
+        let events = DiagramAnalysis.sectionEvents(on: railway, trains: document.trains, at: sectionKilometer,
+            periodHours: document.options.periodHours, bindings: bindings, direction: sectionDirection)
+        return VStack(spacing: 10) {
+            HStack {
+                Text("断面里程")
+                Slider(value: $sectionKilometer, in: sectionRange)
+                Text(String(format: "%.1f km", sectionKilometer)).monospacedDigit()
+            }.padding(.horizontal)
+            HStack {
+                directionPicker($sectionDirection)
+                Text("\(events.count) 条").monospacedDigit().foregroundStyle(.secondary)
+            }.padding(.horizontal)
+            List(events) { event in
+                HStack {
+                    Text(event.direction.title).foregroundStyle(.secondary)
+                    Text(event.train).fontWeight(.medium)
+                    Text("\(event.from) → \(event.to)").foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(TrainTimeCalculations.display(event.departureSeconds)) – \(TrainTimeCalculations.display(event.arrivalSeconds))").monospacedDigit()
+                }
+            }.overlay { if events.isEmpty { Text("该断面暂无符合条件的事件").foregroundStyle(.secondary) } }
+        }
+    }
+
+    private var stationPane: some View {
+        let events = DiagramAnalysis.stationEvents(on: railway, trains: document.trains, station: selectedStation,
+            periodHours: document.options.periodHours, bindings: bindings, mode: .traffic,
+            direction: stationDirection, activity: stationActivity)
+        return VStack(spacing: 10) {
+            HStack {
+                Picker("车站", selection: $selectedStation) {
+                    ForEach(railway.stations) { Text($0.name).tag($0.name) }
+                }
+                Text("\(events.count) 条").monospacedDigit().foregroundStyle(.secondary)
+            }.padding(.horizontal)
+            HStack(spacing: 16) {
+                directionPicker($stationDirection)
+                Picker("事件", selection: $stationActivity) {
+                    Text("全部").tag(StationActivity?.none)
+                    Text("到达").tag(StationActivity.arrival as StationActivity?)
+                    Text("出发").tag(StationActivity.departure as StationActivity?)
+                    Text("通过").tag(StationActivity.pass as StationActivity?)
+                }.pickerStyle(.segmented)
+            }.padding(.horizontal)
+            List(events) { event in
+                HStack {
+                    Text(event.direction.title).foregroundStyle(.secondary)
+                    Text(event.train).fontWeight(.medium)
+                    Text(event.kind).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(TrainTimeCalculations.display(event.timeSeconds)).monospacedDigit()
+                }
+            }.overlay { if events.isEmpty { Text("该站暂无符合条件的事件").foregroundStyle(.secondary) } }
+        }
+    }
+
     private var sectionRange: ClosedRange<Double> {
         let first = railway.stations.first?.kilometer ?? 0
         let last = railway.stations.last?.kilometer ?? 1
@@ -1773,15 +1867,18 @@ private struct AnalysisView: View {
                     Text("诊断").tag(0); Text("断面对数").tag(1); Text("区间对数").tag(2); Text("断面事件").tag(3); Text("车站事件").tag(4)
                 }.pickerStyle(.segmented).padding()
                 if tab == 0 {
+                    let conflicts = DiagramAnalysis.conflicts(in: document, bindings: bindings)
+                    let issues = DiagramAnalysis.validate(document)
                     List {
                         Section("运行图概览") {
-                            LabeledContent("列车", value: "\(statistics.visibleTrainCount) / \(statistics.trainCount)")
-                            LabeledContent("车站", value: "\(statistics.stationCount)")
-                            LabeledContent("间隔冲突", value: "\(statistics.conflictCount)")
+                            LabeledContent("列车", value: "\(document.trains.filter(\.visible).count) / \(document.trains.count)")
+                            LabeledContent("车站", value: "\(document.railway.stations.count)")
+                            LabeledContent("间隔冲突", value: "\(conflicts.count)")
                         }
+                        RunningLineDiagnosis(report: lineCheck.result(session))
                         Section("间隔与占用冲突") {
                             if conflicts.isEmpty {
-                                ContentUnavailableView("未发现冲突", systemImage: "checkmark.seal", description: Text("按当前最小车站 2 分钟、区间 3 分钟规则检查。"))
+                                ContentUnavailableView("未发现间隔或占用冲突", systemImage: "checkmark.seal", description: Text("按当前最小车站 2 分钟、区间 3 分钟规则检查。"))
                             } else {
                                 ForEach(conflicts) { conflict in
                                     VStack(alignment: .leading, spacing: 3) {
@@ -1808,20 +1905,9 @@ private struct AnalysisView: View {
                 } else if tab == 2 {
                     intervalPairPane
                 } else if tab == 3 {
-                    VStack(spacing: 12) {
-                        HStack { Text("断面里程"); Slider(value: $sectionKilometer, in: sectionRange); Text(String(format: "%.1f km", sectionKilometer)).monospacedDigit() }
-                            .padding(.horizontal)
-                        List(sectionEvents) { event in
-                            HStack { Text(event.train).fontWeight(.medium); Text("\(event.from) → \(event.to)").foregroundStyle(.secondary); Spacer(); Text("\(TrainTimeCalculations.display(event.departureSeconds)) – \(TrainTimeCalculations.display(event.arrivalSeconds))").monospacedDigit() }
-                        }
-                    }
+                    sectionPane
                 } else {
-                    VStack(spacing: 12) {
-                        Picker("车站", selection: $selectedStation) { ForEach(railway.stations) { Text($0.name).tag($0.name) } }.padding(.horizontal)
-                        List(stationEvents) { event in
-                            HStack { Text(event.train).fontWeight(.medium); Text(event.kind).foregroundStyle(.secondary); Spacer(); Text(TrainTimeCalculations.display(event.timeSeconds)).monospacedDigit() }
-                        }
-                    }
+                    stationPane
                 }
             }
             .navigationTitle("运行图分析")

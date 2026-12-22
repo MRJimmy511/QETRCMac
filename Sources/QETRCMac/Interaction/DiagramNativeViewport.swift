@@ -13,6 +13,22 @@ struct DiagramNativeViewport:NSViewRepresentable {
     var onViewportChange:((CGRect)->Void)?
     var onFocusInspector:(()->Void)?
 
+    func selectFromCanvas(_ id: UUID?) {
+        selectedTrainID = id
+        if id != nil { state.trainRevealRequest = UUID() }
+    }
+
+    func toggleFromCanvas(_ id: UUID) {
+        var ids = state.selectedTrainIDs
+        let wasSelected = ids.remove(id) != nil
+        if !wasSelected { ids.insert(id) }
+        let ordered = renderer.trains.map(\.id).filter { ids.contains($0) }
+        // Keep entries selected in the sidebar even when the canvas is filtered.
+        let offCanvas = ids.subtracting(ordered).sorted { $0.uuidString < $1.uuidString }
+        state.selectTrains(ordered + offCanvas, primary: wasSelected ? state.selectedTrainID : id)
+        if !wasSelected { state.trainRevealRequest = UUID() }
+    }
+
     func makeNSView(context:Context) -> DiagramNativeScrollView {
         let scroll=DiagramNativeScrollView()
         scroll.hasHorizontalScroller=true;scroll.hasVerticalScroller=true
@@ -26,16 +42,8 @@ struct DiagramNativeViewport:NSViewRepresentable {
     func updateNSView(_ scroll:DiagramNativeScrollView,context:Context) {
         guard let content=scroll.documentView as? DiagramNativeContent else{return}
         content.state=state;content.updateRenderer(renderer)
-        content.onSelect = { selectedTrainID = $0 }
-        content.onToggleSelection = { id in
-            var ids = state.selectedTrainIDs
-            let wasSelected = ids.remove(id) != nil
-            if !wasSelected { ids.insert(id) }
-            let ordered = renderer.trains.map(\.id).filter { ids.contains($0) }
-            // Keep entries selected in the sidebar even when the canvas is filtered.
-            let offCanvas = ids.subtracting(ordered).sorted { $0.uuidString < $1.uuidString }
-            state.selectTrains(ordered + offCanvas, primary: wasSelected ? state.selectedTrainID : id)
-        }
+        content.onSelect = selectFromCanvas
+        content.onToggleSelection = toggleFromCanvas
         content.captureIdentity=captureDragIdentity
         content.commit=onTimeDrag;content.focusInspector=onFocusInspector
         scroll.onViewport={ rect in

@@ -8,9 +8,9 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 
 ## 下载与安装
 
-**最新版本为 1.0.2。** 新增车次字头说明，支持用方向键滚动运行图。
+**最新版本为 1.1.0。** 可按列车等级和方向推定标尺，补齐通过时刻，并自动检查区间运行线冲突。
 
-[下载 1.0.2 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.0.2/qETRC-macOS-1.0.2.dmg) · [1.0.2 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.0.2)
+[下载 1.1.0 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.1.0/qETRC-macOS-1.1.0.dmg) · [1.1.0 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.1.0)
 
 打开 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
 
@@ -22,7 +22,7 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 - **列车与时刻表编辑**：秒级到发时刻、运行线拖动、复制、拆分、合并和区间换线。
 - **线路管理**：维护车站、里程、上下行方向、标尺和天窗。
 - **交路与径路**：编排列车接续，设置列车经由的线路和区段。
-- **排图工具**：从列车时刻提取标尺、时刻插值与修正，以及基于标尺的贪心排图。
+- **排图工具**：从列车时刻分组推定标尺，按上下行标尺插值，支持时刻修正和贪心排图。
 - **查询分析**：车站事件、断面事件、区间对数、冲突诊断和运行图对比。
 - **文件交换**：读取和保存 `.pyetgr`、TRC 运行图，导入 TRF 列车，以及 CSV 数据交换。
 - **出图与打印**：导出 PNG、向量 PDF，支持完整页面、当前视图和分页输出。

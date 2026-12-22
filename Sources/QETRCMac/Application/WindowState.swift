@@ -28,6 +28,8 @@ final class WindowState {
     var activeCategories: Set<String> = []
     var activeTags: Set<String> = []
     var isCanvasFocused=false
+    // A repeat click on the same train must reveal it again after manual scrolling.
+    var trainRevealRequest = UUID()
     var inspectorFocusRequest=UUID()
     var viewportRequest:DiagramViewportRequest?
     var axisScaleX: CGFloat = 1
@@ -51,6 +53,8 @@ final class WindowState {
     var isTimetableAdjustPresented: Bool = false
     var isTypeRulesPresented: Bool = false
     var isTrainPrefixGuidePresented = false
+    var isRulerInterpolationPresented = false
+    var isSmartRulerPresented = false
     var isTagEditorPresented: Bool = false
     var isSavedFilterEditorPresented: Bool = false
     var status: String = "就绪"
