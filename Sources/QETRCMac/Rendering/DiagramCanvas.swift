@@ -6,6 +6,8 @@ import AppKit
 struct DiagramRenderer {
     var layoutMemo=DiagramLayoutMemo()
     private(set) var adaptiveTables=false
+    var selectedRulers: [UUID:UUID] = [:]
+    var studies: [UUID:SpeedRulerStudy] = [:]
     let presentationAxisX:CGFloat
     let presentationAxisY:CGFloat
     var displayTransform:DiagramViewTransform {.init(pageZoom:scale,axisX:presentationAxisX,axisY:presentationAxisY)}
@@ -34,6 +36,8 @@ struct DiagramRenderer {
         var ownerTrainID:UUID { isPost ? fromTrainID : toTrainID }
     }
     struct SidebarIntervalRow: Equatable {
+        let railwayID: UUID
+        let startY, endY: CGFloat
         let railway: String
         let from: String
         let to: String
@@ -99,7 +103,7 @@ struct DiagramRenderer {
     let floatingLinkLine: Bool
     let baseLinkHeight: Int
     let stepLinkHeight: Int
-    let showRulerBar: Bool
+    private(set) var showRulerBar: Bool
     let showMileBar: Bool
     let showCountBar: Bool
     let avoidLabelOverlap: Bool
@@ -182,31 +186,53 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         var copy=self;copy.presentationViewport=viewport;return copy
     }
     func withAdaptiveTables() -> Self {
-        var copy=self
-        let expanded:DiagramMargins=layoutMemo.value("adaptive-margins") {
-        var copy=self
-        let font=DiagramAuxiliaryColumns.numericFont(typography.station)
-        let rows=[1,-1].flatMap { sidebarIntervalRows(direction:$0,qtCounter:true) }
-        let names=railways.flatMap { $0.stations.map(\.name) }
+        guard !adaptiveTables else { return self }
+        var copy = self
+        copy.adaptiveTables = true
+        copy.layoutMemo = layoutMemo.value("adaptive-geometry") { DiagramLayoutMemo() }
+        copy.showRulerBar = showRulerBar && !copy.sidebarRulers.isEmpty
+        copy.margins = copy.adaptiveMargins()
         let old=margins
-        copy.margins.labelWidth=Int(DiagramAuxiliaryColumns.width(header:"车站",values:names,font:typography.station,minimum:CGFloat(old.labelWidth)))
-        let rulerWidth=DiagramAuxiliaryColumns.width(header:"下行",values:rows.map(\.rulerText),font:font,minimum:CGFloat(old.rulerLabelWidth)/2)
-        copy.margins.rulerLabelWidth=Int(2*max(rulerWidth,DiagramTypography.measure("排图标尺",font:typography.station).width/2+6))
-        copy.margins.mileLabelWidth=Int(DiagramAuxiliaryColumns.width(header:"延长公里",values:railways.flatMap {$0.stations.map {String(format:"%.1f",$0.kilometer)}},font:font,minimum:CGFloat(old.mileLabelWidth)))
-        // Whole-document count supplies a stable upper bound even when the
-        // window's temporary filter shows a smaller subset.
-        let countValues=rows.map {"\($0.passenger)/\($0.freight)"}+["\(routingTrains.count)/\(routingTrains.count)"]
-        copy.margins.countLabelWidth=Int(2*DiagramAuxiliaryColumns.width(header:"下行",values:countValues,font:font,minimum:CGFloat(old.countLabelWidth)/2))
-        return copy.margins
-        }
-        let old=margins
-        copy.margins=expanded
         let labelDelta=copy.margins.labelWidth-old.labelWidth
         copy.leftMargin += CGFloat(labelDelta+(showRulerBar ? copy.margins.rulerLabelWidth-old.rulerLabelWidth : 0)+(showMileBar ? copy.margins.mileLabelWidth-old.mileLabelWidth : 0))
         copy.rightMargin += CGFloat(labelDelta+(showCountBar ? copy.margins.countLabelWidth-old.countLabelWidth : 0))
-        copy.margins.left += Int(copy.leftMargin-leftMargin);copy.margins.right += Int(copy.rightMargin-rightMargin)
-        copy.adaptiveTables=true;copy.layoutMemo=layoutMemo.value("adaptive-geometry") {DiagramLayoutMemo()}
+        // Some files specify wide labels but omit the total side margins.
+        // Reserve the actual column widths and a short station leader.
+        let table = copy.margins
+        let leftColumns = table.leftWhite + table.labelWidth
+            + (copy.showRulerBar ? table.rulerLabelWidth : 0)
+            + (showMileBar ? table.mileLabelWidth : 0)
+        let rightColumns = table.rightWhite + table.labelWidth + (showCountBar ? table.countLabelWidth : 0)
+        copy.leftMargin = max(copy.leftMargin, CGFloat(leftColumns) + 12)
+        copy.rightMargin = max(copy.rightMargin, CGFloat(rightColumns) + 5 + 12)
+        copy.margins.left += Int(copy.leftMargin - leftMargin)
+        copy.margins.right += Int(copy.rightMargin - rightMargin)
         return copy
+    }
+
+    private func adaptiveMargins() -> DiagramMargins {
+        layoutMemo.value("adaptive-margins") {
+            var expanded = margins
+            let font=DiagramAuxiliaryColumns.numericFont(typography.station)
+            let rows=[1,-1].flatMap { sidebarIntervalRows(direction:$0,qtCounter:true) }
+            let stations=railways.flatMap(\.stations)
+            expanded.labelWidth=Int(DiagramAuxiliaryColumns.width(header:"车站",values:stations.map(\.name),font:typography.station,minimum:CGFloat(margins.labelWidth)))
+            if showRulerBar {
+                let width=DiagramAuxiliaryColumns.width(header:"下行",values:rows.map(\.rulerText),font:font,minimum:CGFloat(margins.rulerLabelWidth)/2)
+                let title=sidebarRulers.values.map { DiagramTypography.measure($0.title,font:typography.station).width }.max() ?? 0
+                expanded.rulerLabelWidth=Int(ceil(max(2*width,title+12)))
+            } else {
+                expanded.rulerLabelWidth=0
+            }
+            let numbers=stations.map { $0.diagramMileageText }
+            let width=DiagramAuxiliaryColumns.width(header:"里程",values:numbers,font:font,minimum:CGFloat(margins.mileLabelWidth))
+            expanded.mileLabelWidth=Int(width)
+            // Whole-document count supplies a stable upper bound even when the
+            // window's temporary filter shows a smaller subset.
+            let countValues=rows.map {"\($0.passenger)/\($0.freight)"}+["\(routingTrains.count)/\(routingTrains.count)"]
+            expanded.countLabelWidth=Int(2*DiagramAuxiliaryColumns.width(header:"下行",values:countValues,font:font,minimum:CGFloat(margins.countLabelWidth)/2))
+            return expanded
+        }
     }
 
     func resolvedColorHex(_ hex: String) -> String {
@@ -311,7 +337,10 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
             if base.isFinite && bottom.isFinite {
                 result.ranges[railway.id] = base...bottom
             }
-            base = bottom + gapBetweenRailways
+            // Reserve room below very dense lines for displaced sidebar
+            // labels, without changing any plotted interval or mileage.
+            let tableBottom = adaptiveTables ? base + minimumTableSpan(railway) : bottom
+            base = max(bottom,tableBottom) + gapBetweenRailways
         }
         result.bottom = railways.isEmpty ? topMargin - gapBetweenRailways : base - gapBetweenRailways
         return result
@@ -645,7 +674,7 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
                     for interval in DiagramAnalysis.traversedIntervals(on: railway, run: run) {
                         let key = "\(interval.from)\u{1F}\(interval.to)"
                         var count = counts[key] ?? (0, 0)
-                        if train.passenger == 0 { count.freight += 1 } else { count.passenger += 1 }
+                        if train.prefixPassenger == false || train.passenger == 0 { count.freight += 1 } else { count.passenger += 1 }
                         counts[key] = count
                     }
                 }
@@ -666,11 +695,13 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
                     }
                 }
             }
-            let mask = direction >= 0 ? 1 : 2
-            let eligible = railway.stations.filter { (($0.direction ?? 3) & mask) != 0 }
-            let stations = direction >= 0 ? eligible : Array(eligible.reversed())
-            return zip(stations, stations.dropFirst()).map { from, to in
+            let display = adaptiveTables && qtCounter ? sidebarRulers[railway.id] : nil
+            return RailwayLeg.chain(railway.stations, down: direction >= 0).map { leg in
+                let from = railway.stations[leg.from], to = railway.stations[leg.to]
                 let count = counts["\(from.name)\u{1F}\(to.name)"] ?? (0, 0)
+                if adaptiveTables && qtCounter {
+                    return (railway.id, railway.name, from.name, to.name, count.passenger, count.freight, display?.seconds[leg])
+                }
                 let ruler = railway.ordinateRulerName.flatMap { name in railway.rulers.first(where: { $0.name == name }) }
                 let direct = ruler?.intervals.first(where: { $0.from == from.name && $0.to == to.name })?.runtime
                 let inverse = direction < 0 && ruler?.different == false
@@ -689,13 +720,18 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
         layoutMemo.value("sidebar-\(direction)-\(qtCounter)") { buildSidebarIntervalRows(direction:direction,qtCounter:qtCounter) }
     }
     private func buildSidebarIntervalRows(direction: Int, qtCounter:Bool) -> [SidebarIntervalRow] {
-        let stationY=self.stationY
         let allRows = intervalBarRows(direction: direction,qtCounter:qtCounter)
         var result: [SidebarIntervalRow] = []
         for railway in railways {
             let rows = allRows.filter { $0.railwayID == railway.id }
             guard let first = rows.first else { continue }
-            let selectedRuler = (!qtCounter || DiagramOrdinateGeometry.layout(on:railway).usesRuler) ? railway.ordinateRulerName.flatMap { name in railway.rulers.first(where: { $0.name == name }) } : nil
+            let native = qtCounter && adaptiveTables
+            let labels = native ? stationLabels(railway) : [:]
+            let legs = RailwayLeg.chain(railway.stations, down: direction >= 0)
+            let coordinates = stationCoordinates[railway.id] ?? []
+            var startIndex = legs[0].from
+            let useTimes = native || ((!qtCounter || DiagramOrdinateGeometry.layout(on:railway).usesRuler)
+                && railway.rulers.contains { $0.name == railway.ordinateRulerName })
             var start = first.from
             var mileage = 0.0
             var seconds = 0
@@ -703,23 +739,25 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
             var maximumPassenger = 0
             var maximumFreight = 0
             for (index, row) in rows.enumerated() {
-                guard let from = railway.stations.first(where: { $0.name == row.from }),
-                      let to = railway.stations.first(where: { $0.name == row.to }) else { continue }
+                let leg = legs[index]
+                let from = railway.stations[leg.from], to = railway.stations[leg.to]
                 mileage += abs(to.kilometer - from.kilometer)
-                if selectedRuler != nil {
+                if useTimes {
                     if let runtime = row.rulerSeconds { seconds += runtime } else { valid = false }
                 }
                 maximumPassenger = max(maximumPassenger, row.passenger)
                 maximumFreight = max(maximumFreight, row.freight)
-                guard to.visible != false || index == rows.count - 1 else { continue }
-                guard let startY = stationY[stationKey(railway.id, start)],
-                      let endY = stationY[stationKey(railway.id, row.to)] else { continue }
-                let text = selectedRuler != nil
-                    ? (valid ? String(format: "%d:%02d", seconds / 60, seconds % 60) : "NA")
+                guard (native ? isStationDisplayed(to) : to.visible != false) || index == rows.count - 1 else { continue }
+                guard let startY = labels[startIndex]?.y ?? coordinates[startIndex],
+                      let endY = labels[leg.to]?.y ?? coordinates[leg.to] else { continue }
+                let text = useTimes
+                    ? (valid ? "\(seconds / 60):" + String(format: "%02d", seconds % 60) : (native ? "" : "NA"))
                     : String(format: "%.1f", mileage)
-                result.append(SidebarIntervalRow(railway: railway.name, from: start, to: row.to,
+                result.append(SidebarIntervalRow(railwayID: railway.id, startY: startY, endY: endY,
+                                                 railway: railway.name, from: start, to: row.to,
                                                  passenger: maximumPassenger, freight: maximumFreight,
                                                  rulerText: text, y: (startY + endY) / 2))
+                startIndex = leg.to
                 start = row.to
                 mileage = 0; seconds = 0; valid = true
                 maximumPassenger = 0; maximumFreight = 0
@@ -949,6 +987,8 @@ struct DiagramCanvas: View {
     var bindings: DocumentBindingResult? = nil
     var windowState:WindowState? = nil
     var layoutIdentity:DiagramLayoutIdentity? = nil
+    var outputRevision: DocumentRevision? = nil
+    var outputDocumentID: UUID? = nil
     var onFocusInspector:(() -> Void)? = nil
     @State private var localWindowState=WindowState()
     @State private var sceneStore=DiagramWindowSceneStore()
@@ -969,12 +1009,21 @@ struct DiagramCanvas: View {
 
 var renderer: DiagramRenderer {
         let state=windowState ?? localWindowState
-        let showRulerBar=self.showRulerBar && !state.sideTablesCollapsed
+        let studies = state.sidebarStudies.filter {
+            $0.value.documentID == (layoutIdentity?.documentID ?? outputDocumentID) &&
+            $0.value.revision == (layoutIdentity?.revision ?? outputRevision)
+        }
+        let showingStudy = railways.contains { studies[$0.id] != nil }
+        let showRulerBar = (self.showRulerBar || showingStudy) && !state.sideTablesCollapsed
         let showMileBar=self.showMileBar && !state.sideTablesCollapsed
         let showCountBar=self.showCountBar && !state.sideTablesCollapsed
         var result=DiagramRenderer(railways: railways, trains: trains, paths: paths, routings: routings, selectedTrainID: selectedTrainID, scale: scale, startHour: startHour, endHour: endHour, maxPassedStations: maxPassedStations, secondsPerPixel: secondsPerPixel / Double(state.axisScaleX), pixelsPerKilometer: pixelsPerKilometer * Double(state.axisScaleY), secondsPerPixelY: secondsPerPixelY, minuteMarkGapPixels: minuteMarkGapPixels, topMargin: CGFloat(margins.up), bottomMargin: CGFloat(margins.down), gapBetweenRailways: CGFloat(margins.gapBetweenRailways), leftMargin: CGFloat(Double(margins.left) - (showRulerBar ? 0 : Double(margins.rulerLabelWidth)) - (showMileBar ? 0 : Double(margins.mileLabelWidth))), rightMargin: CGFloat(Double(margins.right) - (showCountBar ? 0 : Double(margins.countLabelWidth))), margins: margins, periodHours: periodHours, minutesPerVerticalLine: minutesPerVerticalLine, minutesPerVerticalSecond: minutesPerVerticalSecond, minutesPerVerticalBold: minutesPerVerticalBold, dashSecondLevelVerticalLines: dashSecondLevelVerticalLines, defaultGridWidth: defaultGridWidth, boldGridWidth: boldGridWidth, validWidth: validWidth, showLineInStation: showLineInStation, showFullTrainName: showFullTrainName, showTimeMark: showTimeMark, secondRoundOption: secondRoundOption, showStationLevel: showStationLevel, boldLineLevel: boldLineLevel, gridColorHex: gridColorHex, textColorHex: textColorHex, backgroundColorHex: backgroundColorHex, inverseColors: inverseColors, hiddenCategories: hiddenCategories, showLinkLines: showLinkLines, showNonLocalLinkLines: showNonLocalLinkLines, maxLinkLineDuration: maxLinkLineDuration, linkLineLabelType: linkLineLabelType, linkLineColor: linkLineColor, floatingLinkLine: floatingLinkLine, baseLinkHeight: baseLinkHeight, stepLinkHeight: stepLinkHeight, showRulerBar: showRulerBar, showMileBar: showMileBar, showCountBar: showCountBar, avoidLabelOverlap: avoidLabelOverlap, startLabelHeight: startLabelHeight, endLabelHeight: endLabelHeight, baseLabelHeight: baseLabelHeight, stepLabelHeight: stepLabelHeight, trainLabelColor: trainLabelColor, trainNameMarkStyle: trainNameMarkStyle, showEndTrainName: showEndTrainName, hideStartLabelStarting: hideStartLabelStarting, hideStartLabelNonStarting: hideStartLabelNonStarting, hideEndLabelTerminal: hideEndLabelTerminal, hideEndLabelNonTerminal: hideEndLabelNonTerminal, hideEndLabelLink: hideEndLabelLink, bindings: bindings, typography: typography, hideNonFirstSideHeader:hideNonFirstSideHeader, presentationViewport:presentationViewport,counterPassenger:counterPassenger,routingTrains:routingTrains,typeLineWidths:typeLineWidths,ordinateAxisScale:state.axisScaleY,abscissaAxisScale:state.axisScaleX)
         result.additionalSelectedTrainIDs = state.selectedTrainIDs.subtracting(selectedTrainID.map { [$0] } ?? [])
+        result.selectedRulers = state.sidebarChoices
+        result.studies = studies
         if var identity=layoutIdentity {
+            identity.studies = result.studies.mapValues(\.id)
+            identity.sidebarChoices = result.selectedRulers
             identity.additionalSelectedTrainIDs = result.additionalSelectedTrainIDs
             identity.axisX=state.axisScaleX;identity.axisY=state.axisScaleY;identity.collapsed=state.sideTablesCollapsed
             result.layoutMemo=sceneStore.cache(for:identity)
@@ -991,14 +1040,17 @@ var renderer: DiagramRenderer {
                 // Reserve a constant header height: crossing the narrow-layout
                 // threshold during a pinch must not move the gesture origin.
                 HStack {
+                    if r.showRulerBar, let state = windowState, !r.sidebarRulers.isEmpty {
+                        SidebarRulerMenu(renderer:r, state:state).layoutPriority(1)
+                    }
                     if geometry.size.width/r.scale < r.leftMargin+r.rightMargin+320 {
-                        Text("窗口较窄，辅助表格随页面滚动。")
+                        Text("窗口较窄，辅助表格随页面滚动。").lineLimit(1)
                         Spacer()
                         if let state=windowState,!state.sideTablesCollapsed {
                             Button("折叠辅助表格") {state.sideTablesCollapsed=true}.fixedSize()
                         }
                     } else {
-                        Text("⌘ 滚轮：时间轴　⌥ 滚轮：车站轴　⇧ 滚轮：左右滚动")
+                        Text("⌘ 滚轮：时间轴　⌥ 滚轮：车站轴　⇧ 滚轮：左右滚动").lineLimit(1)
                         Spacer()
                     }
                 }.font(.caption).padding(.horizontal,8).frame(height:28).background(.bar)
@@ -1007,7 +1059,6 @@ var renderer: DiagramRenderer {
                     onTimeDrag:onTimeDrag,onViewportChange:onViewportChange,onFocusInspector:onFocusInspector)
             }
         }
-        .accessibilityLabel("运行图画布")
         .overlay(alignment:.topLeading) {
             if !typography.substitutions.isEmpty {
                 Text("字体替换："+typography.substitutions.joined(separator:"；"))

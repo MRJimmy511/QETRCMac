@@ -105,8 +105,9 @@ struct SavedTrainFilter: Identifiable {
         // Match the current Qt Train::getIsPassenger implementation: its explicit
         // False branch also returns true. Keep this source quirk until the Qt
         // reference changes, so applying a saved filter does not silently differ.
-        let isPassenger = train.passenger == 0 || train.passenger == 2 || (train.passenger == 1 &&
-            (document.typeRules.first(where: { $0.category == train.category })?.passenger ?? true))
+        // The new letter types have a defined passenger/freight classification.
+        let isPassenger = train.letterPassengerOverride ?? (train.passenger == 0 || train.passenger == 2 || (train.passenger == 1 &&
+            (document.typeRules.first(where: { $0.category == train.category })?.passenger ?? true)))
         let passengerOK = passengerType == 1 || (passengerType == 2 ? isPassenger : !isPassenger)
         let result = (typeOK && routingOK && passengerOK && showOK && startingOK && terminalOK &&
                       includeTagOK && !excludeName && !excludeTag) || includeName

@@ -17,6 +17,7 @@ struct InspectorBatchOperations: View {
     @State private var minutes = "05"
     @State private var seconds = "00"
     @State private var copyCountText = "1"
+    @State private var editingType = false
     @State private var category = ""
     @State private var lineWidth = "0"
     @State private var lineStyle = 1
@@ -215,9 +216,14 @@ struct InspectorBatchOperations: View {
 
     private var typeAndVisibility: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("新列车类型", text: $category)
-            Button("设置列车类型") { confirm("设置列车类型") { workspace.setCategoryForFilteredTrains(category, targets: $0) } }
-                .disabled(category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if targets.count > 1 {
+                TrainTypeMenu(category: category, existing: workspace.namedTrainTypes, editing: $editingType) { category = $0 }
+                if let code = TrainPrefix(rawValue: category) {
+                    LabeledContent("列车属性", value: code.propertyTitle)
+                }
+                Button("设置列车类型") { confirm("设置列车类型") { workspace.setCategoryForFilteredTrains(category, targets: $0) } }
+                    .disabled(category.isEmpty || editingType)
+            }
             automatic(.inferTypes)
         }
         .disabled(targets.isEmpty)

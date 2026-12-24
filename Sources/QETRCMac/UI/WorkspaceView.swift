@@ -450,10 +450,24 @@ private struct InspectorView: View {
                         TextField("车次", text: Binding(get: { workspace.selectedTrain?.number ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, number: $0) })).focused($numberFocused)
                         TextField("下行车次（可选）", text: Binding(get: { workspace.selectedTrain?.downNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, downNumber: $0) }))
                         TextField("上行车次（可选）", text: Binding(get: { workspace.selectedTrain?.upNumber ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, upNumber: $0) }))
-                        TextField("类型", text: Binding(get: { workspace.selectedTrain?.category ?? "" }, set: { workspace.updateTrainPresentation(id: train.id, category: $0) }))
-                        Picker("列车属性", selection: Binding(get: { workspace.selectedTrain?.passenger ?? TrainPassenger.automatic.rawValue }, set: { workspace.updateTrainPresentation(id: train.id, passenger: $0) })) {
-                            ForEach(TrainPassenger.allCases, id: \.rawValue) { mode in
-                                Text(mode.title).tag(mode.rawValue)
+                        TrainTypeMenu(category: train.category, legacyLabel: train.prefixPassenger == nil ? train.legacyTypeLabel : nil, existing: workspace.namedTrainTypes) { value in
+                            workspace.updateTrainPresentation(id: train.id, category: value)
+                        }
+                        .id(train.id)
+                        if train.prefixPassenger != nil, let code = TrainPrefix(rawValue: train.category) {
+                            LabeledContent("列车属性", value: code.propertyTitle)
+                        } else {
+                            Picker("列车属性", selection: Binding(get: { workspace.selectedTrain?.passenger ?? TrainPassenger.automatic.rawValue }, set: { workspace.updateTrainPresentation(id: train.id, passenger: $0) })) {
+                                ForEach(TrainPassenger.allCases, id: \.rawValue) { mode in
+                                    if mode == .automatic, train.legacyTypeLabel != train.category,
+                                       let prefix = TrainPrefix.suggestion(for: train.number) {
+                                        let passenger = workspace.document.typeRules.first { $0.category == train.category }?.passenger
+                                            ?? (prefix.passenger == .passenger)
+                                        Text(passenger ? "自动（客运）" : "自动（货运）").tag(mode.rawValue)
+                                    } else {
+                                        Text(mode.title).tag(mode.rawValue)
+                                    }
+                                }
                             }
                         }
                         ColorPicker("运行线颜色", selection: Binding(get: { workspace.selectedTrain?.color ?? .accentColor }, set: { workspace.updateTrainPresentation(id: train.id, color: $0) }), supportsOpacity: false)
@@ -1324,7 +1338,7 @@ private struct PageEditorView: View {
                     ColorPicker("背景颜色", selection: backgroundColor, supportsOpacity: false)
                     Toggle("反色显示", isOn: inverseColors)
                     Toggle("显示排图标尺栏", isOn: showRulerBar)
-                    Toggle("显示延长公里栏", isOn: showMileBar)
+                    Toggle("显示里程栏", isOn: showMileBar)
                     Toggle("显示客货对数栏", isOn: showCountBar)
                     Toggle("车次标签自动避让", isOn: avoidLabelOverlap)
                     Stepper("始发标签高度：\(workspace.activePage.startLabelHeight)", value: startLabelHeight, in: 0...80)
@@ -1441,6 +1455,7 @@ private struct RailwayEditorView: View {
     @State private var joinReverseCurrent = false
 
     var body: some View {
+        let intervals = RailwayTrackGroup.rows(workspace.activeRailway.stations)
         NavigationStack {
             List {
                 Section("线路") {
@@ -1449,7 +1464,7 @@ private struct RailwayEditorView: View {
                         set: { workspace.renameActiveRailway(to: $0) }
                     ))
                     LabeledContent("车站数量", value: "\(workspace.activeRailway.stations.count)")
-                    RailwayTrackSummary(workspace: workspace)
+                    RailwayTrackSummary(workspace: workspace, intervals: intervals)
                 }
                 Section("车站") {
                     ForEach(workspace.document.railways[workspace.activeRailwayIndex].stations.indices, id: \.self) { index in
@@ -1461,9 +1476,7 @@ private struct RailwayEditorView: View {
                                     get: { workspace.document.railways[workspace.activeRailwayIndex].stations[index].name },
                                     set: { workspace.renameStation(at: index, to: $0) }
                                 ))
-                                TextField("里程", value: Binding(get: { workspace.activeRailway.stations[index].kilometer }, set: { workspace.updateStation(at: index, kilometer: $0) }), format: .number.precision(.fractionLength(1)))
-                                    .frame(width: 90)
-                                Text("km").foregroundStyle(.secondary)
+                                StationMileageField(workspace: workspace, index: index)
                                 StationOrderHandle(name: workspace.activeRailway.stations[index].name, position: position,
                                                    canMoveUp: index > 0, canMoveDown: index + 1 < workspace.activeRailway.stations.count,
                                                    railwayStation: workspace.activeRailway.stations[index]) {
@@ -1485,17 +1498,9 @@ private struct RailwayEditorView: View {
 
                                 Toggle("显示", isOn: Binding(get: { workspace.activeRailway.stations[index].visible ?? true }, set: { workspace.updateStation(at: index, visible: $0) })).toggleStyle(.checkbox)
                             }.font(.caption)
-                            IntervalTrackPicker(workspace: workspace, index: index)
-                            LabeledContent("上行里程（km）") {
-                                TextField("上行里程（km）", value: Binding(
-                                    get: { workspace.activeRailway.stations[index].counter ?? 0 },
-                                    set: { workspace.updateStation(at: index, counter: $0) }
-                                ), format: .number.precision(.fractionLength(1)))
-                                    .labelsHidden()
-                                    .frame(width: 90)
+                            if let group = intervals[index] {
+                                IntervalTrackPicker(workspace: workspace, index: index, group: group)
                             }
-                            .font(.caption)
-                            .help("原版称对里程，即上行方向的里程标。未设置时使用正向里程。")
                         }
                         .padding(.vertical, 4)
                         .modifier(StationOrderDropTarget(position: position, workspace: workspace,

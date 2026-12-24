@@ -7,6 +7,10 @@ struct SmartRulerView: View {
     @State private var selected: Set<UUID>
     @State private var grades: [UUID: String]
     @State private var direction = 2
+    @State private var speedMode = true
+    @State private var tolerance = RulerCalibration().tolerance
+    @State private var candidateText = RulerCalibration.editorDefault
+    @State private var study: SpeedRulerStudy?
     @State private var method = SmartRulerFit.Method.shared
     @State private var missingArePasses = false
     @State private var cutoff = 60
@@ -37,6 +41,10 @@ struct SmartRulerView: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
+                Picker("分组", selection: $speedMode) {
+                    Text("实测速度").tag(true)
+                    Text("原有分组").tag(false)
+                }.pickerStyle(.segmented).frame(width: 240)
                 Picker("线路", selection: $railwayID) {
                     ForEach(workspace.document.railways) { Text($0.name).tag($0.id) }
                 }
@@ -47,21 +55,37 @@ struct SmartRulerView: View {
                 }.frame(width: 200)
             }
             HStack {
-                Picker("方法", selection: $method) {
-                    ForEach(SmartRulerFit.Method.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.frame(width: 280)
+                if speedMode {
+                    Stepper("归并容差  \(tolerance) 秒", value: $tolerance, in: 5...180, step: 5)
+                } else {
+                    Picker("方法", selection: $method) {
+                        ForEach(SmartRulerFit.Method.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.frame(width: 280)
+                }
                 Stepper("残差阈值  \(cutoff) 秒", value: $cutoff, in: 5...600, step: 5)
                 Spacer()
-                Text(method == .leastSquares ? "阈值仅标记异常" : "Huber 对大残差降权，保留样本")
-                    .foregroundStyle(.secondary)
+                if speedMode {
+                    Text("连续 3 段同向超差不归并，孤立异常单独核查。").foregroundStyle(.secondary)
+                } else { Text(method == .leastSquares ? "阈值仅标记异常" : "Huber 对大残差降权，保留样本")
+                    .foregroundStyle(.secondary) }
             }
-            HStack {
-                Picker("起停附加归算", selection: $grid) {
-                    ForEach(AllowanceGrid.allCases, id: \.self) { Text("\($0.rawValue) 秒").tag($0) }
-                }.pickerStyle(.segmented).frame(width: 310)
-                Text("就近取整，半档向上。仅调整起、停附加，纯运行仍精确到秒。").foregroundStyle(.secondary)
+            if speedMode {
+                HStack {
+                    TextField("起停候选（秒）", text: $candidateText)
+                    Button("默认") { candidateText = RulerCalibration.editorDefault }
+                }
+                Text(RulerCalibration.parse(candidateText) == nil ? "请输入逗号分隔的正整数，零仅供诊断。" :
+                    "默认序列在 90 秒后每 30 秒递增。修改后仅使用输入的候选值。")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    Picker("起停附加归算", selection: $grid) {
+                        ForEach(AllowanceGrid.allCases, id: \.self) { Text("\($0.rawValue) 秒").tag($0) }
+                    }.pickerStyle(.segmented).frame(width: 310)
+                    Text("就近取整，半档向上。仅调整起、停附加，纯运行仍精确到秒。").foregroundStyle(.secondary)
+                }
             }
-            if method == .shared {
+            if !speedMode && method == .shared {
                 HStack {
                     Toggle("确认缺测中间站均通过，启用跨站联合拟合", isOn: $missingArePasses)
                     Text("可能有漏记停车时请勿勾选。自动分组仅使用实测相邻段。")
@@ -73,19 +97,21 @@ struct SmartRulerView: View {
                 TextField("搜索车次或原类型", text: $search).textFieldStyle(.roundedBorder)
                 Button("选中搜索结果") { selected.formUnion(samples.map(\.id)) }
                 Button("清空选择") { selected.removeAll() }
-                if let prior {
-                    Button("还原分组和勾选") {
-                        grades = prior.0
-                        selected = prior.1
-                        self.prior = nil
+                if !speedMode {
+                    if let prior {
+                        Button("还原分组和勾选") {
+                            grades = prior.0
+                            selected = prior.1
+                            self.prior = nil
+                        }
                     }
+                    Button("自动分组") {
+                        let baseline = SmartRulerDraft.prepare(
+                            session: workspace.session, railwayID: railwayID, grades: chosen,
+                            direction: direction, method: method, cutoff: cutoff, grid: .second)
+                        proposal = AutomaticGradePlan(rows: baseline.rows, grades: grades, method: method, cutoff: cutoff)
+                    }.disabled(selected.isEmpty || (speedMode && RulerCalibration.parse(candidateText) == nil) || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
                 }
-                Button("自动分组") {
-                    let baseline = SmartRulerDraft.prepare(
-                        session: workspace.session, railwayID: railwayID, grades: chosen,
-                        direction: direction, method: method, cutoff: cutoff, grid: .second)
-                    proposal = AutomaticGradePlan(rows: baseline.rows, grades: grades, method: method, cutoff: cutoff)
-                }.disabled(selected.isEmpty || chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
                 Text("已选 \(selected.count) 趟")
             }
             HStack(alignment: .top, spacing: 24) {
@@ -95,20 +121,31 @@ struct SmartRulerView: View {
                             if $0 { selected.insert(train.id) } else { selected.remove(train.id) }
                         })).frame(width: 155, alignment: .leading)
                         Text(train.category).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                        TextField("推定分组", text: Binding(get: { grades[train.id] ?? "" }, set: { grades[train.id] = $0 })).textFieldStyle(.roundedBorder)
+                        if !speedMode { TextField("推定分组", text: Binding(get: { grades[train.id] ?? "" }, set: { grades[train.id] = $0 })).textFieldStyle(.roundedBorder) }
                     }
                 }
-                VStack(alignment: .leading) {
-                    Text("按原类型分组").font(.headline)
-                    Text("可修改每趟车的分组，原车不变。请核实未分类列车。同组不代表同一速度等级。")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    let groups = Dictionary(grouping: chosen.values) { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    List(groups.keys.sorted(), id: \.self) { grade in
-                        LabeledContent(grade.isEmpty ? "请补充分组" : grade, value: "\(groups[grade]!.count) 趟")
-                    }
-                }.frame(width: 240)
+                if speedMode {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("按实测区间时分识别").font(.headline)
+                        Text("先按方向比较通通时分，再用同区间停车差估计每趟车的起车、停车附加。字头仅用于结果命名。")
+                        Text("至少 3 个共同区间。起停分别辨识，未知附加不参与反推，缺段留空。")
+                        Text("结果供本窗口查看和导出。文档修改后需重新推定，不覆盖已有标尺。")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }.frame(width: 250)
+                } else {
+                    VStack(alignment: .leading) {
+                        Text("按原类型分组").font(.headline)
+                        Text("可修改每趟车的分组，原车不变。请核实未分类列车。同组不代表同一速度等级。")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        let groups = Dictionary(grouping: chosen.values) { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        List(groups.keys.sorted(), id: \.self) { grade in
+                            LabeledContent(grade.isEmpty ? "请补充分组" : grade, value: "\(groups[grade]!.count) 趟")
+                        }
+                    }.frame(width: 240)
+                }
             }
-            if let proposal {
+            if !speedMode, let proposal {
                 let review = proposal.review
                 HStack {
                     Text("偏离候选 \(review.count) 趟次 · 至少 4 段，删任一段偏差仍超过 10%。仅供复核。")
@@ -253,7 +290,12 @@ struct SmartRulerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("智能标尺推定").font(.title2.bold())
-            if let draft = Binding($preview) {
+            if let study {
+                ScrollView {
+                    Text(study.report).textSelection(.enabled).monospacedDigit()
+                        .frame(maxWidth:.infinity, alignment:.leading)
+                }
+            } else if let draft = Binding($preview) {
                 results(draft)
             } else {
                 settings
@@ -263,7 +305,24 @@ struct SmartRulerView: View {
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Text(error).foregroundStyle(.red)
                 Spacer()
-                if let preview {
+                if let study {
+                    Button("返回设置") { self.study = nil; error = "" }
+                    Button("复制完整报告") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(study.report,forType:.string)
+                    }
+                    Button("在左栏显示 \(study.rulers.count) 套") {
+                        guard study.documentID == workspace.session.documentID, study.revision == workspace.session.revision else {
+                            error = "文档已变化，请重新推定。"
+                            return
+                        }
+                        workspace.windowState.sidebarStudies[railwayID] = study
+                        workspace.windowState.sidebarChoices[railwayID] = nil
+                        workspace.windowState.sideTablesCollapsed = false
+                        workspace.status = "已载入拟合标尺，可在图左上方切换。"
+                        dismiss()
+                    }.disabled(study.rulers.isEmpty)
+                } else if let preview {
                     let selectedRows = preview.rows.filter(\.include)
                     Button("返回分组") { self.preview = nil; error = ""; showIssues = false }
                     Button("生成 \(Set(selectedRows.map(\.rulerKey)).count) 套标尺") {
@@ -275,11 +334,17 @@ struct SmartRulerView: View {
                     .disabled(selectedRows.isEmpty || !selectedRows.allSatisfy { preview.accepts($0) })
                 } else {
                     Button("推定并预览") {
+                        if speedMode {
+                            guard let candidates = RulerCalibration.parse(candidateText) else { return }
+                            study = .prepare(session:workspace.session, railwayID:railwayID, selected:selected,
+                                             direction:direction, tolerance:tolerance, cutoff:cutoff, candidates:candidates)
+                            return
+                        }
                         preview = .prepare(session: workspace.session, railwayID: railwayID, grades: chosen,
                                            direction: direction, method: method, cutoff: cutoff, grid: grid, missingArePasses: missingArePasses)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selected.isEmpty || chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+                    .disabled(selected.isEmpty || (speedMode && RulerCalibration.parse(candidateText) == nil) || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
                 }
             }
         }

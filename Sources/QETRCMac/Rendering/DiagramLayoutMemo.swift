@@ -28,6 +28,8 @@ struct DiagramLayoutIdentity: Equatable {
     var axisX:CGFloat=1
     var axisY:CGFloat=1
     var collapsed=false
+    var studies: [UUID:UUID] = [:]
+    var sidebarChoices: [UUID:UUID] = [:]
 }
 
 /// A window retains exactly one input revision. No document or undo state is

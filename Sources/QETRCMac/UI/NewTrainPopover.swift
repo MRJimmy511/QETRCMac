@@ -7,7 +7,8 @@ struct NewTrainPopover: View {
     @State private var number = ""
     private enum Field: Hashable { case number, target }
     @FocusState private var focusedField: Field?
-    @State private var category = "未分类"
+    @State private var editingType = false
+    @State private var chosenCategory: String?
     @State private var origin = ""
     @State private var destination = ""
     @State private var templateID: Train.ID?
@@ -20,10 +21,8 @@ struct NewTrainPopover: View {
         workspace.document.trains.first { $0.id == templateID }
     }
 
-    private var categories: [String] {
-        Set(workspace.trainCategories).union(workspace.document.typeRules.map(\.category))
-            .union(workspace.document.typeStyles.keys.filter { $0 != "default" && $0 != "其他_" })
-            .union(["未分类"]).sorted()
+    private var category: String {
+        chosenCategory ?? TrainPrefix.newTrainType(for: number)?.rawValue ?? "未分类"
     }
 
     private var stationNames: [String] {
@@ -56,7 +55,7 @@ struct NewTrainPopover: View {
                 Button("取消", action: dismiss).keyboardShortcut(.cancelAction)
                 Spacer()
                 if mode == .blank {
-                    Button("创建列车", action: createBlank).disabled(number.isEmpty)
+                    Button("创建列车", action: createBlank).disabled(number.isEmpty || editingType)
                         .keyboardShortcut(.defaultAction)
                 } else {
                     Button("确认创建", action: createFromPreview)
@@ -89,8 +88,9 @@ struct NewTrainPopover: View {
 
     private var blankFields: some View {
         VStack(alignment: .leading) {
-            Picker("列车类型", selection: $category) {
-                ForEach(categories, id: \.self) { Text($0).tag($0) }
+            TrainTypeMenu(category: category, existing: workspace.namedTrainTypes, editing: $editingType) { chosenCategory = $0 }
+            if let code = TrainPrefix(rawValue: category) {
+                LabeledContent("列车属性", value: code.propertyTitle)
             }
             stationPicker("始发站", selection: $origin)
             stationPicker("终到站", selection: $destination)

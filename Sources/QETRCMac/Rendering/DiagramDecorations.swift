@@ -44,36 +44,40 @@ extension DiagramRenderer {
             let origin=CGPoint(x:align ? x : x+(width-measured)/2,y:y+(height-compressed.height)/2)
             result.append(.init(kind:.text,frame:.init(origin:origin,size:.init(width:measured,height:compressed.height)),text:value,font:font,width:0,ink:.text,opacity:1,stretch:stretch,kern:kern))
         }
-        let rulerWidth=CGFloat(showRulerBar ? m.rulerLabelWidth : 0)
         let mileWidth=CGFloat(showMileBar ? m.mileLabelWidth : 0)
-        let leftRect=rulerWidth+mileWidth+CGFloat(m.labelWidth)
         let rightRect=CGFloat(m.labelWidth+(showCountBar ? m.countLabelWidth : 0))
-        let leftStation=CGFloat(m.leftWhite)+rulerWidth+mileWidth
         for (ri,rail) in railways.enumerated() {
             guard let range = railwayYRange(for: rail) else { continue }
             let base = range.lowerBound
-            let height = range.upperBound - base
-            let layout=DiagramOrdinateGeometry.layout(on:rail)
-            let header=ri == 0 || !hideNonFirstSideHeader
+            let height = max(range.upperBound - base, adaptiveTables ? minimumTableSpan(rail) : 0)
+            let ruler = adaptiveTables ? sidebarRulers[rail.id] : nil
+            let showRulerBar = self.showRulerBar && (!adaptiveTables || ruler != nil)
+            let rulerWidth = CGFloat(showRulerBar ? m.rulerLabelWidth : 0)
+            let leftRect = rulerWidth + mileWidth + CGFloat(m.labelWidth)
+            let leftStation = CGFloat(m.leftWhite)+CGFloat(self.showRulerBar ? m.rulerLabelWidth : 0)+mileWidth
+            let tableX = leftStation - rulerWidth - mileWidth
+            let labels = adaptiveTables ? stationLabels(rail) : [:]
+            let header = ri == 0 || !hideNonFirstSideHeader ||
+                (adaptiveTables && self.showRulerBar && sidebarRulers[railways[ri-1].id]?.title != ruler?.title)
             let title=CGFloat(header ? m.titleRowHeight : 0)
             let y=base-title-CGFloat(m.firstRowAppend),end=base+height+CGFloat(m.firstRowAppend)
-            rect(.init(x:dx,y:y,width:min(leftMargin,leftRect+CGFloat(m.leftWhite)),height:height+title+CGFloat(2*m.firstRowAppend)),fill:true)
+            rect(.init(x:dx,y:y,width:adaptiveTables ? leftMargin : min(leftMargin,leftRect+CGFloat(m.leftWhite)),height:height+title+CGFloat(2*m.firstRowAppend)),fill:true)
             rect(.init(x:chartWidth-rightRect-CGFloat(m.rightWhite)+rightShift,y:y,width:rightRect,height:height+title+CGFloat(2*m.firstRowAppend)),fill:true)
             if showRulerBar || showMileBar {
-                rect(.init(x:CGFloat(m.leftWhite)+dx,y:y,width:rulerWidth+mileWidth,height:end-y),fill:false)
-                if header { line(CGFloat(m.leftWhite)+dx,y+title,CGFloat(m.leftWhite)+rulerWidth+mileWidth+dx,y+title) }
-                if showRulerBar && showMileBar { line(CGFloat(m.leftWhite)+rulerWidth+dx,y,CGFloat(m.leftWhite)+rulerWidth+dx,end) }
+                rect(.init(x:tableX+dx,y:y,width:rulerWidth+mileWidth,height:end-y),fill:false)
+                if header { line(tableX+dx,y+title,tableX+rulerWidth+mileWidth+dx,y+title) }
+                if showRulerBar && showMileBar { line(tableX+rulerWidth+dx,y,tableX+rulerWidth+dx,end) }
             }
             if showRulerBar {
-                line(CGFloat(m.leftWhite)+rulerWidth/2+dx,y+title/2,CGFloat(m.leftWhite)+rulerWidth/2+dx,end)
+                line(tableX+rulerWidth/2+dx,y+title/2,tableX+rulerWidth/2+dx,end)
                 if header {
-                    line(CGFloat(m.leftWhite)+dx,y+title/2,CGFloat(m.leftWhite)+rulerWidth+dx,y+title/2)
-                    text(layout.usesRuler ? "排图标尺" : "区间距离",CGFloat(m.leftWhite)+dx,y,rulerWidth,title/2)
-                    text("下行",CGFloat(m.leftWhite)+dx,y+title/2,rulerWidth/2,title/2)
-                    text("上行",CGFloat(m.leftWhite)+rulerWidth/2+dx,y+title/2,rulerWidth/2,title/2)
+                    line(tableX+dx,y+title/2,tableX+rulerWidth+dx,y+title/2)
+                    text(ruler?.title ?? (DiagramOrdinateGeometry.layout(on:rail).usesRuler ? "排图标尺" : "区间距离"),tableX+dx,y,rulerWidth,title/2)
+                    text("下行",tableX+dx,y+title/2,rulerWidth/2,title/2)
+                    text("上行",tableX+rulerWidth/2+dx,y+title/2,rulerWidth/2,title/2)
                 }
             }
-            if showMileBar && header { text("延长公里",CGFloat(m.leftWhite)+rulerWidth+dx,y,mileWidth,title) }
+            if showMileBar && header { text(adaptiveTables ? "里程" : "延长公里",tableX+rulerWidth+dx,y,mileWidth,title) }
             let countX=chartWidth-CGFloat(m.rightWhite+m.countLabelWidth)+rightShift,countWidth=CGFloat(m.countLabelWidth)
             if showCountBar {
                 rect(.init(x:countX,y:y,width:countWidth,height:end-y),fill:false)
@@ -86,28 +90,33 @@ extension DiagramRenderer {
             }
             for (index,station) in rail.stations.enumerated() where isStationDisplayed(station) {
                 guard let sy=stationCoordinates[rail.id]?[index] else { continue }
-                text(station.name,leftStation+5+dx,sy-7,CGFloat(m.labelWidth-5),14,align:true)
-                text(station.name,chartWidth-rightRect-CGFloat(m.rightWhite)-5+rightShift,sy-7,CGFloat(m.labelWidth),14,align:true)
-                if showMileBar { text(String(format:"%.1f",station.kilometer),CGFloat(m.leftWhite)+rulerWidth+dx,sy-7,mileWidth,14) }
+                let labelY = labels[index]?.y ?? sy
+                text(station.name,leftStation+5+dx,labelY-7,CGFloat(m.labelWidth-5),14,align:true)
+                let rightStation = chartWidth-rightRect-CGFloat(m.rightWhite)-5+rightShift
+                text(station.name,rightStation,labelY-7,CGFloat(m.labelWidth),14,align:true)
+                if labelY != sy {
+                    line(leftStation+CGFloat(m.labelWidth)+dx,labelY,leftMargin+dx,sy)
+                    line(rightStation,labelY,rightStation-12,sy)
+                }
+                if showMileBar {
+                    text(station.diagramMileageText,tableX+rulerWidth+dx,labelY-7,mileWidth,14)
+                }
             }
             for direction in [1,-1] {
-                for row in sidebarIntervalRows(direction:direction,qtCounter:true) where row.railway == rail.name {
-                    let half=direction == 1 ? CGFloat.zero : 1
-                    if showRulerBar { text(row.rulerText,CGFloat(m.leftWhite)+half*rulerWidth/2+dx,row.y-7,rulerWidth/2,14,limit:0.9) }
-                    if showCountBar { text("\(row.passenger)/\(row.freight)",countX+half*countWidth/2,row.y-7,countWidth/2,14,limit:0.9) }
-                }
-                let rows=intervalBarRows(direction:direction,qtCounter:true).filter { $0.railwayID == rail.id }
-                for row in rows {
-                    guard let index=TrainRailwayBinding.stationIndex(named:row.to,on:rail),let sy=stationCoordinates[rail.id]?[index],
-                          rail.stations[index].visible != false || row.to == rows.last?.to else { continue }
-                    let half=direction == 1 ? CGFloat.zero : 1
-                    if showRulerBar { let x=CGFloat(m.leftWhite)+half*rulerWidth/2+dx;line(x,sy,x+rulerWidth/2,sy) }
-                    if showCountBar { let x=countX+half*countWidth/2;line(x,sy,x+countWidth/2,sy) }
-                }
-                if let row=rows.first,let index=TrainRailwayBinding.stationIndex(named:row.from,on:rail),let sy=stationCoordinates[rail.id]?[index] {
-                    let half=direction == 1 ? CGFloat.zero : 1
-                    if showRulerBar { let x=CGFloat(m.leftWhite)+half*rulerWidth/2+dx;line(x,sy,x+rulerWidth/2,sy) }
-                    if showCountBar { let x=countX+half*countWidth/2;line(x,sy,x+countWidth/2,sy) }
+                let half: CGFloat = direction == 1 ? 0 : 1
+                let rx = tableX+half*rulerWidth/2+dx
+                let cx = countX+half*countWidth/2
+                var first = true
+                for row in sidebarIntervalRows(direction:direction,qtCounter:true) where row.railwayID == rail.id {
+                    if showRulerBar && !row.rulerText.isEmpty {
+                        text(row.rulerText,rx,row.y-7,rulerWidth/2,14,limit:0.9)
+                    }
+                    if showCountBar { text("\(row.passenger)/\(row.freight)",cx,row.y-7,countWidth/2,14,limit:0.9) }
+                    for sy in first ? [row.startY,row.endY] : [row.endY] {
+                        if showRulerBar { line(rx,sy,rx+rulerWidth/2,sy) }
+                        if showCountBar { line(cx,sy,cx+countWidth/2,sy) }
+                    }
+                    first = false
                 }
             }
         }

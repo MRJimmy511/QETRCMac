@@ -8,9 +8,9 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 
 ## 下载与安装
 
-**最新版本为 1.1.0。** 可按列车等级和方向推定标尺，补齐通过时刻，并自动检查区间运行线冲突。
+**最新版本为 1.1.1。** 可按实际运行时分识别多套标尺，在图上切换查看。线路编辑支持上下行分设站，新建列车支持 2026 版车次字头。
 
-[下载 1.1.0 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.1.0/qETRC-macOS-1.1.0.dmg) · [1.1.0 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.1.0)
+[下载 1.1.1 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.1.1/qETRC-macOS-1.1.1.dmg) · [1.1.1 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.1.1)
 
 打开 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
 
@@ -79,7 +79,7 @@ Qt 参考测试的构建和完整回归入口见 [Scripts](Scripts/README.md)。
 
 - 普通滚轮纵向滚动，Shift＋滚轮横向滚动。
 - 点击运行图空白处或按 Command＋Shift＋D 聚焦画布。方向键移动视图，Shift＋左右切换列车，Shift＋上下切换时刻点。
-- 在「列车 → 车次字头说明」查看铁路 12306 公布的客运车次分类。
+- 在「列车 → 车次字头说明」查看 2026 版客运、货运和路用列车的字头说明。
 - Command＋滚轮调整时间轴，Option＋滚轮调整车站轴。
 - 触控板捏合整体缩放；工具栏可精确设置比例。
 

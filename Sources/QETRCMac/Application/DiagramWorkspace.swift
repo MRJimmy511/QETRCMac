@@ -274,7 +274,7 @@ final class DiagramWorkspace {
         if let number { updated.number = number }
         if let downNumber { updated.downNumber = downNumber }
         if let upNumber { updated.upNumber = upNumber }
-        if let category { updated.category = category }
+        if let category { updated.applyCategory(category) }
         if let passenger { updated.passenger = passenger }
         if let color { updated.color = color; updated.colorHex = color.hexString }
         if let lineWidth { updated.lineWidth = max(0, lineWidth) }
@@ -329,8 +329,10 @@ final class DiagramWorkspace {
             status = number.isEmpty ? "车次不能为空" : "车次 \(number) 已存在"
             return false
         }
-        return appendNewTrain(Train(number: number, category: category, origin: origin, destination: destination,
-                                    color: .accentColor, stops: []))
+        var train = Train(number: number, category: category, origin: origin, destination: destination,
+                          color: .accentColor, stops: [])
+        train.applyCategory(category)
+        return appendNewTrain(train)
     }
 
     @discardableResult
@@ -1359,9 +1361,9 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         let value = category.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }
         editBatchTrains("设置列车类型", targets: targets) { train in
-            guard train.category != value else { return false }
-            train.category = value
-            return true
+            let previous = (train.category, train.passenger)
+            train.applyCategory(value)
+            return previous != (train.category, train.passenger)
         }
     }
 

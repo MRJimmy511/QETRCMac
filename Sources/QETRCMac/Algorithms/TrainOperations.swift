@@ -59,9 +59,21 @@ enum TrainOperations {
     static func inferCategories(trains: inout [Train], identifiers: Set<Train.ID> = [], rules: [TrainTypeRule] = []) {
         for index in trains.indices where identifiers.isEmpty || identifiers.contains(trains[index].id) {
             let number = trains[index].number.uppercased()
-            if let rule = rules.first(where: { $0.matches(number) }) {
+            let code = TrainPrefix.newTrainType(for: number)
+            let rule = rules.first { rule in
+                guard rule.matches(number) else { return false }
+                // A generic D passenger rule must not consume a two-letter code.
+                // Keep specific document rules such as ^DJ82$ intact.
+                if rule.passenger, code == .DH || code == .DJ {
+                    return !rule.matches("D" + number.dropFirst(2))
+                }
+                return true
+            }
+            if let rule {
                 trains[index].category = rule.category
                 trains[index].passenger = rule.passenger ? 1 : 0
+            } else if let prefix = code, prefix != .G && prefix != .D {
+                trains[index].applyCategory(prefix.rawValue)
             } else if number.hasPrefix("G") || number.hasPrefix("C") { trains[index].category = "高速" }
             else if number.hasPrefix("D") { trains[index].category = "动车" }
             else if number.hasPrefix("Z") { trains[index].category = "直达" }

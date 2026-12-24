@@ -35,6 +35,8 @@ final class WindowState {
     var axisScaleX: CGFloat = 1
     var axisScaleY: CGFloat = 1
     var sideTablesCollapsed = false
+    var sidebarStudies: [UUID: SpeedRulerStudy] = [:]
+    var sidebarChoices: [UUID: UUID] = [:]
     var scale: CGFloat = 1
     var diagramViewport: CGRect? = nil
     var isImporting: Bool = false

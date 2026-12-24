@@ -6,18 +6,14 @@ struct TrainPrefixGuideView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("车次字头说明").font(.title2.bold())
-            VStack(alignment: .leading, spacing: 8) {
-                Text("动车组车次 · 2026 年 12 月 28 日起").font(.headline)
-                LabeledContent("G、T、K", value: "高速旅客列车")
-                LabeledContent("D", value: "动集旅客列车")
-                LabeledContent("C", value: "城际旅客列车")
-                LabeledContent("S", value: "市郊（域）旅客列车")
-                Divider()
-                Text("普速车次 · 2026 年 11 月 25 日起").font(.headline)
-                LabeledContent("Z、N、V", value: "普速旅客列车")
-                LabeledContent("Y", value: "普速旅游列车")
-            }
-            Text("历史运行图中的 T、K 常分别表示特快、快速。具体新旧车次对应关系请查 12306。编图时可以使用自定义车次号，字头仅供参考。")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(TrainPrefix.allCases, id: \.self) { code in
+                        LabeledContent(code.label, value: code.propertyTitle)
+                    }
+                }
+            }.frame(height: 354)
+            Text("2026 版用于新建。旧图中 X 可为货运，T、K 可为特快、快速，纯数字也可为客车。具体新旧车次对应关系请查 12306。选择字头会同步客货属性，车次号保持不变。选择“其他”可填写自定义字母。")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

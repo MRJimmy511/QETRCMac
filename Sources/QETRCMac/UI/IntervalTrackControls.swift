@@ -8,14 +8,41 @@ private func trackLabel(_ count: Int) -> String {
     }
 }
 
+struct StationMileageField: View {
+    let workspace: DiagramWorkspace
+    let index: Int
+
+    var body: some View {
+        let stations = workspace.activeRailway.stations
+        if stations.indices.contains(index), let label = stations[index].mileageLabel {
+            Text(label).foregroundStyle(.secondary).fixedSize()
+            TextField(label, value: Binding(
+                get: { stations[index].displayedMileage },
+                set: { value in
+                    guard value.isFinite, value != stations[index].displayedMileage else { return }
+                    if stations[index].direction == 2 {
+                        workspace.updateStation(at: index, counter: value)
+                    } else {
+                        workspace.updateStation(at: index, kilometer: value)
+                    }
+                }
+            ), format: .number.grouping(.never).precision(.fractionLength(1...3)))
+            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 88)
+            .accessibilityLabel("\(stations[index].name) \(label)（km）")
+            Text("km").foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct RailwayTrackSummary: View {
     let workspace: DiagramWorkspace
+    let intervals: [Int: RailwayTrackGroup]
     @State private var pending: Int?
 
     var body: some View {
-        let stations = workspace.activeRailway.stations.dropFirst()
-        let counts = Dictionary(grouping: stations, by: { $0.previousTrackCount ?? 0 }).mapValues(\.count)
-        if !stations.isEmpty {
+        let stations = workspace.activeRailway.stations
+        let counts = Dictionary(grouping: intervals.values, by: { $0.tracks(stations) }).mapValues(\.count)
+        if !intervals.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("区间正线数").fontWeight(.medium)
@@ -23,14 +50,17 @@ struct RailwayTrackSummary: View {
                     Menu("全线统一设置") {
                         ForEach(1...6, id: \.self) { count in
                             Button(trackLabel(count)) { pending = count }
-                                .disabled(counts[count] == stations.count)
+                                .disabled(counts[.value(count)] == intervals.count)
                         }
                     }.fixedSize()
                 }
-                Text(counts.keys.sorted().map {
-                    "\($0 == 0 ? "未设置" : trackLabel($0)) \(counts[$0]!) 段"
-                }.joined(separator: " · "))
-                Text("可在下方各站单独设置前一区间。单线检查所有交叉，双线只查同向，三线及以上不判交叉冲突。")
+                Text(counts.map { key, count in
+                    switch key {
+                    case .mixed: "上下行不同 \(count) 段"
+                    case .value(let n): "\(n.map(trackLabel) ?? "未设置") \(count) 段"
+                    }
+                }.sorted().joined(separator: " · "))
+                Text("单线检查所有交叉，双线只查同向，三线及以上不判交叉冲突。")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout)
@@ -40,7 +70,7 @@ struct RailwayTrackSummary: View {
                 Button("取消", role: .cancel) {}
                 Button("应用到全线") { workspace.setMainTracks(count) }
             } message: { count in
-                Text("将「\(workspace.activeRailway.name)」全部 \(stations.count) 个区间设为\(trackLabel(count))，覆盖原有分段设置。此操作可撤销。")
+                Text("将「\(workspace.activeRailway.name)」全部 \(intervals.count) 个区间设为\(trackLabel(count))，覆盖原有分段设置。此操作可撤销。")
             }
         }
     }
@@ -49,25 +79,38 @@ struct RailwayTrackSummary: View {
 struct IntervalTrackPicker: View {
     let workspace: DiagramWorkspace
     let index: Int
+    let group: RailwayTrackGroup
 
     var body: some View {
         let stations = workspace.activeRailway.stations
-        if index > 0 && stations.indices.contains(index) {
-            let name = "\(stations[index-1].name) — \(stations[index].name)"
+        let names = group.names(stations)
+        let current = group.tracks(stations)
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(name).lineLimit(2).help(name)
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(names.indices, id: \.self) { i in
+                        Text(names[i]).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Spacer()
                 Picker("正线数", selection: Binding(
-                    get: { stations[index].previousTrackCount },
-                    set: { workspace.setMainTracks($0, endingAt: index) }
+                    get: { current },
+                    set: { if case .value(let count) = $0 { workspace.setMainTracks(count, endingAt: index) } }
                 )) {
-                    Text("未设置").tag(Int?.none)
-                    ForEach(1...6, id: \.self) { Text(trackLabel($0)).tag(Optional($0)) }
-                    if let n = stations[index].previousTrackCount, n > 6 {
-                        Text(trackLabel(n)).tag(Optional(n))
+                    if current == .mixed {
+                        Text("上下行不同").tag(RailwayTrackGroup.Tracks.mixed).disabled(true)
                     }
-                }.fixedSize().accessibilityLabel("\(name) 正线数")
-            }.font(.callout)
-        }
+                    Text("未设置").tag(RailwayTrackGroup.Tracks.value(nil))
+                    ForEach(1...6, id: \.self) { Text(trackLabel($0)).tag(RailwayTrackGroup.Tracks.value($0)) }
+                    if case .value(let n?) = current, n > 6 {
+                        Text(trackLabel(n)).tag(current)
+                    }
+                }.fixedSize().accessibilityLabel(names.joined(separator: "，") + " 正线数")
+            }
+            if group.warnsAboutSingle(stations) {
+                Label("分设区间设为单线，请核查线路配置。", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
+        }.font(.callout)
     }
 }

@@ -10,6 +10,7 @@ enum DiagramCounterProjection {
     static func passengers(trains:[Train],rules:[TrainTypeRule]) -> [UUID:Bool] {
         let types=Dictionary(rules.map { ($0.category,$0.passenger) },uniquingKeysWith:{ _,last in last })
         return Dictionary(uniqueKeysWithValues:trains.map { train in
+            if let value = train.letterPassengerOverride { return (train.id, value) }
             let value:Bool
             switch train.passenger {
             // Frozen Train::getIsPassenger returns true even in its False case.

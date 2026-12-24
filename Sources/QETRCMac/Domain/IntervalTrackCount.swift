@@ -28,19 +28,26 @@ extension DiagramWorkspace {
     /// A nil endpoint means apply to every interval on the active railway.
     @discardableResult
     func setMainTracks(_ count: Int?, endingAt endpoint: Int? = nil) -> Bool {
+        let rows = RailwayTrackGroup.rows(activeRailway.stations)
+        if let endpoint {
+            guard let group = rows.values.first(where: { $0.endpoints.contains(endpoint) }) else { return false }
+            return setTracks(count, endpoints: group.endpoints, groupCount: 1)
+        }
+        return setTracks(count, endpoints: rows.values.flatMap(\.endpoints), groupCount: rows.count)
+    }
+
+    private func setTracks(_ count: Int?, endpoints: [Int], groupCount: Int) -> Bool {
         guard count.map({ (1...6).contains($0) }) ?? true,
               document.railways.indices.contains(activeRailwayIndex) else { return false }
         let index = activeRailwayIndex
         let stations = document.railways[index].stations
-        let changed = stations.indices.dropFirst().filter {
-            (endpoint == nil || endpoint == $0) && stations[$0].previousTrackCount != count
-        }
+        let changed = endpoints.filter { stations[$0].previousTrackCount != count }
         guard !changed.isEmpty else { return false }
         let committed = session.performTransaction(.init("设置区间正线数")) { candidate in
             for i in changed { candidate.railways[index].stations[i].previousTrackCount = count }
             return .changed
         }
-        if committed { status = "已更新 \(changed.count) 个区间的正线数" }
+        if committed { status = "已设置 \(groupCount) 个区间的正线数" }
         return committed
     }
 }
