@@ -83,6 +83,8 @@ enum SpeedRulerFit {
         var centre: Profile = [:]
         var evidence: [String] = []
         var ids: [Int] = []
+        var allowance = Allowance(start:nil,stop:nil)
+        var direct = Profile()
         mutating func add(_ profile: Profile, id: Int, reason: String) {
             ids.append(id)
             evidence.append(reason)
@@ -106,25 +108,55 @@ enum SpeedRulerFit {
     }
 
     private static func group(_ trains: [Series], policy: RulerCalibration) -> [Cluster] {
-        let raw = trains.map(passages)
-        let groups = validated(raw,policy:policy)
+        let groups = validated(trains,policy:policy)
         let tolerance = policy.tolerance
         guard !groups.isEmpty else { return [] }
         var assigned = Array(repeating: [Int: Series](), count: groups.count)
-        for t in trains.indices where trains[t].count >= policy.minimumCommon {
+        for t in trains.indices where trains[t].count >= policy.independentChanges {
             let data = trains[t]
+            let keys = data.keys.sorted()
+            let wholeRange = keys.first!...keys.last!
             let candidates = groups.indices.map { i -> Profile in
-                let estimate = estimatePair(data,controls:groups[i].centre,policy:policy)
-                return data.compactMapValues { estimate.pair.pure($0) }
+                let direct = groups[i].direct
+                let controls = data.keys.filter({ direct[$0] != nil }).count >= policy.minimumCommon ? direct : groups[i].centre
+                let estimate = estimatePair(data,controls:controls,policy:policy)
+                // Profiling a provisional match does not grant a personal
+                // allowance. Final predictions require independent support.
+                let provisional = data.compactMapValues(estimate.pair.pure)
+                if provisional.keys.filter({ controls[$0] != nil }).count >= policy.minimumCommon {
+                    return provisional
+                }
+                // All-stop services cannot decompose a combined allowance
+                // themselves. Only borrow terms identified by this class.
+                let pair = adjusted(estimate,typical:groups[i].allowance,policy:policy)
+                return data.compactMapValues(pair.pure)
             }
             func winner(_ range: ClosedRange<Int>) -> Int? {
                 var matches: [(Int,Match)] = []
                 for i in groups.indices {
                     let values = candidates[i].filter { range.contains($0.key) }
-                    guard let m = match(values, groups[i].centre, tolerance: tolerance) else { continue }
-                    matches.append((i,m))
+                    let direct = groups[i].direct
+                    let controls = values.keys.filter({ direct[$0] != nil }).count >= policy.minimumCommon ? direct : groups[i].centre
+                    if let m = match(values, controls, tolerance: tolerance) {
+                        matches.append((i,m))
+                    } else if range == wholeRange && values.keys.filter({ groups[i].centre[$0] != nil }).count == 2 {
+                        // A short service can join an established class on two
+                        // repeated throughs. It cannot create one or break ties.
+                        let deltas = values.compactMap { edge,y -> Int? in
+                            guard let ref = direct[edge],
+                                  (groups[i].samples[edge]?.count ?? 0) >= policy.minimumSupport,
+                                  data[edge]?.start == false, data[edge]?.stop == false else { return nil }
+                            return abs(ref-y)
+                        }
+                        if deltas.count == 2 && deltas.allSatisfy({ $0 <= tolerance }) {
+                            matches.append((i,Match(common:2,error:median(deltas),inliers:2)))
+                        }
+                    }
                 }
                 matches.sort { ($0.1.error, -$0.1.inliers) < ($1.1.error, -$1.1.inliers) }
+                if matches.contains(where:{ $0.1.common >= policy.minimumCommon }) {
+                    matches.removeAll { $0.1.common < policy.minimumCommon }
+                } else if matches.count > 1 { return nil }
                 guard let (i,m) = matches.first else { return nil }
                 if matches.count > 1 {
                     let next = matches[1].1
@@ -132,10 +164,9 @@ enum SpeedRulerFit {
                 }
                 return i
             }
-            let keys = data.keys.sorted()
             // Require two sustained blocks (at least four observed sections
             // each). Never reassign an isolated section after a delay.
-            let whole = winner(keys.first!...keys.last!)
+            let whole = winner(wholeRange)
             var parts: [(ClosedRange<Int>,Int)] = []
             if keys.count >= 2*policy.blockSize && groups.count > 1 {
                 var i = 0
@@ -168,14 +199,26 @@ enum SpeedRulerFit {
         var clusters = directions.map { group($0,policy:policy) }
         while true {
             var contrasts = [Int:Series](), baseline = [Int:Profile]()
-            for side in clusters {
-                for group in side {
-                    let controls = group.controls(cutoff:cutoff)
+            var supplemental = [Int:Series](), jointBaseline = [Int:Profile]()
+            let references = clusters.map { side in
+                side.map { jointReference(Array($0.members.values),policy:policy) }
+            }
+            for (d,side) in clusters.enumerated() {
+                for (g,group) in side.enumerated() {
+                    let ref = references[d][g]
                     for (t,data) in group.members {
-                        for (i,o) in data where (o.start || o.stop) && controls[i] != nil {
-                            let k = contrasts[t]?.count ?? 0
-                            contrasts[t,default:[:]][k] = o
-                            baseline[t,default:[:]][k] = controls[i]
+                        for (i,o) in data where o.start || o.stop {
+                            if let base = ref.direct[i] {
+                                let k = contrasts[t]?.count ?? 0
+                                contrasts[t,default:[:]][k] = o
+                                baseline[t,default:[:]][k] = base
+                            } else if ref.varying.contains(i), let base = ref.profile[i] {
+                                // A constant mandatory stop cannot validate
+                                // the coefficient used to infer its own time.
+                                let k = supplemental[t]?.count ?? 0
+                                supplemental[t,default:[:]][k] = o
+                                jointBaseline[t,default:[:]][k] = base
+                            }
                         }
                     }
                 }
@@ -185,34 +228,40 @@ enum SpeedRulerFit {
             })
             // One pair per service, even when it changes direction or speed class.
             var defaults = [Int:[Allowance]]()
-            let typicals = clusters.map { side in
-                side.map { group in
+            let typicals = clusters.enumerated().map { d,side in
+                side.enumerated().map { g,group in
                     let values = group.members.keys.compactMap { estimates[$0]?.pair }
                     func common(_ xs: [Int]) -> Int? {
                         guard xs.count >= policy.minimumSupport else { return nil }
                         return policy.quantize(Double(typical(xs)))
                     }
-                    let pair = Allowance(start:common(values.compactMap(\.start)),stop:common(values.compactMap(\.stop)))
+                    let joint = references[d][g].allowance
+                    let pair = Allowance(start:common(values.compactMap(\.start)) ?? joint.start,
+                                         stop:common(values.compactMap(\.stop)) ?? joint.stop)
                     for t in group.members.keys { defaults[t,default:[]].append(pair) }
                     return pair
                 }
             }
             var pairs = [Int:Allowance]()
-            for (t,fit) in estimates {
-                func adjusted(_ value: Int?, _ evidence: [Int], _ baselines: [Int]) -> Int? {
-                    guard let value else { return nil }
-                    // A manually requested uniform grid retains the existing calibration contract.
-                    guard grid == nil else { return value }
-                    let base = baselines.isEmpty ? nil : policy.quantize(Double(typical(baselines)))
-                    let votes = evidence.filter { y in
-                        abs(y-value) <= cutoff && (base.map { abs(y-value) < abs(y-$0) } ?? true)
+            for (t,refs) in defaults {
+                var fit = estimates[t] ?? Estimate(pair:.init(start:nil,stop:nil),startEvidence:[],stopEvidence:[],boundary:false)
+                if let data = supplemental[t], data.count >= policy.independentChanges {
+                    let extra = estimatePair(data,controls:jointBaseline[t] ?? [:],policy:policy)
+                    if fit.pair.start == nil && extra.startEvidence.count >= policy.independentChanges {
+                        fit.pair = .init(start:extra.pair.start,stop:fit.pair.stop)
+                        fit.startEvidence = extra.startEvidence
                     }
-                    if votes.count >= policy.independentChanges && votes.count*2 > evidence.count { return value }
-                    return base
+                    if fit.pair.stop == nil && extra.stopEvidence.count >= policy.independentChanges {
+                        fit.pair = .init(start:fit.pair.start,stop:extra.pair.stop)
+                        fit.stopEvidence = extra.stopEvidence
+                    }
                 }
-                let refs = defaults[t] ?? []
-                let pair = Allowance(start:adjusted(fit.pair.start,fit.startEvidence,refs.compactMap(\.start)),
-                                     stop:adjusted(fit.pair.stop,fit.stopEvidence,refs.compactMap(\.stop)))
+                func typicalBase(_ values: [Int]) -> Int? {
+                    values.isEmpty ? nil : policy.quantize(Double(typical(values)))
+                }
+                let base = Allowance(start:typicalBase(refs.compactMap(\.start)),
+                                     stop:typicalBase(refs.compactMap(\.stop)))
+                let pair = adjusted(fit,typical:base,policy:policy)
                 if pair.known { pairs[t] = pair }
             }
             let results = clusters.enumerated().map { d,side in
