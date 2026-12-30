@@ -38,7 +38,8 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                 AnalysisView(document: workspace.document, railway: workspace.activeRailway, bindings: workspace.bindingResult,
                              lineCheck: lineCheck, session: workspace.session,
                              onExportPairCSV: workspace.exportIntervalPairCountCSV,
-                             onStationPolicy: workspace.setStationOperationPolicy)
+                             onStationPolicy: workspace.setStationOperationPolicy,
+                             onHeadwayRules: workspace.setRailwayHeadwayRules)
             }
             .sheet(isPresented: $workspace.isRailwayEditorPresented) { RailwayEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isPageEditorPresented) { PageEditorView(workspace: workspace) }
@@ -1711,8 +1712,12 @@ private struct AnalysisView: View {
     let session: DocumentSession
     let onExportPairCSV: ([IntervalPairCount], String, Bool) -> Void
     let onStationPolicy: (UUID, String, Bool?, Bool?) -> Void
+    let onHeadwayRules:(UUID,RailwayHeadwayRules?)->Void
     @Environment(\.dismiss) private var dismiss
     @State private var tab = 0
+    @State private var trackingInput = "180"
+    @State private var clearanceInput = "120"
+    @State private var headwayFeedback = ""
     @State private var sectionKilometer = 0.0
     @State private var selectedStation = ""
     @State private var sectionDirection: EventDirection?
@@ -1877,7 +1882,10 @@ private struct AnalysisView: View {
                     Text("诊断").tag(0); Text("断面对数").tag(1); Text("区间对数").tag(2); Text("断面事件").tag(3); Text("车站事件").tag(4)
                 }.pickerStyle(.segmented).padding()
                 if tab == 0 {
-                    let conflicts = DiagramAnalysis.conflicts(in: document, bindings: bindings)
+                    let currentRail=session.document.railways.first(where:{$0.id==railway.id}) ?? railway
+                    let configured=DiagramAnalysis.configuredHeadwayConflicts(in:session.document,railway:currentRail)
+                    let oldConflicts=DiagramAnalysis.conflicts(in:document,bindings:bindings)
+                    let conflicts=currentRail.headwayRules == nil ? oldConflicts : (configured ?? []) + oldConflicts.filter{$0.kind == .forbid}
                     let issues = DiagramAnalysis.validate(document)
                     List {
                         Section("运行图概览") {
@@ -1886,9 +1894,34 @@ private struct AnalysisView: View {
                             LabeledContent("间隔冲突", value: "\(conflicts.count)")
                         }
                         RunningLineDiagnosis(report: lineCheck.result(session))
+                        Section("线路间隔规则") {
+                            Text(currentRail.headwayRules == nil ? "当前：旧版诊断规则" : "当前线路已启用分项间隔，贪心采用同一规则")
+                            HStack {
+                                Text("同向追踪")
+                                TextField("秒",text:$trackingInput).textFieldStyle(.roundedBorder).frame(width:65)
+                                Text("秒 · 车站净间隔")
+                                TextField("秒",text:$clearanceInput).textFieldStyle(.roundedBorder).frame(width:65)
+                                Text("秒")
+                            }
+                            HStack {
+                                Button("高密度地铁 90/30") {trackingInput="90";clearanceInput="30";onHeadwayRules(railway.id,.highDensityMetro);headwayFeedback=""}
+                                Button("应用") {
+                                    if let tracking=Int64(trackingInput),let clearance=Int64(clearanceInput) {
+                                        let rules=RailwayHeadwayRules(trackingSeconds:tracking,stationClearanceSeconds:clearance)
+                                        if rules.valid {onHeadwayRules(railway.id,rules);headwayFeedback=""}
+                                        else{headwayFeedback="车站间隔不得大于追踪间隔；两项须为1–3600秒。"}
+                                    }else{headwayFeedback="请输入整数秒。"}
+                                }
+                                Button("恢复旧规则") {onHeadwayRules(railway.id,nil);trackingInput="180";clearanceInput="120";headwayFeedback=""}
+                            }
+                            if !headwayFeedback.isEmpty {Text(headwayFeedback).foregroundStyle(.red)}
+                            Text("分项规则只作运行图规划预警；双线对向交会不视为同向追踪。").font(.caption).foregroundStyle(.secondary)
+                        }
                         Section("间隔与占用冲突") {
-                            if conflicts.isEmpty {
-                                ContentUnavailableView("未发现间隔或占用冲突", systemImage: "checkmark.seal", description: Text("按当前最小车站 2 分钟、区间 3 分钟规则检查。"))
+                            if currentRail.headwayRules != nil && configured == nil {
+                                Text("线路事件数据不完整，不能核查分项间隔。").foregroundStyle(.orange)
+                            } else if conflicts.isEmpty {
+                                ContentUnavailableView("未发现间隔或占用冲突", systemImage: "checkmark.seal", description: Text(configured == nil ? "按旧版间隔规则检查。":"按本线路分项规则检查。"))
                             } else {
                                 ForEach(conflicts) { conflict in
                                     VStack(alignment: .leading, spacing: 3) {
@@ -1921,7 +1954,7 @@ private struct AnalysisView: View {
                 }
             }
             .navigationTitle("运行图分析")
-            .onAppear { sectionKilometer = railway.stations.first?.kilometer ?? 0; selectedStation = railway.stations.first?.name ?? "" }
+            .onAppear { sectionKilometer = railway.stations.first?.kilometer ?? 0; selectedStation = railway.stations.first?.name ?? "";trackingInput=String(railway.headwayRules?.trackingSeconds ?? 180);clearanceInput=String(railway.headwayRules?.stationClearanceSeconds ?? 120) }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
         .frame(minWidth: 560, minHeight: 480)

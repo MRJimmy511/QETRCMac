@@ -15,6 +15,8 @@ struct GreedyEventAxis {
     let period: Int64
     let defaultGap: Int64
     var constraints: [Int: Int64] = [:]
+    var headwayRules: RailwayHeadwayRules? = nil
+    var lineTrains: [Int:(id:UUID,name:String)] = [:]
 
     func shifted(_ time: Int64, _ offset: Int64) -> Int64 { let r = (time + offset) % period; return r < 0 ? r + period : r }
     func gap(_ first: Int64, _ last: Int64) -> Int64 { let d = last - first; return d < 0 ? d + period : d }
@@ -27,6 +29,7 @@ struct GreedyEventAxis {
         return before(a, b) != before(c, d) && ((a != b) == (c != d))
     }
     func minimum(_ first: Event, _ last: Event, single: Bool) -> Int64? {
+        if let headwayRules { return headwayRules.minimum(first,last,single:single) }
         if !single && first.direction != last.direction { return nil }
         let base = (first.append ? 1 : 0) | (last.append ? 2 : 0) | (first.direction == 0 ? 4 : 0) | (last.direction == 0 ? 8 : 0)
         let cross = first.position & last.position
@@ -101,10 +104,10 @@ struct GreedyEventAxis {
         return .none
     }
 
-    static func build(document: DiagramDocument, railway: Railway, excluding: UUID?, defaultGap: Int64, constraints: [Int: Int64]) -> Self? {
+    static func build(document: DiagramDocument, railway: Railway, excluding: UUID?, defaultGap: Int64, constraints: [Int: Int64], headwayRules: RailwayHeadwayRules? = nil) -> Self? {
         guard let period = TrainTimeCalculations.periodSeconds(document.options.periodHours), period <= Int64(Int32.max / 5),
               document.trains.allSatisfy({ $0.stops.allSatisfy { $0.arrivalTime.clock?.isValid(periodHours: document.options.periodHours) == true && $0.departureTime.clock?.isValid(periodHours: document.options.periodHours) == true } }) else { return nil }
-        var result = Self(period: period, defaultGap: defaultGap, constraints: constraints)
+        var result = Self(period: period, defaultGap: defaultGap, constraints: constraints,headwayRules:headwayRules)
         let graph = TrainRailwayBinding.bind(document: document), y = InterpolationGeometry.coefficients(on: railway)
         var lineID = 0
         func general(_ a: String, _ b: String) -> Bool {
@@ -115,6 +118,7 @@ struct GreedyEventAxis {
         for train in document.trains where train.id != excluding {
             for run in graph.trains[train.id]?.runs ?? [] where run.railwayID == railway.id {
                 lineID += 1
+                result.lineTrains[lineID]=(train.id,train.number)
                 let former = run.direction == 0 ? 1 : 2, latter = run.direction == 0 ? 2 : 1
                 for index in railway.stations.indices where (railway.stations[index].direction ?? 3) != 0 {
                     // Qt stationFromYCoeff uses directional lower_bound BEFORE

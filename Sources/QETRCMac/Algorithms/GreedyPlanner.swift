@@ -62,7 +62,7 @@ enum GreedyPlanner {
         let request = GreedyPaintEngine.Request(railway: railway, ruler: ruler, direction: direction, start: start, end: end,
             anchor: start, anchorTime: clock,
             localStarting: general(original.origin, first.station),
-            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, maxBackoffs: maxBackoffs)
+            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, gapSeconds:railway.headwayRules?.trackingSeconds ?? 360,headwayRules:railway.headwayRules,maxBackoffs: maxBackoffs)
         guard let engine = GreedyPaintEngine(document: document, request: request, excluding: trainID) else { return nil }
         let output = engine.paint()
         guard output.status == .complete, let departure = output.stops.first?.departureTime.seconds,

@@ -25,6 +25,7 @@ final class GreedyPaintEngine {
         // Official CR gap-group UI default, not correlationRange's 180s floor.
         var gapSeconds: Int64 = 360
         var gapConstraints: [Int: Int64] = [:]
+        var headwayRules: RailwayHeadwayRules? = nil
         var maxBackoffs = 3
         var useForbids = true
     }
@@ -55,7 +56,7 @@ final class GreedyPaintEngine {
               request.gapConstraints.values.allSatisfy({ $0 >= 0 && $0 <= Int64(Int32.max / 5) }),
               request.gapSeconds <= Int64(Int32.max / 5),
               let axis = GreedyEventAxis.build(document: document, railway: request.railway, excluding: trainID,
-                                               defaultGap: request.gapSeconds, constraints: request.gapConstraints) else { return nil }
+                                               defaultGap: request.gapSeconds, constraints: request.gapConstraints, headwayRules: request.headwayRules) else { return nil }
         let mask = request.direction == 0 ? 1 : 2
         let stations = request.railway.stations.indices.filter { (request.railway.stations[$0].direction ?? 3) & mask != 0 }
         let sequence = request.direction == 0 ? stations : stations.reversed()

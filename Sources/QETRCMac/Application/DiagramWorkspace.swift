@@ -1446,6 +1446,16 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         status = changed ? "按标尺 \(ruler.name) 贪心排图完成：\(TrainTimeCalculations.display(result.departureSeconds))，事件推线 \(result.attempts) 步" : "排图结果与当前时刻表一致"
     }
 
+    func setRailwayHeadwayRules(railwayID:UUID,rules:RailwayHeadwayRules?) {
+        guard rules?.valid != false else{return}
+        session.performTransaction(.init("线路间隔规则")) { candidate in
+            guard let index=candidate.railways.firstIndex(where:{$0.id==railwayID}),
+                  candidate.railways[index].headwayRules != rules else{return .unchanged}
+            candidate.railways[index].headwayRules=rules
+            return .changed
+        }
+    }
+
     func setStationOperationPolicy(railwayID:UUID, stationName:String, meeting:Bool?, overtaking:Bool?) {
         session.performTransaction(.init("车站作业限制")) { candidate in
             guard let r=candidate.railways.firstIndex(where:{$0.id==railwayID}),
