@@ -59,7 +59,14 @@ struct DiagramNativeViewport:NSViewRepresentable {
         if newSize != content.frame.size {content.setFrameSize(newSize)}
         content.needsDisplay=true
         if let request=state.viewportRequest,request.id != scroll.lastRequestID {
-            scroll.lastRequestID=request.id;scroll.perform(request.action)
+            // A new document transaction may schedule a reveal before the
+            // updated renderer has laid out the newly added train. Retain
+            // the request until its geometry actually exists.
+            if case .revealTrain(let id)=request.action,renderer.makeScene().pointsByTrain[id]?.isEmpty != false {
+                // Waiting for the next renderer update.
+            } else {
+                scroll.lastRequestID=request.id;scroll.perform(request.action)
+            }
         }
         scroll.applyPendingAnchor()
     }

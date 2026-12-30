@@ -1464,6 +1464,17 @@ private struct RailwayEditorView: View {
                     RailwayTrackSummary(workspace: workspace, intervals: intervals)
                 }
                 Section("车站") {
+                    HStack {
+                        Text("车站作业权限").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Menu("全线统一设置") {
+                            Button("全线允许会让") { workspace.setStationOperationPolicies(railwayID:workspace.activeRailway.id,meeting:true,overtaking:nil) }
+                            Button("全线禁止会让") { workspace.setStationOperationPolicies(railwayID:workspace.activeRailway.id,meeting:false,overtaking:nil) }
+                            Divider()
+                            Button("全线允许超越") { workspace.setStationOperationPolicies(railwayID:workspace.activeRailway.id,meeting:nil,overtaking:true) }
+                            Button("全线禁止超越") { workspace.setStationOperationPolicies(railwayID:workspace.activeRailway.id,meeting:nil,overtaking:false) }
+                        }.accessibilityLabel("全线车站作业权限")
+                    }
                     ForEach(workspace.document.railways[workspace.activeRailwayIndex].stations.indices, id: \.self) { index in
                         let position = StationOrderPosition(workspace: workspace, ownerID: workspace.activeRailway.id,
                                                             list: .railway, index: index)
@@ -1495,6 +1506,17 @@ private struct RailwayEditorView: View {
 
                                 Toggle("显示", isOn: Binding(get: { workspace.activeRailway.stations[index].visible ?? true }, set: { workspace.updateStation(at: index, visible: $0) })).toggleStyle(.checkbox)
                             }.font(.caption)
+                            HStack {
+                                Toggle("允许会让",isOn:Binding(
+                                    get:{workspace.activeRailway.stations[index].allowsMeeting},
+                                    set:{workspace.setStationOperationPolicy(railwayID:workspace.activeRailway.id,stationName:workspace.activeRailway.stations[index].name,meeting:$0,overtaking:nil)}))
+                                    .accessibilityLabel("\(workspace.activeRailway.stations[index].name) 允许会让")
+                                Toggle("允许超越",isOn:Binding(
+                                    get:{workspace.activeRailway.stations[index].allowsOvertaking},
+                                    set:{workspace.setStationOperationPolicy(railwayID:workspace.activeRailway.id,stationName:workspace.activeRailway.stations[index].name,meeting:nil,overtaking:$0)}))
+                                    .accessibilityLabel("\(workspace.activeRailway.stations[index].name) 允许超越")
+                                Spacer()
+                            }.font(.caption).toggleStyle(.checkbox)
                             if let group = intervals[index] {
                                 IntervalTrackPicker(workspace: workspace, index: index, group: group)
                             }
@@ -1791,8 +1813,8 @@ private struct AnalysisView: View {
             }.padding(.horizontal)
             if let station = session.document.railways.first(where: { $0.id == railway.id })?.stations.first(where: { $0.name == selectedStation }) {
                 HStack(spacing: 20) {
-                    Toggle("允许会让", isOn: Binding(get: { station.allowsMeeting }, set: { onStationPolicy(railway.id, selectedStation, $0, nil) }))
-                    Toggle("允许超越", isOn: Binding(get: { station.allowsOvertaking }, set: { onStationPolicy(railway.id, selectedStation, nil, $0) }))
+                    Toggle("允许会让", isOn: Binding(get: { session.document.railways.first(where:{$0.id==railway.id})?.stations.first(where:{$0.name==selectedStation})?.allowsMeeting ?? station.allowsMeeting }, set: { onStationPolicy(railway.id, selectedStation, $0, nil) }))
+                    Toggle("允许超越", isOn: Binding(get: { session.document.railways.first(where:{$0.id==railway.id})?.stations.first(where:{$0.name==selectedStation})?.allowsOvertaking ?? station.allowsOvertaking }, set: { onStationPolicy(railway.id, selectedStation, nil, $0) }))
                     Spacer()
                 }.toggleStyle(.checkbox).padding(.horizontal)
                 Text("会让指单线接续的对向列车在站交会；超越指同向列车在站改变先后顺序。关闭后限制自动排图。").font(.caption).foregroundStyle(.secondary).padding(.horizontal)

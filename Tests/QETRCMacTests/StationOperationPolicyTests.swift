@@ -41,4 +41,21 @@ struct StationOperationPolicyTests {
         railway.stations[1].allowsOvertaking=true
         #expect(StationOperationPolicy.violations(axis:axis,railway:railway,table:stops)==["乙：禁止会让"])
     }
+    @MainActor @Test func railwayEditorBulkAndStationEventSharePermissionState() throws {
+        let rail=Railway(name:"18号线测试",stations:[Station(name:"甲",kilometer:0),Station(name:"海昌路站",kilometer:1),Station(name:"三岔站",kilometer:2),Station(name:"乙",kilometer:3)])
+        let workspace=DiagramWorkspace(document:.init(title:"",railways:[rail],pages:[],trains:[]))
+        workspace.setStationOperationPolicies(railwayID:rail.id,meeting:nil,overtaking:false)
+        #expect(workspace.activeRailway.stations.allSatisfy{ !$0.allowsOvertaking && $0.allowsMeeting })
+        workspace.setStationOperationPolicy(railwayID:rail.id,stationName:"海昌路站",meeting:nil,overtaking:true)
+        workspace.setStationOperationPolicy(railwayID:rail.id,stationName:"三岔站",meeting:nil,overtaking:true)
+        #expect(workspace.activeRailway.stations.filter(\.allowsOvertaking).map(\.name)==["海昌路站","三岔站"])
+        workspace.undo()
+        #expect(workspace.activeRailway.stations.filter(\.allowsOvertaking).map(\.name)==["海昌路站"])
+        workspace.redo()
+        let decoded=try QETRCFileDecoder.decode(QETRCFileEncoder.encode(workspace.document),fallbackName:"测试")
+        #expect(decoded.railways[0].stations.filter(\.allowsOvertaking).map(\.name)==["海昌路站","三岔站"])
+        workspace.setStationOperationPolicies(railwayID:rail.id,meeting:nil,overtaking:false)
+        workspace.undo()
+        #expect(workspace.activeRailway.stations.filter(\.allowsOvertaking).map(\.name)==["海昌路站","三岔站"])
+    }
 }

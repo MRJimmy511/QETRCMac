@@ -1506,15 +1506,25 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     }
 
     func setStationOperationPolicy(railwayID:UUID, stationName:String, meeting:Bool?, overtaking:Bool?) {
-        session.performTransaction(.init("车站作业限制")) { candidate in
-            guard let r=candidate.railways.firstIndex(where:{$0.id==railwayID}),
-                  let i=candidate.railways[r].stations.firstIndex(where:{$0.name==stationName}) else{return .unchanged}
-            var station=candidate.railways[r].stations[i]
-            guard meeting.map({$0 != station.allowsMeeting}) == true || overtaking.map({$0 != station.allowsOvertaking}) == true else{return .unchanged}
-            if let meeting {station.allowsMeeting=meeting}
-            if let overtaking {station.allowsOvertaking=overtaking}
-            candidate.railways[r].stations[i]=station
-            return .changed
+        setStationOperationPolicies(railwayID:railwayID,stationNames:[stationName],meeting:meeting,overtaking:overtaking)
+    }
+
+    /// Both railway editor and station-event panel write this same station
+    /// metadata. A whole-line change is one undoable document transaction.
+    func setStationOperationPolicies(railwayID:UUID,stationNames:Set<String>?=nil,meeting:Bool?,overtaking:Bool?) {
+        session.performTransaction(.init(stationNames == nil ? "全线车站作业限制" : "车站作业限制")) { candidate in
+            guard let r=candidate.railways.firstIndex(where:{$0.id==railwayID}) else{return .unchanged}
+            var changed=false
+            for i in candidate.railways[r].stations.indices {
+                var station=candidate.railways[r].stations[i]
+                if let stationNames,!stationNames.contains(station.name) {continue}
+                guard meeting.map({$0 != station.allowsMeeting}) == true || overtaking.map({$0 != station.allowsOvertaking}) == true else{continue}
+                if let meeting {station.allowsMeeting=meeting}
+                if let overtaking {station.allowsOvertaking=overtaking}
+                candidate.railways[r].stations[i]=station
+                changed=true
+            }
+            return changed ? .changed : .unchanged
         }
     }
 
