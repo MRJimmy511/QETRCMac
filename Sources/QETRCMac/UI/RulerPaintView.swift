@@ -32,7 +32,7 @@ struct RulerPaintView: View {
         let truncated: Bool
         let duration: Int64
         let departureShift: Int64
-        let adjustment:ExistingTrainAdjustmentAdvice.Suggestion?
+        let adjustment:ExistingTrainAdjustmentAdvice.Plan?
         let advice: String
         let headwayMessage: String
     }
@@ -114,7 +114,7 @@ struct RulerPaintView: View {
                 Text("\(avoidConflicts ? "贪心候选" : "理论时刻")预览：同向交叉 \(preview.same)、对向交叉 \(preview.opposite)、待核 \(preview.pending)\(preview.truncated ? "（明细截断，至少）" : "")。结果不代表具备实际开行条件。")
                     .font(.caption).foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? .orange : .secondary)
                 if let adjustment=preview.adjustment {
-                    Text("采纳后将同时调整 \(adjustment.train) 和生成本车；新车停站及运行时分不变。铺画后可保存或一次撤销。")
+                    Text("采纳后将同时调整 \(adjustment.trainNumbers) 和生成本车；新车停站及运行时分不变。铺画后可保存或一次撤销。")
                         .font(.caption.bold()).foregroundStyle(.orange)
                 }
                 if !preview.advice.isEmpty { Text(preview.advice).font(.caption).foregroundStyle(.secondary) }
@@ -155,7 +155,7 @@ struct RulerPaintView: View {
                 Spacer()
                 if let preview {
                     Button("确定") {
-                        if workspace.commitRulerPaint(preview.train,documentID:preview.docID,revision:preview.revision,adjustment:preview.adjustment) { dismiss() }
+                        if workspace.commitRulerPaint(preview.train,documentID:preview.docID,revision:preview.revision,adjustmentPlan:preview.adjustment) { dismiss() }
                         else { message="文档已变化、车次已存在或方案复核未通过，请重新预览。"; self.preview=nil }
                     }.buttonStyle(.borderedProminent)
                 } else {
@@ -208,7 +208,7 @@ struct RulerPaintView: View {
         do {
             var table=try RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:clock,dwell:durations,periodHours:periodHours)
             let planned=table
-            var adjustment:ExistingTrainAdjustmentAdvice.Suggestion?
+            var adjustment:ExistingTrainAdjustmentAdvice.Plan?
             var advice=""
             var selectedShift:Int64?=nil
             var ruleForPreview:RailwayHeadwayRules?=rail.headwayRules ?? .legacyDiagnostic
@@ -258,21 +258,36 @@ struct RulerPaintView: View {
                     // sample several departure points after exhausting exact slots;
                     // no arbitrary changes are made or claimed globally optimal.
                     let offsets=rangeMode ? Set((0...4).map{Int64(searchLimit)*Int64($0)/4}).sorted() : [Int64(0)]
-                    var best:(offset:Int64,suggestion:ExistingTrainAdjustmentAdvice.Suggestion)?
+                    var best:(offset:Int64,plan:ExistingTrainAdjustmentAdvice.Plan)?
                     for offset in offsets {
                         guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                         var candidate=proposed;candidate.stops=shifted
                         if let change=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:candidate),
-                           best == nil || change.waitSeconds<best!.suggestion.waitSeconds {
-                            best=(offset,change)
+                           best == nil || change.waitSeconds<best!.plan.totalWait {
+                            best=(offset,.init(adjustments:[change]))
+                        }
+                    }
+                    if best == nil {
+                        let combinedOffsets=rangeMode ? Set([Int64(0),Int64(searchLimit)/2,Int64(searchLimit)]).sorted():[Int64(0)]
+                        for offset in combinedOffsets {
+                            guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
+                            var candidate=proposed;candidate.stops=shifted
+                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate),
+                               best == nil || (plan.adjustments.count,plan.totalWait)<(best!.plan.adjustments.count,best!.plan.totalWait) {
+                                best=(offset,plan)
+                            }
                         }
                     }
                     if let best,let shifted=RulerDepartureAdvice.shift(table:planned,by:best.offset,periodHours:periodHours) {
-                        let suggestion=best.suggestion
-                        table=shifted;selectedShift=best.offset;adjustment=suggestion
-                        advice += "\n既有列车调整方案：本车发车 \(time(shifted.first?.departureTime.seconds))；\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
+                        let plan=best.plan
+                        table=shifted;selectedShift=best.offset;adjustment=plan
+                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；调整 \(plan.adjustments.count) 趟既有车，总延后 \(plan.totalWait) 秒。"
+                        for item in plan.adjustments {
+                            advice += "\n\(item.train) 在 \(item.station) 延长停车 \(item.waitSeconds) 秒，出发 \(time(item.oldDeparture)) → \(time(item.newDeparture))，后续时刻等量顺延。"
+                        }
+                        advice += "\n新车及所有调整列车已完整复核。"
                     } else {
-                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到可单独延长既有一趟列车停车、同时满足本图约束的方案。"
+                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到最多三趟既有列车联动、同时满足本图约束的方案。"
                         return
                     }
                 }

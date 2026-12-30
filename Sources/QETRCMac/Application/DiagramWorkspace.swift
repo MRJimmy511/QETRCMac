@@ -337,17 +337,18 @@ final class DiagramWorkspace {
 
     @discardableResult
     func commitRulerPaint(_ train:Train, documentID:UUID, revision:DocumentRevision,
-                          adjustment:ExistingTrainAdjustmentAdvice.Suggestion?=nil)->Bool {
+                          adjustment:ExistingTrainAdjustmentAdvice.Suggestion?=nil,
+                          adjustmentPlan:ExistingTrainAdjustmentAdvice.Plan?=nil)->Bool {
         guard documentID == session.documentID, revision == session.revision,
               !document.trains.contains(where:{$0.number==train.number}), train.stops.count>=2 else { return false }
-        if let adjustment {
+        if let adjustment=adjustmentPlan ?? adjustment.map({.init(adjustments:[$0])}) {
             guard session.performTransaction(.init("采纳排图方案：调整既有车与新增列车"),{ candidate in
                 guard let adopted=ExistingTrainAdjustmentAdvice.applying(adjustment,proposed:train,to:candidate) else{return .unchanged}
                 candidate=adopted
                 return .changed
             }) else{return false}
             selectedTrainID=train.id
-            status="已铺画 \(train.number)，并调整 \(adjustment.train)；尚未保存，可一次撤销。"
+            status="已铺画 \(train.number)，并调整 \(adjustment.trainNumbers)；尚未保存，可一次撤销。"
         } else if !appendNewTrain(train) {return false}
         windowState.trainRevealRequest=UUID()
         windowState.viewportRequest = .init(action:.revealTrain(train.id))

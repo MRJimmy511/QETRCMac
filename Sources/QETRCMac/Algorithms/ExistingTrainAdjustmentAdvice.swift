@@ -16,6 +16,21 @@ enum ExistingTrainAdjustmentAdvice {
         let newDeparture:Int64
     }
 
+    struct Plan:Equatable {
+        let adjustments:[Suggestion]
+        var totalWait:Int64 { adjustments.reduce(0){$0+$1.waitSeconds} }
+        var trainNumbers:String { adjustments.map(\.train).joined(separator:"、") }
+    }
+
+    private struct Blocker {
+        var stations=Set<String>()
+        var minimumDelay:Int64=1
+    }
+    private struct SearchState {
+        var document:DiagramDocument
+        var adjustments:[Suggestion]
+    }
+
     static func suggest(document:DiagramDocument,railway:Railway,proposed:Train,
                         maxWait:Int64=600,maxTrials:Int=18)->Suggestion? {
         guard maxWait>0,maxTrials>0,
@@ -83,17 +98,138 @@ enum ExistingTrainAdjustmentAdvice {
         return nil
     }
 
+    /// Bounded multi-train search. Intermediate states may still have
+    /// conflicts; only a fully audited plan is returned. New train timings
+    /// stay fixed, and each affected existing train is changed at most once.
+    static func suggestCombined(document:DiagramDocument,railway:Railway,proposed:Train,
+                                maxAffected:Int=3,maxWait:Int64=600,maxTrials:Int=60,beamWidth:Int=5)->Plan? {
+        guard maxAffected>=2,maxAffected<=5,maxWait>0,maxTrials>0,beamWidth>0,
+              !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
+        var occupied=document;occupied.trains.append(proposed)
+        var beam=[SearchState(document:occupied,adjustments:[])]
+        var tried=0
+        var seen=Set<String>()
+        func measure(_ state:SearchState)->(Int,[UUID:Blocker]) {
+            let affected=Set(state.adjustments.map(\.trainID)+[proposed.id])
+            var blockers:[UUID:Blocker]=[:]
+            var score=0
+            for focus in state.document.trains where affected.contains(focus.id) {
+                let report=DiagramAnalysis.runningLineConflicts(in:state.document,focusing:focus.id)
+                score += report.count + report.bufferViolations + report.uncertain + (report.validPeriod ? 0:1000)
+                for row in report.bufferDetails {
+                    let first=row.firstID==focus.id
+                    let other=first ? row.secondID:row.firstID
+                    guard !affected.contains(other) else{continue}
+                    let offset=max(first ? row.firstLeft-row.secondLeft:row.secondLeft-row.firstLeft,
+                                   first ? row.firstRight-row.secondRight:row.secondRight-row.firstRight)
+                    let delay=max(1,Int64(ceil(offset+Double(row.trackingSeconds)-1e-7)))
+                    var b=blockers[other] ?? Blocker()
+                    b.stations.formUnion([row.from,row.to]);b.minimumDelay=max(b.minimumDelay,delay);blockers[other]=b
+                }
+                // Focusing each affected train also captures propagated conflicts
+                // with unrelated existing trains on other bound railways.
+                for rail in state.document.railways {
+                    guard let gaps=DiagramAnalysis.configuredHeadwayConflicts(in:state.document,railway:rail,focusing:focus.id) else{continue}
+                    score += gaps.count
+                    for item in gaps {
+                        let number=item.firstTrain==focus.number ? item.secondTrain:item.firstTrain
+                        guard let other=state.document.trains.first(where:{$0.number==number}),!affected.contains(other.id) else{continue}
+                        var b=blockers[other.id] ?? Blocker()
+                        b.stations.insert(item.location);b.minimumDelay=max(b.minimumDelay,max(1,item.requiredGapSeconds-item.gapSeconds))
+                        blockers[other.id]=b
+                    }
+                }
+            }
+            return (score,blockers)
+        }
+        func adjusted(_ train:Train,position:Int,delay:Int64)->Suggestion? {
+            let hours=document.options.periodHours
+            guard train.stops.indices.contains(position),position>0,position<train.stops.count-1,
+                  train.stops[position].hasStop,let oldDeparture=train.stops[position].departureTime.seconds else{return nil}
+            var table=train.stops
+            for i in position..<table.count {
+                if i != position {
+                    guard let clock=table[i].arrivalTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{return nil}
+                    table[i].arrivalTime=table[i].arrivalTime.replacingClock(clock)
+                }
+                guard let clock=table[i].departureTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{return nil}
+                table[i].departureTime=table[i].departureTime.replacingClock(clock)
+            }
+            guard TrainTimeCalculations.expand(table,periodHours:hours) != nil,
+                  let newDeparture=table[position].departureTime.seconds else{return nil}
+            return .init(train:train.number,trainID:train.id,originalStops:train.stops,adjustedStops:table,
+                         station:train.stops[position].station,waitSeconds:delay,oldDeparture:oldDeparture,newDeparture:newDeparture)
+        }
+        for depth in 0..<maxAffected {
+            let layerLimit=depth==maxAffected-1 ? maxTrials:min(maxTrials,tried+max(1,maxTrials/maxAffected))
+            var next:[(score:Int,state:SearchState)]=[]
+            var feasible:[Plan]=[]
+            for (stateIndex,state) in beam.enumerated() {
+                let stateLimit=min(layerLimit,tried+max(1,(layerLimit-tried)/max(1,beam.count-stateIndex)))
+                let (_,blockers)=measure(state)
+                let ranked=blockers.keys.sorted{(blockers[$0]!.minimumDelay,$0.uuidString)<(blockers[$1]!.minimumDelay,$1.uuidString)}
+                var candidates:[Suggestion]=[]
+                for id in ranked.prefix(5) {
+                    guard let source=state.document.trains.first(where:{$0.id==id}),let b=blockers[id],
+                          let boundary=source.stops.firstIndex(where:{b.stations.contains($0.station)}), boundary>0 else{continue}
+                    let minimum=b.minimumDelay
+                    guard minimum<=maxWait else{continue}
+                    let positions=source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed()
+                    let shifts=Set([minimum,minimum+15,minimum+30,minimum+60,minimum+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted()
+                    for station in positions.prefix(2) {
+                        for delay in shifts.prefix(4) {
+                            if let item=adjusted(source,position:station,delay:delay) {candidates.append(item)}
+                        }
+                    }
+                }
+                // Interleave by small delay so one blocker does not exhaust
+                // the trial budget before other trains have been considered.
+                candidates.sort{($0.waitSeconds,$0.train,$0.station)<($1.waitSeconds,$1.train,$1.station)}
+                for item in candidates.prefix(beamWidth*3) {
+                    if tried>=stateLimit {break}
+                    let all=state.adjustments+[item]
+                    let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):\($0.station):\($0.waitSeconds)"}.joined(separator:"|")
+                    guard seen.insert(signature).inserted,
+                          let index=state.document.trains.firstIndex(where:{$0.id==item.trainID}) else{continue}
+                    tried+=1
+                    var trial=state.document;trial.trains[index].stops=item.adjustedStops
+                    let candidate=SearchState(document:trial,adjustments:all)
+                    let affected=Set(all.map(\.trainID)+[proposed.id])
+                    let (score,remaining)=measure(candidate)
+                    if score==0 && trial.trains.filter({affected.contains($0.id)}).allSatisfy({clear(trial,$0)}) {
+                        feasible.append(.init(adjustments:all))
+                    } else if !remaining.isEmpty && all.count<maxAffected {
+                        next.append((score,candidate))
+                    }
+                }
+                if tried>=layerLimit {break}
+            }
+            if let best=feasible.min(by:{($0.adjustments.count,$0.totalWait)<($1.adjustments.count,$1.totalWait)}) {return best}
+            if tried>=maxTrials || next.isEmpty {break}
+            beam=next.sorted {($0.score,$0.state.adjustments.reduce(0){$0+$1.waitSeconds})<($1.score,$1.state.adjustments.reduce(0){$0+$1.waitSeconds})}.prefix(beamWidth).map(\.state)
+        }
+        return nil
+    }
+
     /// Adopt the whole proposal atomically, after rechecking both trains on
     /// the actual current document. Never apply a stale or partial adjustment.
     static func applying(_ suggestion:Suggestion,proposed:Train,to document:DiagramDocument)->DiagramDocument? {
-        guard !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}),
-              let index=document.trains.firstIndex(where:{$0.id==suggestion.trainID && $0.number==suggestion.train}),
-              document.trains[index].stops==suggestion.originalStops,
-              suggestion.originalStops.count==suggestion.adjustedStops.count else{return nil}
+        applying(Plan(adjustments:[suggestion]),proposed:proposed,to:document)
+    }
+
+    static func applying(_ plan:Plan,proposed:Train,to document:DiagramDocument)->DiagramDocument? {
+        guard !plan.adjustments.isEmpty,Set(plan.adjustments.map(\.trainID)).count==plan.adjustments.count,
+              !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
         var trial=document
-        trial.trains[index].stops=suggestion.adjustedStops
+        for suggestion in plan.adjustments {
+            guard let index=trial.trains.firstIndex(where:{$0.id==suggestion.trainID && $0.number==suggestion.train}),
+                  trial.trains[index].stops==suggestion.originalStops,
+                  suggestion.originalStops.count==suggestion.adjustedStops.count else{return nil}
+            trial.trains[index].stops=suggestion.adjustedStops
+        }
         trial.trains.append(proposed)
-        guard clear(trial,trial.trains[index]),clear(trial,proposed) else{return nil}
+        let affected=Set(plan.adjustments.map(\.trainID)+[proposed.id])
+        guard trial.trains.filter({affected.contains($0.id)}).allSatisfy({clear(trial,$0)}) else{return nil}
         return trial
     }
 
