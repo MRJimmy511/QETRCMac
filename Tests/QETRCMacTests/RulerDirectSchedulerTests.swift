@@ -103,4 +103,20 @@ struct RulerDirectSchedulerTests {
         let none=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:59,forwardOnly:true))
         #expect(!none.originalFeasible && none.before == nil && none.after == nil)
     }
+    @MainActor @Test func existingTrainRulerUsesSameAllowancesWithoutInventingDwell() throws {
+        let start=try #require(TrainTimeValue(hours:7,minutes:0))
+        let first=TimetableStop(station:"甲",arrivalTime:.init(start),departureTime:.init(start),business:true,track:"1")
+        let old=Train(number:"S1",category:"S",origin:"甲",destination:"丁",color:.accentColor,stops:[first])
+        let workspace=DiagramWorkspace(document:.init(title:"",railways:[railway],pages:[],trains:[old]))
+        workspace.applyRuler(ruler,to:old.id)
+        let expected=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:[:],periodHours:24)
+        let result=try #require(workspace.document.trains.first)
+        #expect(result.stops.map(\.arrivalTime.seconds)==expected.map(\.arrivalTime.seconds))
+        #expect(result.stops.map(\.departureTime.seconds)==expected.map(\.departureTime.seconds))
+        #expect(result.stops.allSatisfy{!$0.hasStop})
+        #expect(result.stops.first?.track=="1")
+        workspace.selectedTrainID=old.id
+        workspace.greedyPlanSelectedTrain(using:ruler)
+        #expect(workspace.document.trains.first?.stops==result.stops)
+    }
 }

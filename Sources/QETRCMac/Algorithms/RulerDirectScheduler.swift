@@ -57,4 +57,50 @@ enum RulerDirectScheduler {
         guard result.first?.departureTime.seconds == initial else { throw Failure.time }
         return result
     }
+
+    /// Rebuild an existing local service with the same calculator as new
+    /// trains. Preserve the actual stop durations, notes and track records;
+    /// never confuse a ruler allowance with a dwell or extrapolate beyond
+    /// the selected train. A one-row seed needs an explicit destination.
+    static func rebuildExisting(_ train:Train,railway:Railway,ruler:Ruler,periodHours:Int) throws -> Train {
+        guard let first=train.stops.first,let last=train.stops.last,
+              let departure=first.departureTime.clock,
+              train.origin.isEmpty || train.origin==first.station else {throw Failure.route}
+        let destination=train.stops.count==1 ? train.destination:last.station
+        guard !destination.isEmpty,train.destination.isEmpty || train.destination==destination else {throw Failure.route}
+        let routeNames=route(railway:railway,origin:first.station,destination:destination).map{railway.stations[$0].name}
+        guard routeNames.count>=2,Set(train.stops.map(\.station)).count==train.stops.count else{throw Failure.route}
+        let positions=train.stops.compactMap{routeNames.firstIndex(of:$0.station)}
+        guard positions.count==train.stops.count,zip(positions,positions.dropFirst()).allSatisfy({$0<$1}) else{throw Failure.route}
+        func dwell(_ stop:TimetableStop)throws->Int64 {
+            guard let a=stop.arrivalTime.clock,let d=stop.departureTime.clock,
+                  let value=a.forwardWithinPeriod(to:d,periodHours:periodHours)?.seconds else {throw Failure.time}
+            return value
+        }
+        var durations:[String:Int64]=[:]
+        for stop in train.stops.dropFirst().dropLast() { durations[stop.station]=try dwell(stop) }
+        var table=try generate(railway:railway,ruler:ruler,origin:first.station,destination:destination,
+                               departure:departure,dwell:durations,periodHours:periodHours)
+        let originals=Dictionary(uniqueKeysWithValues:train.stops.map{($0.station,$0)})
+        for index in table.indices {
+            guard let old=originals[table[index].station] else{continue}
+            let generated=table[index]
+            var row=old
+            row.arrivalTime=old.arrivalTime.replacingClock(generated.arrivalTime.clock!)
+            row.departureTime=old.departureTime.replacingClock(generated.departureTime.clock!)
+            if index==0 {
+                guard let arrived=departure.shifted(bySeconds:-(try dwell(old)),periodHours:periodHours) else{throw Failure.time}
+                row.arrivalTime=old.arrivalTime.replacingClock(arrived)
+            } else if index==table.count-1 {
+                guard let left=generated.arrivalTime.clock?.shifted(bySeconds:try dwell(old),periodHours:periodHours) else{throw Failure.time}
+                row.departureTime=old.departureTime.replacingClock(left)
+            }
+            table[index]=row
+        }
+        guard TrainTimeCalculations.expand(table,periodHours:periodHours) != nil else{throw Failure.time}
+        var result=train;result.stops=table
+        if result.origin.isEmpty {result.origin=first.station}
+        if result.destination.isEmpty {result.destination=destination}
+        return result
+    }
 }

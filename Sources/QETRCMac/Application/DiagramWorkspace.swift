@@ -1068,8 +1068,9 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
 
     func applyRuler(_ ruler: Ruler, to trainID: Train.ID) {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }) else { return }
-        var candidate = document.trains[index]
-        guard RulerScheduler.apply(ruler: ruler, to: &candidate, periodHours: document.options.periodHours) else { status = "标尺时刻计算失败，未修改文档"; return }
+        let original=document.trains[index]
+        guard let candidate=try? RulerDirectScheduler.rebuildExisting(original,railway:activeRailway,ruler:ruler,periodHours:document.options.periodHours),
+              canRebuildOnActiveRailway(original) else {status="标尺时刻计算失败：请核实本线路内的起讫站、停站及标尺，未修改文档";return}
         guard candidate.stops != document.trains[index].stops || candidate.origin != document.trains[index].origin || candidate.destination != document.trains[index].destination else { return }
         session.performTransaction(.init("按标尺生成时刻表")) { document in document.trains[index] = candidate; return .changed }
         status = "已按标尺 \(ruler.name) 生成时刻表"
@@ -1431,19 +1432,45 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         greedyPlanSelectedTrain(using: ruler)
     }
 
+    private func canRebuildOnActiveRailway(_ train:Train)->Bool {
+        if let binding=bindingResult.trains[train.id] {
+            if binding.mode == .ambiguous {return false}
+            if binding.mode == .explicit {
+                guard binding.runs.count==1,binding.runs.first?.railwayID==activeRailway.id else{return false}
+            }
+        }
+        return true
+    }
+
     func greedyPlanSelectedTrain(using ruler: Ruler) {
-        guard let selectedTrainID, let index = document.trains.firstIndex(where: { $0.id == selectedTrainID }) else { return }
-        var candidate = document
-        guard let result = GreedyPlanner.plan(trainID: selectedTrainID, ruler: ruler, in: &candidate,
-            earliestDeparture: document.trains[index].stops.first?.departure ?? 0, railwayID: activeRailway.id,headwayRules:activeRailway.headwayRules ?? .legacyDiagnostic) else {
-            status = "贪心排图未生成完整安全候选，原时刻表未改变"; return
+        guard let selectedTrainID,let index=document.trains.firstIndex(where:{$0.id==selectedTrainID}) else{return}
+        let original=document.trains[index],rail=activeRailway,hours=document.options.periodHours
+        guard canRebuildOnActiveRailway(original),
+              var proposed=try? RulerDirectScheduler.rebuildExisting(original,railway:rail,ruler:ruler,periodHours:hours) else {
+            status="贪心排图需要完整本线标尺及明确起讫站；原时刻表未改变。";return
         }
-        let updated = candidate.trains[index]
-        let changed = session.performTransaction(.init("贪心排图")) { document in
-            guard document.trains[index].stops != updated.stops else { return .unchanged }
-            document.trains[index] = updated; return .changed
+        var base=document;base.trains.remove(at:index)
+        let rule=rail.headwayRules ?? .legacyDiagnostic
+        guard let options=RulerDepartureAdvice.verifiedSuggestion(document:base,railway:rail,proposed:proposed,rule:rule) else {
+            status="线路数据不足，无法核验完整运行线；原时刻表未改变。";return
         }
-        status = changed ? "按标尺 \(ruler.name) 贪心排图完成：\(TrainTimeCalculations.display(result.departureSeconds))，事件推线 \(result.attempts) 步" : "排图结果与当前时刻表一致"
+        let offset:Int64
+        if options.originalFeasible {offset=0}
+        else if let nearest=[options.after,options.before].compactMap({$0}).min(by:{abs($0)<abs($1)}) {offset=nearest}
+        else {
+            if let advice=ExistingTrainAdjustmentAdvice.suggest(document:base,railway:rail,proposed:proposed) {
+                status="30分钟内无保持停站的候选；建议 \(advice.train) 在 \(advice.station) 延长停车 \(advice.waitSeconds) 秒。原车未修改。"
+            } else {status="30分钟内无保持停站的候选，原时刻表未改变。可在自动排图窗口调整发车范围。"}
+            return
+        }
+        guard let shifted=RulerDepartureAdvice.shift(table:proposed.stops,by:offset,periodHours:hours) else{return}
+        proposed.stops=shifted
+        let changed=session.performTransaction(.init("贪心排图（锁定停站）")) { doc in
+            guard doc.trains[index].stops != proposed.stops || doc.trains[index].origin != proposed.origin || doc.trains[index].destination != proposed.destination else{return .unchanged}
+            doc.trains[index]=proposed;return .changed
+        }
+        let description=offset==0 ? "原发车时刻" : (offset<0 ? "提前 \(-offset) 秒" : "延后 \(offset) 秒")
+        status=changed ? "按标尺 \(ruler.name) 贪心排图完成，\(description)，停站方案不变。" : "排图结果与当前时刻表一致"
     }
 
     func setRailwayHeadwayRules(railwayID:UUID,rules:RailwayHeadwayRules?) {
