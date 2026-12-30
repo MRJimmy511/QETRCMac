@@ -114,7 +114,7 @@ struct RulerPaintView: View {
                 Text("\(avoidConflicts ? "贪心候选" : "理论时刻")预览：同向交叉 \(preview.same)、对向交叉 \(preview.opposite)、待核 \(preview.pending)\(preview.truncated ? "（明细截断，至少）" : "")。结果不代表具备实际开行条件。")
                     .font(.caption).foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? .orange : .secondary)
                 if let adjustment=preview.adjustment {
-                    Text("采纳后将同时调整 \(adjustment.trainNumbers) 和生成本车；新车停站及运行时分不变。铺画后可保存或一次撤销。")
+                    Text(adjustment.removal != nil ? "确定后将取消所列既有运行线并生成本车；请先核对影响。可一次撤销，不自动保存。" : "确定后同时调整 \(adjustment.trainNumbers) 和生成本车；新车停站及运行时分不变。可一次撤销。")
                         .font(.caption.bold()).foregroundStyle(.orange)
                 }
                 if !preview.advice.isEmpty { Text(preview.advice).font(.caption).foregroundStyle(.secondary) }
@@ -272,8 +272,8 @@ struct RulerPaintView: View {
                         for offset in combinedOffsets {
                             guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                             var candidate=proposed;candidate.stops=shifted
-                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate),
-                               best == nil || (plan.adjustments.count,plan.totalWait)<(best!.plan.adjustments.count,best!.plan.totalWait) {
+                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate,allowRemoval:true),
+                               best == nil || ExistingTrainAdjustmentAdvice.Plan.preferred(plan,best!.plan) {
                                 best=(offset,plan)
                             }
                         }
@@ -281,15 +281,19 @@ struct RulerPaintView: View {
                     if let best,let shifted=RulerDepartureAdvice.shift(table:planned,by:best.offset,periodHours:periodHours) {
                         let plan=best.plan
                         table=shifted;selectedShift=best.offset;adjustment=plan
-                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；调整 \(plan.adjustments.count) 趟既有车，总调整 \(plan.totalWait) 秒。"
+                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；影响 \(plan.affectedCount) 趟既有车，总时刻调整 \(plan.totalWait) 秒。"
                         for item in plan.adjustments {
                             let direction=item.waitSeconds<0 ? "提前":"延后"
                             let prefix=item.prefixShiftSeconds<0 ? "；本站到达及前序事件提前 \(abs(item.prefixShiftSeconds)) 秒" : (item.prefixShiftSeconds>0 ? "；本站到达及前序事件延后 \(item.prefixShiftSeconds) 秒" : "")
                             advice += "\n\(item.train) 在 \(item.station) 出发\(direction) \(abs(item.waitSeconds)) 秒，\(time(item.oldDeparture)) → \(time(item.newDeparture))，后续事件等量\(direction)\(prefix)。"
                         }
+                        if let removal=plan.removal {
+                            let routes=removal.routingNames.isEmpty ? "无关联交路" : "关联交路："+removal.routingNames.joined(separator:"、")+"（保留为虚拟节点）"
+                            advice += "\n取消运行线 \(removal.train)：\(removal.origin) → \(removal.destination)，\(removal.originalStops.count) 个时刻记录；\(routes)。"
+                        }
                         advice += "\n新车及所有调整列车已完整复核。"
                     } else {
-                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到最多三趟既有列车联动、同时满足本图约束的方案。"
+                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到满足全部约束的联动或单车取消方案（达到搜索预算时不代表全局无解）。"
                         return
                     }
                 }

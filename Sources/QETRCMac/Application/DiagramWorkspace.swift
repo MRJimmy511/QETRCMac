@@ -348,7 +348,9 @@ final class DiagramWorkspace {
                 return .changed
             }) else{return false}
             selectedTrainID=train.id
-            status="已铺画 \(train.number)，并调整 \(adjustment.trainNumbers)；尚未保存，可一次撤销。"
+            let changed=adjustment.adjustments.isEmpty ? "" : "，并调整 \(adjustment.trainNumbers)"
+            let cancelled=adjustment.removal.map{"，取消 \($0.train)"} ?? ""
+            status="已铺画 \(train.number)\(changed)\(cancelled)；尚未保存，可一次撤销。"
         } else if !appendNewTrain(train) {return false}
         windowState.trainRevealRequest=UUID()
         windowState.viewportRequest = .init(action:.revealTrain(train.id))

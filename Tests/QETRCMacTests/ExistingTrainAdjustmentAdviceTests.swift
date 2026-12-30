@@ -100,4 +100,47 @@ struct ExistingTrainAdjustmentAdviceTests {
         let adopted=try #require(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:doc))
         #expect(adopted.trains.last?.stops==new.stops)
     }
+
+    @MainActor @Test func removalPlanIsExplicitAtomicAndRetainsVirtualRouting() throws {
+        var rail=Railway(name:"取消测试",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false)])
+        rail.headwayRules = .highDensityMetro
+        let old=Train(number:"S1",category:"S",origin:"甲",destination:"乙",color:.blue,
+                      stops:[.init(station:"甲",arrival:480,departure:480),.init(station:"乙",arrival:485,departure:485)])
+        let new=Train(number:"S2",category:"S",origin:"甲",destination:"乙",color:.blue,stops:old.stops)
+        let routing=TrainRouting(name:"车底1",model:"",owner:"",note:"",entries:[.init(trainNumber:"S1",link:false,virtual:false)])
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old],routings:[routing])
+        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:1,maxTrials:30,allowRemoval:false)==nil)
+        let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:1,maxTrials:30,allowRemoval:true))
+        #expect(plan.removal?.train=="S1" && plan.adjustments.isEmpty)
+        #expect(plan.removal?.routingNames==["车底1"])
+        let workspace=DiagramWorkspace(document:doc)
+        let saved=workspace.session.savedStateID
+        #expect(workspace.commitRulerPaint(new,documentID:workspace.session.documentID,revision:workspace.session.revision,adjustmentPlan:plan))
+        #expect(workspace.document.trains.map(\.number)==["S2"])
+        #expect(workspace.document.routings.first?.entries.first?.virtual==true)
+        #expect(workspace.session.savedStateID==saved && workspace.session.isDirty)
+        workspace.undo()
+        #expect(workspace.document.trains.map(\.number)==["S1"])
+        #expect(workspace.document.routings.first?.entries.first?.virtual==false)
+        #expect(!workspace.session.isDirty)
+    }
+
+    @Test func permitsMoreThanFiveAffectedTrainsWhenBudgetAllows() throws {
+        var rail=Railway(name:"长联动",stations:(0...12).map{Station(name:"站\($0)",kilometer:Double($0),prevSingle:false)})
+        rail.headwayRules = .highDensityMetro
+        func stop(_ i:Int,_ a:Int64,_ d:Int64)->TimetableStop {
+            .init(station:"站\(i)",arrivalTime:.init(TrainTimeValue(secondsSinceStart:a)!),departureTime:.init(TrainTimeValue(secondsSinceStart:d)!))
+        }
+        let new=Train(number:"NEW",category:"S",origin:"站0",destination:"站12",color:.blue,
+            stops:(0...12).map{let t=25200+180*Int64($0);return stop($0,t,t)})
+        let olds=(0..<6).map{ i -> Train in
+            let n=i*2,base=25200+360*Int64(i)
+            return Train(number:"S\(i)",category:"S",origin:"站\(n)",destination:"站\(n+2)",color:.blue,
+                stops:[stop(n,base-780,base-780),stop(n+1,base-600,base+200),stop(n+2,base+380,base+380)])
+        }
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:olds)
+        let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxTrials:240,beamWidth:5))
+        #expect(plan.adjustments.count==6 && plan.removal==nil)
+        #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:doc) != nil)
+    }
 }
