@@ -42,6 +42,7 @@ struct RulerPaintView: View {
     }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
+            if preview == nil {
             Text("输入车次与发车计划，自动计算到达时间").font(.headline)
             HStack {
                 TextField("新车次号",text:$number).textFieldStyle(.roundedBorder).frame(width:175)
@@ -91,7 +92,10 @@ struct RulerPaintView: View {
             }
             Text(avoidConflicts && useDepartureWindow ? "在所选发车范围内寻找保持停站方案的最早可行运行线；终到按标尺计算。" : "只指定发车时刻。按方向和标尺计算终到，起终点及停车站计入相应起停附加；未勾选的中间站均通过。").font(.caption).foregroundStyle(.secondary)
             if rail.rulers.isEmpty { Text("该线路没有可排图的文件标尺，请先录入或生成标尺。").foregroundStyle(.orange) }
+            }
             if let preview {
+                Text("确认排图方案").font(.title2.bold())
+                Text("\(preview.train.number) · \(origin) → \(destination)").font(.headline)
                 HStack {
                     Text("发车 \(time(preview.train.stops.first?.departureTime.seconds))")
                     if avoidConflicts { Text(preview.departureShift < 0 ? "提前 \(-preview.departureShift) 秒" : "顺延 \(preview.departureShift) 秒").foregroundColor(preview.departureShift == 0 ? Color.secondary : Color.orange) }
@@ -100,14 +104,46 @@ struct RulerPaintView: View {
                     Spacer()
                     Button("返回调整") { invalidate() }
                 }
-                Text("\(avoidConflicts ? "贪心候选" : "理论时刻")预览：同向交叉 \(preview.same)、对向交叉 \(preview.opposite)、待核 \(preview.pending)\(preview.truncated ? "（明细截断，至少）" : "")。结果不代表具备实际开行条件。")
-                    .font(.caption).foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? .orange : .secondary)
+                .font(.headline)
                 if let adjustment=preview.adjustment {
-                    Text("确定后同时调整 \(adjustment.trainNumbers) 和生成本车；新车停站及运行时分不变。可一次撤销。")
-                        .font(.caption.bold()).foregroundStyle(.orange)
+                    GroupBox {
+                        VStack(alignment:.leading,spacing:10) {
+                            HStack {
+                                Image(systemName:"exclamationmark.triangle.fill").foregroundStyle(.orange)
+                                Text("需要调整 \(adjustment.affectedCount) 趟既有列车").font(.headline)
+                                Spacer()
+                                Text("总调整量 \(adjustment.totalWait) 秒").monospacedDigit().fontWeight(.semibold)
+                            }
+                            ScrollView {
+                                VStack(alignment:.leading,spacing:12) {
+                                    ForEach(adjustment.adjustments,id:\.trainID) { item in
+                                        VStack(alignment:.leading,spacing:4) {
+                                            Text(item.train).font(.headline).foregroundStyle(.primary)
+                                            Text(item.summary).font(.body).fixedSize(horizontal:false,vertical:true)
+                                        }.frame(maxWidth:.infinity,alignment:.leading)
+                                        if item.trainID != adjustment.adjustments.last?.trainID {Divider()}
+                                    }
+                                }.frame(maxWidth:.infinity,alignment:.leading)
+                            }.frame(minHeight:65,maxHeight:adjustment.affectedCount>2 ? 205:145)
+                            Text("确定后同时应用既有列车调整和新增运行线，可一次撤销；文件 → 保存才写入文件。")
+                                .font(.callout).foregroundStyle(.primary).fixedSize(horizontal:false,vertical:true)
+                        }.padding(5)
+                    }
+                } else if !preview.advice.isEmpty {
+                    Text(preview.advice).font(.body).fixedSize(horizontal:false,vertical:true)
                 }
-                if !preview.advice.isEmpty { Text(preview.advice).font(.caption).foregroundStyle(.secondary) }
-                if !preview.headwayMessage.isEmpty { Text(preview.headwayMessage).font(.caption).foregroundStyle(.secondary) }
+                HStack(spacing:8) {
+                    Image(systemName:preview.same+preview.opposite+preview.pending == 0 ? "checkmark.circle.fill":"exclamationmark.triangle.fill")
+                    Text("同向交叉 \(preview.same) · 对向交叉 \(preview.opposite) · 待核 \(preview.pending)")
+                        .font(.body.weight(.semibold))
+                }.foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? Color.orange : Color.green)
+                if !preview.headwayMessage.isEmpty {Text(preview.headwayMessage).font(.callout).fixedSize(horizontal:false,vertical:true)}
+                DisclosureGroup("冲突分析与复核明细") {
+                    ScrollView {VStack(alignment:.leading,spacing:6) {
+                        Text(preview.advice).font(.callout).fixedSize(horizontal:false,vertical:true)
+                        Text("结果仅为运行图规划校核，不代表具备实际开行条件。\(preview.truncated ? "明细截断。":"")").font(.callout).foregroundStyle(.secondary)
+                    }.frame(maxWidth:.infinity,alignment:.leading)}.frame(maxHeight:125)
+                }
                 Table(Array(preview.train.stops.enumerated()).map { Row(index:$0.offset,stop:$0.element) }) {
                     TableColumn("车站") { Text($0.stop.station) }
                     TableColumn("到达") { Text(time($0.stop.arrivalTime.seconds)).monospacedDigit() }
@@ -135,13 +171,13 @@ struct RulerPaintView: View {
                 }
             }
             if !message.isEmpty {
-                ScrollView { Text(message).foregroundStyle(.red).font(.caption).frame(maxWidth:.infinity,alignment:.leading) }
+                ScrollView { Text(message).foregroundStyle(.red).font(.body).frame(maxWidth:.infinity,alignment:.leading) }
                     .frame(maxHeight:120)
             }
             if isSearching {
                 HStack(spacing:8) {
                     ProgressView().controlSize(.small)
-                    Text("正在搜索发车时刻与既有列车调整方案…").font(.caption)
+                    Text("正在搜索发车时刻与既有列车调整方案…").font(.body.weight(.medium))
                 }.foregroundStyle(.secondary)
             }
             Divider()

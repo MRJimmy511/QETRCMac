@@ -15,12 +15,33 @@ enum ExistingTrainAdjustmentAdvice {
         let prefixShiftSeconds:Int64
         let oldDeparture:Int64
         let newDeparture:Int64
+        var jointOffsets:[Int64]?=nil
+        var adjustmentCost:Int64 {
+            if let offsets=jointOffsets,let first=offsets.first {
+                return abs(first)+zip(offsets,offsets.dropFirst()).reduce(0){$0+abs($1.1-$1.0)}
+            }
+            return abs(prefixShiftSeconds)+abs(waitSeconds-prefixShiftSeconds)
+        }
+        var summary:String {
+            func change(_ value:Int64)->String {value==0 ? "恢复原时刻":(value<0 ? "提前 \(abs(value)) 秒":"延后 \(value) 秒")}
+            if let offsets=jointOffsets,let first=offsets.first {
+                var parts:[String]=[]
+                if first != 0 {parts.append("始发时刻\(change(first))")}
+                for i in offsets.indices.dropFirst() where offsets[i] != offsets[i-1] {
+                    let dwell=offsets[i]-offsets[i-1]
+                    parts.append("\(originalStops[i].station) 停车\(dwell>0 ? "增加":"缩短") \(abs(dwell)) 秒，后续时刻\(change(offsets[i]))")
+                }
+                return parts.joined(separator:"；")
+            }
+            let prefix=prefixShiftSeconds==0 ? "":"；本站到达及前序事件\(change(prefixShiftSeconds))"
+            return "在 \(station) 出发\(change(waitSeconds))，\(TrainTimeCalculations.display(oldDeparture)) → \(TrainTimeCalculations.display(newDeparture))，后续事件等量\(change(waitSeconds))\(prefix)"
+        }
     }
 
     struct Plan:Equatable {
         let adjustments:[Suggestion]
         var totalWait:Int64 { adjustments.reduce(0){sum,item in
-            sum+max(abs(item.waitSeconds),abs(item.prefixShiftSeconds),abs(item.waitSeconds-item.prefixShiftSeconds))
+            sum+item.adjustmentCost
         } }
         var affectedCount:Int { adjustments.count }
         var changedEventCount:Int {
@@ -196,6 +217,7 @@ enum ExistingTrainAdjustmentAdvice {
                 var candidates:[Suggestion]=[]
                 var exactWhole:[Suggestion]=[]
                 var overtakingWaits:[Suggestion]=[]
+                var joint:[Suggestion]=[]
                 for id in ranked.prefix(5) {
                     guard let source=state.document.trains.first(where:{$0.id==id}),let b=blockers[id],
                           source.stops.contains(where:{b.stations.contains($0.station)}) else{continue}
@@ -242,6 +264,16 @@ enum ExistingTrainAdjustmentAdvice {
                             if let item=adjusted(source,position:i,delta:delay,forcedPrefix:advance) {overtakingWaits.append(item)}
                         }
                     }
+                    // Solve the origin shift and all booked dwell changes on the
+                    // same path, against the new train and already adjusted trains.
+                    let focusIDs=Set(state.adjustments.map(\.trainID)+[proposed.id])
+                    let focus=state.document.trains.filter{focusIDs.contains($0.id)}
+                    for result in JointExistingTrainTiming.candidates(source:source,focus:focus,railway:railway,periodHours:document.options.periodHours,maxShift:maxWait) {
+                        let pos=result.offsets.indices.dropFirst().first(where:{result.offsets[$0] != result.offsets[$0-1]}) ?? 0
+                        guard let old=source.stops[pos].departureTime.seconds,let new=result.stops[pos].departureTime.seconds else{continue}
+                        let item=Suggestion(train:source.number,trainID:source.id,originalStops:source.stops,adjustedStops:result.stops,station:source.stops[pos].station,waitSeconds:result.offsets[pos],prefixShiftSeconds:result.offsets[max(0,pos-1)],oldDeparture:old,newDeparture:new,jointOffsets:result.offsets)
+                        joint.append(item)
+                    }
                     // Every booked intermediate stop participates in candidate
                     // generation, not just two near the reported conflict. A
                     // later stop can also change a propagated prefix shift.
@@ -269,7 +301,9 @@ enum ExistingTrainAdjustmentAdvice {
                 let waits=Array(overtakingWaits.filter{!exact.contains($0)}.prefix(max(1,beamWidth)))
                 // Local overtakes are tested first; retain exact whole-train
                 // alternatives and enough general actions for propagated conflicts.
-                let reserved=waits+exact
+                joint.sort{($0.adjustmentCost,$0.train)<($1.adjustmentCost,$1.train)}
+                let combined=Array(joint.filter{item in !(waits+exact).contains(where:{$0.trainID==item.trainID && $0.adjustedStops==item.adjustedStops})}.prefix(max(1,beamWidth)))
+                let reserved=waits+exact+combined
                 let timings=reserved+Array(candidates.filter{!reserved.contains($0)}.prefix(max(0,beamWidth*3-reserved.count)))
                 for item in timings {
                     if Task.isCancelled {return nil}
@@ -277,7 +311,7 @@ enum ExistingTrainAdjustmentAdvice {
                     var all=state.adjustments;all.append(item)
                     let plan=Plan(adjustments:all)
                     guard plan.affectedCount<=depthLimit else{continue}
-                    let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):\($0.station):\($0.waitSeconds):\($0.prefixShiftSeconds)"}.joined(separator:"|")
+                    let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):"+$0.adjustedStops.map{"\($0.arrivalTime.seconds ?? -1)/\($0.departureTime.seconds ?? -1)"}.joined(separator:",")}.joined(separator:"|")
                     guard seen.insert(signature).inserted else{continue}
                     var trial=state.document
                     guard let i=trial.trains.firstIndex(where:{$0.id==item.trainID}) else{continue}

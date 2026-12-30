@@ -8,9 +8,9 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 
 ## 下载与安装
 
-**最新版本为 1.1.2。** 智能标尺推定可分别指定起车、停车附加，或由列车自动推定；支持直接输入余量时间（默认0秒），以及固定启停下的机动余量估计和5/10/15秒方案比较。可按实际运行时分识别多套标尺，通过「线路 → 查看标尺」对照文件与拟合标尺并切换左栏标尺。线路编辑支持上下行分设站，新建列车支持 2026 版车次字头。
+**最新版本为 1.2.0。** 新增统一的列车创建与自动排图入口，可指定发车时刻或发车范围、起讫站和停车计划。贪心排图支持车站与追踪间隔、会让和越行权限，并联合求解既有列车的整体平移及多站停车时间。可预览、确定或撤销调整方案，不自动删除任何既有运行线。保留 1.1.2 的智能标尺推定与查看功能。
 
-[下载 1.1.2 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.1.2/qETRC-macOS-1.1.2.dmg) · [1.1.2 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.1.2)
+[下载 1.2.0 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.2.0/qETRC-macOS-1.2.0.dmg) · [1.2.0 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.2.0)
 
 打开 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
 

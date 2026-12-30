@@ -115,11 +115,9 @@ enum RulerPaintPlanner {
                     if let best,let shifted=RulerDepartureAdvice.shift(table:planned,by:best.offset,periodHours:periodHours) {
                         let plan=best.plan
                         table=shifted;selectedShift=best.offset;adjustment=plan
-                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；影响 \(plan.affectedCount) 趟既有车，总时刻调整 \(plan.totalWait) 秒。"
+                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；影响 \(plan.affectedCount) 趟既有车，总调整量 \(plan.totalWait) 秒。"
                         for item in plan.adjustments {
-                            let direction=item.waitSeconds<0 ? "提前":"延后"
-                            let prefix=item.prefixShiftSeconds<0 ? "；本站到达及前序事件提前 \(abs(item.prefixShiftSeconds)) 秒" : (item.prefixShiftSeconds>0 ? "；本站到达及前序事件延后 \(item.prefixShiftSeconds) 秒" : "")
-                            advice += "\n\(item.train) 在 \(item.station) 出发\(direction) \(abs(item.waitSeconds)) 秒，\(time(item.oldDeparture)) → \(time(item.newDeparture))，后续事件等量\(direction)\(prefix)。"
+                            advice += "\n\(item.train)：\(item.summary)。"
                         }
                         advice += "\n新车及所有调整列车已完整复核。"
                     } else {

@@ -1473,7 +1473,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         else if let nearest=[options.after,options.before].compactMap({$0}).min(by:{abs($0)<abs($1)}) {offset=nearest}
         else {
             if let advice=ExistingTrainAdjustmentAdvice.suggest(document:base,railway:rail,proposed:proposed) {
-                status="指定发车时刻存在冲突；建议 \(advice.train) 在 \(advice.station) \(advice.waitSeconds<0 ? "提前":"延后")出发 \(abs(advice.waitSeconds)) 秒。原车未修改。"
+                status="指定发车时刻存在冲突；建议 \(advice.train)：\(advice.summary)。原车未修改。"
             } else {status="指定发车时刻存在冲突，原时刻表未改变。可在自动排图窗口指定发车范围。"}
             return
         }
