@@ -142,10 +142,13 @@ struct RulerPaintView: View {
                     }
                 }
             }
+            if !message.isEmpty {
+                ScrollView { Text(message).foregroundStyle(.red).font(.caption).frame(maxWidth:.infinity,alignment:.leading) }
+                    .frame(maxHeight:120)
+            }
             Divider()
             HStack {
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
-                Text(message).foregroundStyle(.red).font(.caption)
                 Spacer()
                 if let preview {
                     Button("确认生成列车") {
@@ -193,8 +196,21 @@ struct RulerPaintView: View {
                 let rule=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
                 guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
                 ruleForPreview=rule
+                var originalFits=false
+                var trialDoc=workspace.document
+                var trialRail=rail;trialRail.headwayRules=rule
+                if let i=trialDoc.railways.firstIndex(where:{$0.id==rail.id}) {trialDoc.railways[i].headwayRules=rule}
+                let proposed=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:planned)
                 if let suggestion=RulerDepartureAdvice.suggest(document:workspace.document,railway:rail,table:planned,gapSeconds:minGap,headwayRules:rule) {
-                    if suggestion.originalFeasible { advice="发车微调建议：原发车时刻按既定经停方案通过事件间隔初筛。可切换固定时刻查看。" }
+                    if suggestion.originalFeasible {
+                        var checked=trialDoc;checked.trains.append(proposed)
+                        let continuous=DiagramAnalysis.runningLineConflicts(in:checked,focusing:proposed.id)
+                        let station=DiagramAnalysis.configuredHeadwayConflicts(in:checked,railway:trialRail,focusing:proposed.id)
+                        originalFits=continuous.validPeriod && continuous.count==0 && continuous.bufferViolations==0 && continuous.uncertain==0 && station?.isEmpty==true &&
+                            StationOperationPolicy.violations(document:trialDoc,railway:trialRail,table:planned).isEmpty
+                        if originalFits {advice="贪心首个候选：原指定始发时间即可按标尺最快运行，未额外调整。"}
+                        else {advice="原时刻通过事件初筛，但独立连续运行线校核未通过。"}
+                    }
                     else {
                         func proposal(_ delta:Int64?)->String {
                             guard let delta,let shifted=clock.shifted(bySeconds:delta,periodHours:periodHours) else{return "30分钟内未找到"}
@@ -203,25 +219,34 @@ struct RulerPaintView: View {
                         advice="发车微调建议（事件间隔初筛）：提前 \(proposal(suggestion.before))；延后 \(proposal(suggestion.after))。可返回调整后复验。"
                     }
                 }
-                let route=path
-                let configuration=Dictionary(uniqueKeysWithValues:route.compactMap{ index -> (Int,GreedyPaintEngine.StationConfig)? in
-                    let name=rail.stations[index].name
-                    guard let seconds=durations[name] else {return nil}
-                    return (index,.init(stopSeconds:seconds))
-                })
-                let request=GreedyPaintEngine.Request(railway:rail,ruler:ruler,direction:route.first!<route.last! ? 0:1,
-                    start:route.first!,end:route.last!,anchor:route.first!,anchorTime:clock,
-                    localStarting:true,localTerminal:true,stations:configuration,gapSeconds:minGap,headwayRules:rule)
-                guard let result=GreedyPaintEngine(document:workspace.document,request:request)?.paint(),
-                      result.status == .complete,
-                      result.stops.map(\.station) == table.map(\.station) else {message="贪心排图未找到完整候选。"+(advice.isEmpty ? "可调整发车或间隔。":"\n"+advice);return}
-                // Legacy greedy may prolong a planned halt or introduce a
-                // technical halt. Display the difference; the user decides whether
-                // to accept it. Never silently turn it into a planned stop.
-                changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:result.stops,periodHours:periodHours) + RulerDepartureAdvice.runningChanges(planned:planned,actual:result.stops,periodHours:periodHours)
-                let restrictions=StationOperationPolicy.violations(document:workspace.document,railway:rail,table:result.stops)
-                guard restrictions.isEmpty else{message=restrictions.joined(separator:"；")+"。"+advice;return}
-                table=result.stops
+                if !originalFits {
+                    if let suggestion=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:proposed) {
+                        advice += "\n既有列车调整建议（不自动执行）：\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
+                    } else {
+                        advice += "\n有限试算未找到可单独延长既有一趟列车停车、同时满足本图约束的方案。"
+                    }
+                }
+                if !originalFits {
+                    let route=path
+                    let configuration=Dictionary(uniqueKeysWithValues:route.compactMap{ index -> (Int,GreedyPaintEngine.StationConfig)? in
+                        let name=rail.stations[index].name
+                        guard let seconds=durations[name] else {return nil}
+                        return (index,.init(stopSeconds:seconds))
+                    })
+                    let request=GreedyPaintEngine.Request(railway:rail,ruler:ruler,direction:route.first!<route.last! ? 0:1,
+                        start:route.first!,end:route.last!,anchor:route.first!,anchorTime:clock,
+                        localStarting:true,localTerminal:true,stations:configuration,gapSeconds:minGap,headwayRules:rule)
+                    guard let result=GreedyPaintEngine(document:workspace.document,request:request)?.paint(),
+                          result.status == .complete,
+                          result.stops.map(\.station) == table.map(\.station) else {message="贪心排图未找到完整候选。"+(advice.isEmpty ? "可调整发车或间隔。":"\n"+advice);return}
+                    // Legacy greedy may prolong a planned halt or introduce a
+                    // technical halt. Display the difference; the user decides whether
+                    // to accept it. Never silently turn it into a planned stop.
+                    changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:result.stops,periodHours:periodHours) + RulerDepartureAdvice.runningChanges(planned:planned,actual:result.stops,periodHours:periodHours)
+                    let restrictions=StationOperationPolicy.violations(document:workspace.document,railway:rail,table:result.stops)
+                    guard restrictions.isEmpty else{message=restrictions.joined(separator:"；")+"。"+advice;return}
+                    table=result.stops
+                }
             }
             var train=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:table)
             train.applyCategory(category)

@@ -22,6 +22,7 @@ struct RunningLineReport: Sendable {
         let firstID,secondID:UUID
         let first,second:String
         let gapSeconds:Double
+        let firstLeft,firstRight,secondLeft,secondRight:Double
         let clearanceSeconds:Int64
         let trackingSeconds:Int64
         var alarm:Bool {gapSeconds < Double(clearanceSeconds)}
@@ -212,7 +213,7 @@ struct RunningLineInput: Sendable {
                 if closest < Double(line.clearance)-epsilon {report.bufferAlarms += 1}
                 if report.bufferDetails.count<RunningLineReport.detailLimit {
                     let first=services[a.train],second=services[b.train]
-                    report.bufferDetails.append(.init(id:report.bufferViolations,railway:line.name,from:line.names[edge.left],to:line.names[edge.right],firstID:first.id,secondID:second.id,first:first.name,second:second.name,gapSeconds:closest,clearanceSeconds:line.clearance,trackingSeconds:required))
+                    report.bufferDetails.append(.init(id:report.bufferViolations,railway:line.name,from:line.names[edge.left],to:line.names[edge.right],firstID:first.id,secondID:second.id,first:first.name,second:second.name,gapSeconds:closest,firstLeft:a.left,firstRight:a.right,secondLeft:b.left,secondRight:b.right,clearanceSeconds:line.clearance,trackingSeconds:required))
                 }
             }
         }
