@@ -143,4 +143,22 @@ struct ExistingTrainAdjustmentAdviceTests {
         #expect(plan.adjustments.count==6 && plan.removal==nil)
         #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:doc) != nil)
     }
+    @Test func exactWholeTrainShiftIsNotCrowdedOutBySampledTimingActions() throws {
+        var rail=Railway(name:"整体平移",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false)])
+        rail.headwayRules = .init(trackingSeconds:30,stationClearanceSeconds:30)
+        func stop(_ name:String,_ t:Int64)->TimetableStop {
+            .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:t)!),departureTime:.init(TrainTimeValue(secondsSinceStart:t)!))
+        }
+        let old=Train(number:"S1",category:"S",origin:"甲",destination:"乙",color:.blue,stops:[stop("甲",25080),stop("乙",25680)])
+        let express=Train(number:"S2",category:"S",origin:"甲",destination:"乙",color:.blue,stops:[stop("甲",25200),stop("乙",25400)])
+        let following=Train(number:"S3",category:"S",origin:"甲",destination:"乙",color:.blue,stops:[stop("甲",25542),stop("乙",26142)])
+        let doc=DiagramDocument(title:"整体平移",railways:[rail],pages:[],trains:[old,following])
+        let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:express,maxTrials:1,beamWidth:1))
+        #expect(plan.removal==nil && plan.adjustments.count==1)
+        #expect(plan.adjustments.first?.train=="S1")
+        #expect(plan.adjustments.first?.waitSeconds==150 && plan.adjustments.first?.prefixShiftSeconds==150)
+        let result=try #require(ExistingTrainAdjustmentAdvice.applying(plan,proposed:express,to:doc))
+        #expect(result.trains.count==3 && result.trains[1].stops==following.stops && result.trains.last?.stops==express.stops)
+    }
+
 }

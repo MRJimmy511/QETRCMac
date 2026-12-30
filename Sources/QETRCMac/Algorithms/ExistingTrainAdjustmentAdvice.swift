@@ -188,9 +188,25 @@ enum ExistingTrainAdjustmentAdvice {
                 let (_,blockers)=measure(state)
                 let ranked=blockers.keys.sorted{(min(blockers[$0]!.minimumDelay,blockers[$0]!.minimumAdvance),$0.uuidString)<(min(blockers[$1]!.minimumDelay,blockers[$1]!.minimumAdvance),$1.uuidString)}
                 var candidates:[Suggestion]=[]
+                var exactWhole:[Suggestion]=[]
                 for id in ranked.prefix(5) {
                     guard let source=state.document.trains.first(where:{$0.id==id}),let b=blockers[id],
                           let boundary=source.stops.firstIndex(where:{b.stations.contains($0.station)}), boundary<source.stops.count else{continue}
+                    // A whole-train move can be farther from the original time
+                    // than the local dwell/shift heuristic. Search all allowed
+                    // seconds using the exact event-axis mask before ranking
+                    // the sampled timing actions. Audit the complete plan below.
+                    if depth==0, let rule=railway.headwayRules,
+                       source.stops.allSatisfy({TrainRailwayBinding.stationIndex(named:$0.station,on:railway) != nil}) {
+                        var without=state.document
+                        without.trains.removeAll(where:{$0.id==source.id})
+                        if let slots=RulerDepartureAdvice.verifiedSuggestion(document:without,railway:railway,proposed:source,
+                            rule:rule,windowSeconds:Int(min(maxWait,Int64(Int.max)))) {
+                            for delta in [slots.before,slots.after].compactMap({$0}) {
+                                if let candidate=adjusted(source,position:0,delta:delta) {exactWhole.append(candidate)}
+                            }
+                        }
+                    }
                     let positions=Array(source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed().prefix(2))
                     let positive=Set([b.minimumDelay,b.minimumDelay+15,b.minimumDelay+30,b.minimumDelay+60,b.minimumDelay+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
                     let negative=Set([b.minimumAdvance,b.minimumAdvance+15,b.minimumAdvance+30,b.minimumAdvance+60,b.minimumAdvance+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
@@ -217,7 +233,13 @@ enum ExistingTrainAdjustmentAdvice {
                 } else {removals=[]}
                 // Interleave action classes, not just timing candidates, so
                 // tight budgets still explore both paths where possible.
-                let timings=Array(candidates.prefix(beamWidth*3)),cancellations=Array(removals.prefix(3))
+                exactWhole.sort{(abs($0.waitSeconds),$0.train)<(abs($1.waitSeconds),$1.train)}
+                // Reserve actual verified full-shift candidates a place in the
+                // bounded action list; small sampled deltas must not crowd out
+                // a feasible origin move (e.g. shifting a following local train).
+                let exact=Array(exactWhole.prefix(max(1,beamWidth)))
+                let timings=exact+Array(candidates.filter{!exact.contains($0)}.prefix(max(0,beamWidth*3-exact.count)))
+                let cancellations=Array(removals.prefix(3))
                 for i in 0..<max(timings.count,cancellations.count) {
                     if i<timings.count {actions.append((timings[i],nil))}
                     if i<cancellations.count {actions.append((nil,cancellations[i]))}

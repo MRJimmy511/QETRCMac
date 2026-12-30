@@ -21,6 +21,7 @@ struct RulerPaintView: View {
     @State private var search = ""
     @State private var preview: Preview?
     @State private var message = ""
+    @State private var mayTryRemoval = false
     private struct Preview {
         let train: Train
         let docID: UUID
@@ -159,6 +160,9 @@ struct RulerPaintView: View {
                         else { message="文档已变化、车次已存在或方案复核未通过，请重新预览。"; self.preview=nil }
                     }.buttonStyle(.borderedProminent)
                 } else {
+                    if mayTryRemoval && avoidConflicts {
+                        Button("尝试取消既有列车") { prepare(allowRemoval:true) }.disabled(!canPreview)
+                    }
                     Button("预览排图") { prepare() }.disabled(!canPreview).keyboardShortcut(.defaultAction)
                 }
             }
@@ -184,9 +188,9 @@ struct RulerPaintView: View {
         .onChange(of:dwell) { invalidate() }
     }
     private struct Row: Identifiable { let index:Int; let stop:TimetableStop; var id:Int { index } }
-    private func invalidate() { preview=nil; message="" }
+    private func invalidate() { preview=nil; message=""; mayTryRemoval=false }
     private func time(_ seconds:Int64?) -> String { seconds.map(TrainTimeCalculations.display) ?? "—" }
-    private func prepare() {
+    private func prepare(allowRemoval:Bool=false) {
         invalidate()
         let n=number.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !workspace.document.trains.contains(where:{$0.number==n}) else {message="车次已存在。";return}
@@ -259,7 +263,7 @@ struct RulerPaintView: View {
                     // no arbitrary changes are made or claimed globally optimal.
                     let offsets=rangeMode ? Set((0...4).map{Int64(searchLimit)*Int64($0)/4}).sorted() : [Int64(0)]
                     var best:(offset:Int64,plan:ExistingTrainAdjustmentAdvice.Plan)?
-                    for offset in offsets {
+                    for offset in allowRemoval ? [] : offsets {
                         guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                         var candidate=proposed;candidate.stops=shifted
                         if let change=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:candidate),
@@ -272,7 +276,7 @@ struct RulerPaintView: View {
                         for offset in combinedOffsets {
                             guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                             var candidate=proposed;candidate.stops=shifted
-                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate,allowRemoval:true),
+                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate,allowRemoval:allowRemoval),
                                best == nil || ExistingTrainAdjustmentAdvice.Plan.preferred(plan,best!.plan) {
                                 best=(offset,plan)
                             }
@@ -293,7 +297,8 @@ struct RulerPaintView: View {
                         }
                         advice += "\n新车及所有调整列车已完整复核。"
                     } else {
-                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到满足全部约束的联动或单车取消方案（达到搜索预算时不代表全局无解）。"
+                        mayTryRemoval = true
+                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+(allowRemoval ? "\n有限试算未找到满足全部约束的联动或单车取消方案。" : "\n有限试算未找到保留全部既有列车的联动调整方案。若确有必要，可另点‘尝试取消既有列车’预览备选。")+"（达到搜索预算时不代表全局无解）。"
                         return
                     }
                 }
