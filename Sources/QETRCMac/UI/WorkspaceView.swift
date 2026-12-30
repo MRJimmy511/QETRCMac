@@ -48,6 +48,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isTimetableAdjustPresented) { TimetableAdjustView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTypeRulesPresented) { TypeRulesView(workspace: workspace) }
             .sheet(isPresented: $windowState.isTrainPrefixGuidePresented) { TrainPrefixGuideView() }
+            .sheet(isPresented: $windowState.isRulerPaintPresented) { RulerPaintView(workspace: workspace) }
             .sheet(isPresented: $windowState.isRulerInterpolationPresented) { RulerInterpolationView(workspace: workspace) }
             .sheet(isPresented: $windowState.isRulerCatalogPresented) { RulerCatalogSheet(workspace:workspace) }
             .sheet(isPresented: $windowState.isSmartRulerPresented) { SmartRulerView(workspace: workspace) }
@@ -124,6 +125,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("打开运行图…") { workspace.isImporting = true }
+                    Button("按标尺排图…") { workspace.windowState.isRulerPaintPresented = true }
                     Button("新增空白列车…") { workspace.windowState.newTrainMode = .blank }
                     Button("按照现有列车模板新增…") { workspace.windowState.newTrainMode = .template }
                         .disabled(workspace.document.trains.isEmpty)
@@ -489,7 +491,7 @@ private struct InspectorView: View {
                         ForEach(InspectorTimetableSnapshot(train: train).rows) { row in
                             let position = StationOrderPosition(workspace: workspace, ownerID: train.id,
                                                                 list: .timetable, index: row.index)
-                            TimetableStopEditor(stop: row.stop, periodHours: workspace.document.options.periodHours) {
+                            TimetableStopEditor(stop: row.stop, periodHours: workspace.document.options.periodHours, stations: workspace.existingStationNames) {
                                 workspace.updateStop(in: train.id, at: row.index, to: $0, expected: row.stop)
                             } controls: {
                                 StationOrderHandle(name: row.stop.station, position: position,
@@ -506,7 +508,7 @@ private struct InspectorView: View {
                             .modifier(StationOrderDropTarget(position: position, workspace: workspace,
                                                             autoscroll: stationOrderAutoscroll))
                         }
-                        Button { workspace.addStop(to: train.id) } label: { Label("添加经停站", systemImage: "plus") }
+                        ExistingStationPicker(title:"添加经停站",current:"添加经停站",stations:workspace.existingStationNames) { workspace.addStop(to:train.id,station:$0) }
                     }
                     Section("区间运行统计") {
                         let metrics = TrainMetrics.intervals(for: train, railways: workspace.document.railways, periodHours: workspace.document.options.periodHours, paths: workspace.document.paths, maxPassedStations: workspace.document.options.maxPassedStations, bindings: workspace.bindingResult)
@@ -686,13 +688,16 @@ private struct TimetableDraftIdentity: Hashable {
 private struct TimetableStopEditor<Controls: View>: View {
     let stop: TimetableStop
     let periodHours: Int
+    let stations: [String]
     let onUpdate: (TimetableStop) -> Void
     @ViewBuilder let controls: () -> Controls
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 4) {
-                TextField("车站", text: binding(\.station))
+                ExistingStationPicker(title:"车站",current:stop.station,stations:stations) { value in
+                    var updated=stop; updated.station=value; onUpdate(updated)
+                }
                 controls()
             }
             HStack {

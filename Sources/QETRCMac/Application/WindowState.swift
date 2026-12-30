@@ -64,6 +64,7 @@ final class WindowState {
     var isTypeRulesPresented: Bool = false
     var isTrainPrefixGuidePresented = false
     var isRulerInterpolationPresented = false
+    var isRulerPaintPresented = false
     var isRulerCatalogPresented = false
     var isSmartRulerPresented = false
     var isTagEditorPresented: Bool = false

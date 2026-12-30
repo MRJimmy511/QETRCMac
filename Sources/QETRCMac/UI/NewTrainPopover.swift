@@ -98,9 +98,9 @@ struct NewTrainPopover: View {
     }
 
     private func stationPicker(_ title: String, selection: Binding<String>) -> some View {
-        Picker(title, selection: selection) {
-            Text("未指定").tag("")
-            ForEach(stationNames, id: \.self) { Text($0).tag($0) }
+        HStack {
+            Text(title)
+            ExistingStationPicker(title:title,current:selection.wrappedValue,stations:stationNames) { selection.wrappedValue=$0 }
         }
     }
 

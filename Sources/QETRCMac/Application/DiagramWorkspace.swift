@@ -336,6 +336,17 @@ final class DiagramWorkspace {
     }
 
     @discardableResult
+    func commitRulerPaint(_ train:Train, documentID:UUID, revision:DocumentRevision)->Bool {
+        guard documentID == session.documentID, revision == session.revision,
+              !document.trains.contains(where:{$0.number==train.number}), train.stops.count>=2 else { return false }
+        return appendNewTrain(train)
+    }
+
+    var existingStationNames:[String] {
+        var seen=Set<String>(); return document.railways.flatMap(\.stations).map(\.name).filter { seen.insert($0).inserted }
+    }
+
+    @discardableResult
     private func appendNewTrain(_ train: Train) -> Bool {
         guard session.performTransaction(.init("添加列车"), { candidate in
             candidate.trains.append(train)
@@ -980,9 +991,12 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         status = "已删除 \(name)"
     }
 
-    func addStop(to trainID: Train.ID) {
+    func addStop(to trainID: Train.ID, station selectedStation:String? = nil) {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }) else { return }
-        let station = activeRailway.stations.last?.name ?? "新车站"
+        // Explicit UI station selection is always from existing document stations.
+        // Preserve the legacy internal no-argument append for incomplete imports.
+        let station = selectedStation ?? activeRailway.stations.last?.name ?? "新车站"
+        guard selectedStation == nil || existingStationNames.contains(station) else { status="请选择既有车站";return }
         let source = document.trains[index].stops.last?.departureTime.clock ?? (document.trains[index].stops.isEmpty ? TrainTimeValue(hours: 10, minutes: 0) : nil)
         guard let source, source.isValid(periodHours: document.options.periodHours),
               let time = source.shifted(bySeconds: 600, periodHours: document.options.periodHours) else { status = "末站时刻或周期无效，未添加经停站"; return }
