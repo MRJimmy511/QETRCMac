@@ -1885,7 +1885,7 @@ private struct AnalysisView: View {
                     let currentRail=session.document.railways.first(where:{$0.id==railway.id}) ?? railway
                     let configured=DiagramAnalysis.configuredHeadwayConflicts(in:session.document,railway:currentRail)
                     let oldConflicts=DiagramAnalysis.conflicts(in:document,bindings:bindings)
-                    let conflicts=currentRail.headwayRules == nil ? oldConflicts : (configured ?? []) + oldConflicts.filter{$0.kind == .forbid}
+                    let conflicts=(configured ?? []) + oldConflicts.filter{$0.kind == .forbid}
                     let issues = DiagramAnalysis.validate(document)
                     List {
                         Section("运行图概览") {
@@ -1895,7 +1895,7 @@ private struct AnalysisView: View {
                         }
                         RunningLineDiagnosis(report: lineCheck.result(session))
                         Section("线路间隔规则") {
-                            Text(currentRail.headwayRules == nil ? "当前：旧版诊断规则" : "当前线路已启用分项间隔，贪心采用同一规则")
+                            Text(currentRail.headwayRules == nil ? "当前：默认追踪180秒、站间净距120秒" : "当前线路已启用分项间隔，贪心采用同一规则")
                             HStack {
                                 Text("同向追踪")
                                 TextField("秒",text:$trackingInput).textFieldStyle(.roundedBorder).frame(width:65)
@@ -1915,10 +1915,10 @@ private struct AnalysisView: View {
                                 Button("恢复旧规则") {onHeadwayRules(railway.id,nil);trackingInput="180";clearanceInput="120";headwayFeedback=""}
                             }
                             if !headwayFeedback.isEmpty {Text(headwayFeedback).foregroundStyle(.red)}
-                            Text("分项规则只作运行图规划预警；双线对向交会不视为同向追踪。车站净间隔小于30秒触发红色警报。").font(.caption).foregroundStyle(.secondary)
+                            Text("分项规则只作运行图规划预警；双线对向交会不视为同向追踪。车站净间隔小于用户设置值时触发红色警报；同样用于连续运行线缓冲。").font(.caption).foregroundStyle(.secondary)
                         }
                         Section("间隔与占用冲突") {
-                            if currentRail.headwayRules != nil && configured == nil {
+                            if configured == nil {
                                 Text("线路事件数据不完整，不能核查分项间隔。").foregroundStyle(.orange)
                             } else if conflicts.isEmpty {
                                 ContentUnavailableView("未发现间隔或占用冲突", systemImage: "checkmark.seal", description: Text(configured == nil ? "按旧版间隔规则检查。":"按本线路分项规则检查。"))

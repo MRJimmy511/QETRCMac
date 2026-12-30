@@ -46,6 +46,7 @@ struct RunningLineBadge: View {
                     HStack(spacing: 5) {
                         Text("区间冲突 \(report.count)")
                             .foregroundStyle(report.count > 0 ? Color.red : Color.secondary)
+                        if report.bufferAlarms>0 {Text("缓冲警报 \(report.bufferAlarms)").foregroundStyle(.red)}
                         if report.uncertain > 0 { Text("待核 \(report.uncertain)").foregroundStyle(.orange) }
                         if report.skipped + report.unbound > 0 {
                             Image(systemName: "exclamationmark.triangle").accessibilityLabel("部分数据未检查")
@@ -89,6 +90,17 @@ struct RunningLineDiagnosis: View {
                     }
                 }
                 rows(report.details, total: report.count)
+                if report.bufferViolations>0 {
+                    DisclosureGroup("运行线连续间隔不足 \(report.bufferViolations) 处（缓冲警报 \(report.bufferAlarms)）") {
+                        ForEach(report.bufferDetails) {item in
+                            VStack(alignment:.leading,spacing:3) {
+                                Text("\(item.first) · \(item.second) · 最小间隔 \(item.gapSeconds,specifier:"%.1f") 秒").foregroundStyle(item.alarm ? Color.red:Color.orange)
+                                Text("\(item.railway) · \(item.from) — \(item.to) · 缓冲 \(item.clearanceSeconds) 秒 · 追踪 \(item.trackingSeconds) 秒").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        if report.bufferDetails.count<report.bufferViolations {Text("仅列出前 \(report.bufferDetails.count) 处。").font(.caption)}
+                    }
+                }
             } else if report != nil {
                 Text("运行图周期无效，无法检查区间冲突。").foregroundStyle(.orange)
             } else {

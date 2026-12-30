@@ -11,9 +11,8 @@ struct RulerPaintView: View {
     @State private var destination = ""
     @State private var departure = "07:00:00"
     @State private var avoidConflicts = true
-    @State private var gap = "360"
-    @State private var clearance = "30"
-    @State private var separateGaps = false
+    @State private var gap = "180"
+    @State private var clearance = "120"
     @State private var dwell: [String:String] = [:]
     @State private var search = ""
     @State private var preview: Preview?
@@ -37,9 +36,8 @@ struct RulerPaintView: View {
         self.workspace=workspace
         _railID=State(initialValue:workspace.activeRailway.id)
         _rulerID=State(initialValue:workspace.activeRailway.rulers.first?.id)
-        _gap=State(initialValue:String(workspace.activeRailway.headwayRules?.trackingSeconds ?? 360))
-        _clearance=State(initialValue:String(workspace.activeRailway.headwayRules?.stationClearanceSeconds ?? 30))
-        _separateGaps=State(initialValue:workspace.activeRailway.headwayRules != nil)
+        _gap=State(initialValue:String((workspace.activeRailway.headwayRules ?? .legacyDiagnostic).trackingSeconds))
+        _clearance=State(initialValue:String((workspace.activeRailway.headwayRules ?? .legacyDiagnostic).stationClearanceSeconds))
     }
     var rail: Railway { workspace.document.railways.first { $0.id == railID } ?? workspace.activeRailway }
     private var names: [String] { var seen=Set<String>(); return rail.stations.map(\.name).filter { seen.insert($0).inserted } }
@@ -75,7 +73,7 @@ struct RulerPaintView: View {
                     Text("贪心排图（允许顺延）").tag(true)
                 }.pickerStyle(.segmented).frame(width:390)
                 if avoidConflicts {
-                    Text(separateGaps ? "追踪间隔":"最小事件间隔")
+                    Text("追踪间隔")
                     TextField("追踪秒数",text:$gap).textFieldStyle(.roundedBorder).frame(width:65)
                     Text("秒")
                 }
@@ -83,8 +81,6 @@ struct RulerPaintView: View {
             }
             if avoidConflicts {
                 HStack {
-                    Toggle("区分车站间隔",isOn:$separateGaps)
-                    if separateGaps {
                         Text("车站间隔")
                         TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
                         Text("秒")
@@ -95,8 +91,7 @@ struct RulerPaintView: View {
                                 else {message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。"}
                             }
                         }
-                    }
-                    Button("高密度地铁（90/30）") {gap="90";clearance="30";separateGaps=true}
+                    Button("高密度地铁（90/30）") {gap="90";clearance="30"}
                     Spacer()
                 }
             }
@@ -162,14 +157,13 @@ struct RulerPaintView: View {
                 }
             }
         }.padding(20).frame(minWidth:780,minHeight:580)
-        .onChange(of:railID) { origin=""; destination=""; dwell=[:]; rulerID=rail.rulers.first?.id; gap=String(rail.headwayRules?.trackingSeconds ?? 360);clearance=String(rail.headwayRules?.stationClearanceSeconds ?? 30);separateGaps=rail.headwayRules != nil; invalidate() }
+        .onChange(of:railID) { origin=""; destination=""; dwell=[:]; rulerID=rail.rulers.first?.id; gap=String((rail.headwayRules ?? .legacyDiagnostic).trackingSeconds);clearance=String((rail.headwayRules ?? .legacyDiagnostic).stationClearanceSeconds); invalidate() }
         .onChange(of:number) { invalidate() }
         .onChange(of:category) { invalidate() }
         .onChange(of:departure) { invalidate() }
         .onChange(of:avoidConflicts) { invalidate() }
         .onChange(of:gap) { invalidate() }
         .onChange(of:clearance) { invalidate() }
-        .onChange(of:separateGaps) { invalidate() }
         .onChange(of:rulerID) { invalidate() }
         .onChange(of:dwell) { invalidate() }
     }
@@ -192,16 +186,12 @@ struct RulerPaintView: View {
             let planned=table
             var changes:[String]=[]
             var advice=""
-            var ruleForPreview=rail.headwayRules
+            var ruleForPreview:RailwayHeadwayRules?=rail.headwayRules ?? .legacyDiagnostic
             if avoidConflicts {
                 guard let minGap=Int64(gap), minGap>0, minGap<=3600 else {message="最小事件间隔须为1–3600秒整数。";return}
-                let rule:RailwayHeadwayRules?
-                if separateGaps {
-                    guard let c=Int64(clearance) else{message="车站间隔须为整数秒。";return}
-                    let candidate=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
-                    guard candidate.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
-                    rule=candidate
-                } else {rule=nil}
+                guard let c=Int64(clearance) else{message="车站间隔须为整数秒。";return}
+                let rule=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
+                guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
                 ruleForPreview=rule
                 if let suggestion=RulerDepartureAdvice.suggest(document:workspace.document,railway:rail,table:planned,gapSeconds:minGap,headwayRules:rule) {
                     if suggestion.originalFeasible { advice="发车微调建议：原发车时刻按既定经停方案通过事件间隔初筛。可切换固定时刻查看。" }
@@ -240,15 +230,24 @@ struct RulerPaintView: View {
             if let rule=ruleForPreview {
                 var configuredRail=rail
                 configuredRail.headwayRules=rule
-                if let warnings=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:configuredRail) {
-                    let own=warnings.filter{$0.firstTrain==n || $0.secondTrain==n}
+                if let warnings=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:configuredRail,focusing:train.id) {
+                    let own=warnings
                     headwayMessage="车站间隔警报 \(own.filter(\.stationGapAlarm).count) 条；分项间隔提示 \(own.count) 条（追踪 \(rule.trackingSeconds) 秒，车站 \(rule.stationClearanceSeconds) 秒）"
                     if !own.isEmpty {
                         headwayMessage += "："+own.prefix(3).map(\.message).joined(separator:"；")
+                        if avoidConflicts {message=headwayMessage+"。"+advice;return}
                     }
-                }else{headwayMessage="线路事件记录不完整，分项间隔无法核查。"}
+                }else{
+                    headwayMessage="线路事件记录不完整，分项间隔无法核查。"
+                    if avoidConflicts { message=headwayMessage;return }
+                }
             }
-            let report=DiagramAnalysis.runningLineConflicts(in:doc)
+            if let rule=ruleForPreview,let index=doc.railways.firstIndex(where:{$0.id==rail.id}) {doc.railways[index].headwayRules=rule}
+            let report=DiagramAnalysis.runningLineConflicts(in:doc,focusing:train.id)
+            if avoidConflicts && (!report.validPeriod || report.count>0 || report.bufferViolations>0 || report.uncertain>0) {
+                message="贪心候选进入运行线缓冲区或存在交叉，未生成。"+advice;return
+            }
+            headwayMessage += " · 连续运行线缓冲警报 \(report.bufferAlarms) 处，追踪约束不足 \(report.bufferViolations) 处"
             let details=report.details.filter{$0.firstID==train.id || $0.secondID==train.id}
             let pending=report.pending.filter{$0.firstID==train.id || $0.secondID==train.id}
             let total=table.first!.departureTime.clock!.forwardWithinPeriod(to:table.last!.arrivalTime.clock!,periodHours:periodHours)?.seconds ?? 0

@@ -11,7 +11,7 @@ enum GreedyPlanner {
     /// native GreedyPainter candidate is committed atomically; partial results
     /// never replace existing rows. Minute grid scanning is no longer used.
     static func plan(trainID: Train.ID, ruler: Ruler, in document: inout DiagramDocument,
-                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3) -> Result? {
+                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3,headwayRules:RailwayHeadwayRules?=nil) -> Result? {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }),
               let first = document.trains[index].stops.first,
               let startClock = first.departureTime.clock,
@@ -59,10 +59,11 @@ enum GreedyPlanner {
                   let dwell = arrival.forwardWithinPeriod(to: departure, periodHours: document.options.periodHours)?.seconds else { return nil }
             configs[station] = .init(stopSeconds: dwell, track: stop.track)
         }
+        let activeRules=headwayRules ?? railway.headwayRules
         let request = GreedyPaintEngine.Request(railway: railway, ruler: ruler, direction: direction, start: start, end: end,
             anchor: start, anchorTime: clock,
             localStarting: general(original.origin, first.station),
-            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, gapSeconds:railway.headwayRules?.trackingSeconds ?? 360,headwayRules:railway.headwayRules,maxBackoffs: maxBackoffs)
+            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, gapSeconds:activeRules?.trackingSeconds ?? 360,headwayRules:activeRules,maxBackoffs: maxBackoffs)
         guard let engine = GreedyPaintEngine(document: document, request: request, excluding: trainID) else { return nil }
         let output = engine.paint()
         guard output.status == .complete, let departure = output.stops.first?.departureTime.seconds,
@@ -96,6 +97,13 @@ enum GreedyPlanner {
             }
         }
         guard StationOperationPolicy.violations(document:document,railway:railway,table:candidate.stops,excluding:trainID).isEmpty else{return nil}
+        var checkDocument=document
+        checkDocument.trains[index]=candidate
+        var checkRail=railway
+        if let activeRules {checkRail.headwayRules=activeRules; if let i=checkDocument.railways.firstIndex(where:{$0.id==railway.id}) {checkDocument.railways[i].headwayRules=activeRules}}
+        guard let gaps=DiagramAnalysis.configuredHeadwayConflicts(in:checkDocument,railway:checkRail,focusing:trainID),gaps.isEmpty else{return nil}
+        let report=DiagramAnalysis.runningLineConflicts(in:checkDocument,focusing:trainID)
+        guard report.validPeriod,report.count==0,report.bufferViolations==0,report.uncertain==0 else{return nil}
         document.trains[index] = candidate
         return .init(departure: Int(departure / 60), departureSeconds: departure, attempts: output.iterations)
     }

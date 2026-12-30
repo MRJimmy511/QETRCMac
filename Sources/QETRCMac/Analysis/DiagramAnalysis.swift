@@ -11,8 +11,8 @@ struct Conflict: Identifiable, Hashable {
     var requiredGapSeconds: Int64
     var gap: Int { Int(gapSeconds / 60) }
     var requiredGap: Int { Int(requiredGapSeconds / 60) }
-    /// High-severity planning warning independent of user-set thresholds.
-    var stationGapAlarm: Bool { kind == .station && gapSeconds < 30 }
+    /// Station alarm follows the selected station clearance, not a fixed value.
+    var stationGapAlarm: Bool { kind == .station && gapSeconds < requiredGapSeconds }
 
     var message: String { "\(location)：\(firstTrain) 与 \(secondTrain) 间隔 \(gapSeconds) 秒（要求 ≥ \(requiredGapSeconds) 秒）" }
 }

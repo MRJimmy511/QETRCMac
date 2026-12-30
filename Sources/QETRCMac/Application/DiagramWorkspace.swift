@@ -1435,7 +1435,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         guard let selectedTrainID, let index = document.trains.firstIndex(where: { $0.id == selectedTrainID }) else { return }
         var candidate = document
         guard let result = GreedyPlanner.plan(trainID: selectedTrainID, ruler: ruler, in: &candidate,
-            earliestDeparture: document.trains[index].stops.first?.departure ?? 0, railwayID: activeRailway.id) else {
+            earliestDeparture: document.trains[index].stops.first?.departure ?? 0, railwayID: activeRailway.id,headwayRules:activeRailway.headwayRules ?? .legacyDiagnostic) else {
             status = "贪心排图未生成完整安全候选，原时刻表未改变"; return
         }
         let updated = candidate.trains[index]
