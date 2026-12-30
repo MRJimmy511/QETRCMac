@@ -65,8 +65,7 @@ struct RulerPaintView: View {
                 ExistingStationPicker(title:"始发站",current:origin,stations:names) { origin=$0; dwell=[:]; invalidate() }.frame(width:175)
                 Text("终到站")
                 ExistingStationPicker(title:"终到站",current:destination,stations:names.filter { $0 != origin }) { destination=$0; dwell=[:]; invalidate() }.frame(width:175)
-                Text(avoidConflicts && useDepartureWindow ? "最早发车" : "出发")
-                TextField("出发时刻",text:$departure).textFieldStyle(.roundedBorder).frame(width:115)
+                Spacer()
             }
             Picker("运行标尺",selection:$rulerID) {
                 Text("请选择").tag(UUID?.none)
@@ -84,15 +83,17 @@ struct RulerPaintView: View {
                 }
                 Spacer()
             }
-            if avoidConflicts {
-                HStack {
-                    Toggle("在发车时间范围内搜索",isOn:$useDepartureWindow)
-                    if useDepartureWindow {
-                        Text("最晚发车")
-                        TextField("最晚发车时刻",text:$latestDeparture).textFieldStyle(.roundedBorder).frame(width:115)
-                    }
-                    Spacer()
+            HStack {
+                if avoidConflicts { Toggle("在发车时间范围内搜索",isOn:$useDepartureWindow) }
+                Text(avoidConflicts && useDepartureWindow ? "最早发车" : "发车时刻")
+                TextField("出发时刻",text:$departure).textFieldStyle(.roundedBorder).frame(width:115)
+                if avoidConflicts && useDepartureWindow {
+                    Text("最晚发车")
+                    TextField("最晚发车时刻",text:$latestDeparture).textFieldStyle(.roundedBorder).frame(width:115)
                 }
+                Spacer()
+            }
+            if avoidConflicts {
                 HStack {
                         Text("车站间隔")
                         TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
@@ -101,7 +102,7 @@ struct RulerPaintView: View {
                     Spacer()
                 }
             }
-            Text("只指定发车时刻。按方向和标尺计算终到，起终点及停车站计入相应起停附加；未勾选的中间站均通过。").font(.caption).foregroundStyle(.secondary)
+            Text(avoidConflicts && useDepartureWindow ? "在所选发车范围内寻找保持停站方案的最早可行运行线；终到按标尺计算。" : "只指定发车时刻。按方向和标尺计算终到，起终点及停车站计入相应起停附加；未勾选的中间站均通过。").font(.caption).foregroundStyle(.secondary)
             if rail.rulers.isEmpty { Text("该线路没有可排图的文件标尺，请先录入或生成标尺。").foregroundStyle(.orange) }
             if let preview {
                 HStack {
