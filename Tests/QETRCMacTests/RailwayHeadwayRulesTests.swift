@@ -47,4 +47,22 @@ struct RailwayHeadwayRulesTests {
         #expect(!c.stationGapAlarm)
     }
 
+    @MainActor @Test func paintAndDiagnosisSharePersistedRules() throws {
+        let workspace=DiagramWorkspace(document:.preview)
+        let rail=workspace.activeRailway
+        let custom=RailwayHeadwayRules(trackingSeconds:30,stationClearanceSeconds:30)
+        let initialRevision=workspace.session.revision
+        #expect(workspace.synchronizePaintHeadwayRules(railwayID:rail.id,rules:custom))
+        #expect(workspace.activeRailway.headwayRules==custom)
+        #expect(workspace.session.revision != initialRevision)
+        let revised=workspace.session.revision
+        #expect(workspace.synchronizePaintHeadwayRules(railwayID:rail.id,rules:custom))
+        #expect(workspace.session.revision==revised)
+        #expect(!workspace.synchronizePaintHeadwayRules(railwayID:rail.id,rules:.init(trackingSeconds:20,stationClearanceSeconds:30)))
+        #expect(workspace.activeRailway.headwayRules==custom)
+        let restored=try QETRCFileDecoder.decode(QETRCFileEncoder.encode(workspace.document),fallbackName:"测试")
+        #expect(restored.railways.first(where:{$0.id==rail.id})?.headwayRules==custom || restored.railways.first?.headwayRules==custom)
+        workspace.setRailwayHeadwayRules(railwayID:rail.id,rules:.highDensityMetro)
+        #expect(workspace.activeRailway.headwayRules == .highDensityMetro)
+    }
 }

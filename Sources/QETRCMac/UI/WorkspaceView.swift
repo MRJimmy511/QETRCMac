@@ -1895,11 +1895,12 @@ private struct AnalysisView: View {
                         }
                         RunningLineDiagnosis(report: lineCheck.result(session))
                         Section("线路间隔规则") {
-                            Text(currentRail.headwayRules == nil ? "当前：默认追踪180秒、站间净距120秒" : "当前线路已启用分项间隔，贪心采用同一规则")
+                            let effective=currentRail.headwayRules ?? .legacyDiagnostic
+                            Text("当前：区间追踪 \(effective.trackingSeconds) 秒、车站间隔 \(effective.stationClearanceSeconds) 秒（与自动排图同步）")
                             HStack {
-                                Text("同向追踪")
+                                Text("区间追踪间隔")
                                 TextField("秒",text:$trackingInput).textFieldStyle(.roundedBorder).frame(width:65)
-                                Text("秒 · 车站净间隔")
+                                Text("秒 · 车站间隔")
                                 TextField("秒",text:$clearanceInput).textFieldStyle(.roundedBorder).frame(width:65)
                                 Text("秒")
                             }
@@ -1958,10 +1959,22 @@ private struct AnalysisView: View {
                 }
             }
             .navigationTitle("运行图分析")
-            .onAppear { sectionKilometer = railway.stations.first?.kilometer ?? 0; selectedStation = railway.stations.first?.name ?? "";trackingInput=String(railway.headwayRules?.trackingSeconds ?? 180);clearanceInput=String(railway.headwayRules?.stationClearanceSeconds ?? 120) }
+            .onAppear {
+                sectionKilometer = railway.stations.first?.kilometer ?? 0
+                selectedStation = railway.stations.first?.name ?? ""
+                syncHeadwayInputs()
+            }
+            .onChange(of:session.document.railways.first(where:{$0.id==railway.id})?.headwayRules) { syncHeadwayInputs() }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
         .frame(minWidth: 560, minHeight: 480)
+    }
+
+    private func syncHeadwayInputs() {
+        let rule=session.document.railways.first(where:{$0.id==railway.id})?.headwayRules ?? .legacyDiagnostic
+        trackingInput=String(rule.trackingSeconds)
+        clearanceInput=String(rule.stationClearanceSeconds)
+        headwayFeedback=""
     }
 
     private func clock(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }

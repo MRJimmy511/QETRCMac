@@ -1456,6 +1456,16 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         }
     }
 
+    /// Automatic painting and diagnostics share the persisted railway rule.
+    /// Apply a validated pair before computing a preview and capture the new
+    /// document revision only after this transaction has completed.
+    @discardableResult
+    func synchronizePaintHeadwayRules(railwayID:UUID,rules:RailwayHeadwayRules)->Bool {
+        guard rules.valid,document.railways.contains(where:{$0.id==railwayID}) else{return false}
+        setRailwayHeadwayRules(railwayID:railwayID,rules:rules)
+        return document.railways.first(where:{$0.id==railwayID})?.headwayRules==rules
+    }
+
     func setStationOperationPolicy(railwayID:UUID, stationName:String, meeting:Bool?, overtaking:Bool?) {
         session.performTransaction(.init("车站作业限制")) { candidate in
             guard let r=candidate.railways.firstIndex(where:{$0.id==railwayID}),

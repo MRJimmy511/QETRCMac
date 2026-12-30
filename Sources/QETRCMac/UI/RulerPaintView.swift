@@ -77,7 +77,7 @@ struct RulerPaintView: View {
                     Text("贪心排图（允许顺延）").tag(true)
                 }.pickerStyle(.segmented).frame(width:390)
                 if avoidConflicts {
-                    Text("追踪间隔")
+                    Text("区间追踪间隔")
                     TextField("追踪秒数",text:$gap).textFieldStyle(.roundedBorder).frame(width:65)
                     Text("秒")
                 }
@@ -175,6 +175,14 @@ struct RulerPaintView: View {
         .onChange(of:latestDeparture) { invalidate() }
         .onChange(of:avoidConflicts) { invalidate() }
         .onChange(of:allowTechnicalStops) { invalidate() }
+        .onChange(of:rail.headwayRules) {
+            let configured=rail.headwayRules ?? .legacyDiagnostic
+            if Int64(gap) != configured.trackingSeconds || Int64(clearance) != configured.stationClearanceSeconds {
+                gap=String(configured.trackingSeconds)
+                clearance=String(configured.stationClearanceSeconds)
+                invalidate()
+            }
+        }
         .onChange(of:gap) { invalidate() }
         .onChange(of:clearance) { invalidate() }
         .onChange(of:rulerID) { invalidate() }
@@ -214,6 +222,9 @@ struct RulerPaintView: View {
                 guard let c=Int64(clearance) else{message="车站间隔须为整数秒。";return}
                 let rule=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
                 guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
+                guard workspace.synchronizePaintHeadwayRules(railwayID:railID,rules:rule) else {
+                    message="无法应用线路间隔规则，未开始排图。";return
+                }
                 ruleForPreview=rule
                 var exactFits=false
                 var trialDoc=workspace.document
