@@ -15,6 +15,7 @@ struct SmartRulerView: View {
     @State private var estimateReserve = false
     @State private var reserveLimit = 60
     @State private var study: SpeedRulerStudy?
+    @State private var showOverview = true
     @State private var method = SmartRulerFit.Method.shared
     @State private var missingArePasses = false
     @State private var cutoff = 60
@@ -309,9 +310,17 @@ struct SmartRulerView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("智能标尺推定").font(.title2.bold())
             if let study {
-                ScrollView {
-                    Text(study.report).textSelection(.enabled).monospacedDigit()
-                        .frame(maxWidth:.infinity, alignment:.leading)
+                Picker("推定结果",selection:$showOverview) {
+                    Text("标尺总表").tag(true)
+                    Text("完整报告").tag(false)
+                }.pickerStyle(.segmented).frame(width:250)
+                if showOverview, let railway = workspace.document.railways.first(where: { $0.id == study.railwayID }) {
+                    FittedRulerOverviewView(overview:.init(railway:railway,rulers:study.rulers))
+                } else {
+                    ScrollView {
+                        Text(study.report).textSelection(.enabled).monospacedDigit()
+                            .frame(maxWidth:.infinity, alignment:.leading)
+                    }
                 }
             } else if let draft = Binding($preview) {
                 results(draft)
@@ -324,7 +333,7 @@ struct SmartRulerView: View {
                 Text(error).foregroundStyle(.red)
                 Spacer()
                 if let study {
-                    Button("返回设置") { self.study = nil; error = "" }
+                    Button("返回设置") { self.study = nil; showOverview = true; error = "" }
                     Button("复制完整报告") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(study.report,forType:.string)

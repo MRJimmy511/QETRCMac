@@ -99,6 +99,9 @@ enum SpeedRulerFit {
     private struct Cluster {
         var members: [Int: Series]
         var evidence: [String]
+        // The class reference was fitted before admitting additional short or
+        // mixed services. Keep it for final membership and conflict checks.
+        var reference: Profile
         func controls(cutoff: Int) -> Profile {
             var values = [Int:[Int]]()
             for data in members.values {
@@ -123,6 +126,14 @@ enum SpeedRulerFit {
                 let estimate = estimatePair(data,controls:controls,policy:policy)
                 // Profiling a provisional match does not grant a personal
                 // allowance. Final predictions require independent support.
+                if data.count <= policy.minimumCommon {
+                    // Three observations cannot support two privately fitted
+                    // allowances plus a class assignment. Use class defaults
+                    // (and any prescribed coefficients) for these short runs.
+                    let pair = Allowance(start:policy.fixedStart ?? groups[i].allowance.start,
+                                         stop:policy.fixedStop ?? groups[i].allowance.stop)
+                    return data.compactMapValues(pair.pure)
+                }
                 let provisional = data.compactMapValues(estimate.pair.pure)
                 if provisional.keys.filter({ controls[$0] != nil }).count >= policy.minimumCommon {
                     return provisional
@@ -139,14 +150,28 @@ enum SpeedRulerFit {
                     let direct = groups[i].direct
                     let controls = values.keys.filter({ direct[$0] != nil }).count >= policy.minimumCommon ? direct : groups[i].centre
                     if let m = match(values, controls, tolerance: tolerance) {
-                        matches.append((i,m))
-                    } else if range == wholeRange && values.keys.filter({ groups[i].centre[$0] != nil }).count == 2 {
-                        // A short service can join an established class on two
-                        // repeated throughs. It cannot create one or break ties.
-                        let deltas = values.compactMap { edge,y -> Int? in
-                            guard let ref = direct[edge],
-                                  (groups[i].samples[edge]?.count ?? 0) >= policy.minimumSupport,
-                                  data[edge]?.start == false, data[edge]?.stop == false else { return nil }
+                        // A two-out-of-three match can conceal one grossly
+                        // incompatible through time, especially on short runs.
+                        if m.common > policy.minimumCommon || m.inliers == m.common {
+                            matches.append((i,m))
+                        }
+                    } else if range == wholeRange {
+                        // Two compatible legs may join an existing class if
+                        // their corrections are independently established by
+                        // repeated members. Do not infer a new private pair.
+                        let pair = Allowance(start:policy.fixedStart ?? groups[i].allowance.start,
+                                             stop:policy.fixedStop ?? groups[i].allowance.stop)
+                        let corrected = data.compactMapValues(pair.pure)
+                        let common = corrected.keys.filter { groups[i].centre[$0] != nil }
+                        guard common.count == 2 else { continue }
+                        let deltas = common.compactMap { edge -> Int? in
+                            guard let ref = groups[i].centre[edge],
+                                  let y = corrected[edge] else { return nil }
+                            let support = groups[i].ids.filter { t in
+                                guard let o = trains[t][edge], let pure = pair.pure(o) else { return false }
+                                return abs(pure-ref) <= tolerance
+                            }.count
+                            guard support >= policy.minimumSupport else { return nil }
                             return abs(ref-y)
                         }
                         if deltas.count == 2 && deltas.allSatisfy({ $0 <= tolerance }) {
@@ -186,7 +211,7 @@ enum SpeedRulerFit {
         }
         return groups.indices.compactMap { i in
             guard assigned[i].count >= policy.minimumSupport else { return nil }
-            return Cluster(members:assigned[i], evidence:groups[i].evidence)
+            return Cluster(members:assigned[i], evidence:groups[i].evidence, reference:groups[i].centre)
         }
     }
 
@@ -278,6 +303,38 @@ enum SpeedRulerFit {
                 let pair = adjusted(fit,typical:base,policy:policy)
                 if pair.known { pairs[t] = pair }
             }
+            // A provisional classification is not sufficient evidence after
+            // the final, shared service allowances have been established.
+            // Recheck short or split memberships against the independent
+            // class template and refit only after rejecting contradictions.
+            var pruned = false
+            for d in clusters.indices {
+                for g in clusters[d].indices {
+                    let ref = clusters[d][g].reference
+                    let group = clusters[d][g]
+                    for (t,data) in group.members where data.count <= 2*policy.blockSize {
+                        let pair = pairs[t] ?? Allowance(start:nil,stop:nil)
+                        let observed = data.compactMapValues(pair.pure)
+                        let common = observed.keys.filter { ref[$0] != nil }
+                        // Unidentifiable terms remain unknown; an already
+                        // supported through-only short record is not discarded.
+                        guard common.count >= policy.independentChanges else { continue }
+                        let compatible: Bool
+                        if common.count == policy.independentChanges {
+                            compatible = common.allSatisfy { abs(observed[$0]!-ref[$0]!) <= tolerance }
+                        } else if let m = match(observed,ref,tolerance:tolerance) {
+                            compatible = m.common > policy.minimumCommon || m.inliers == m.common
+                        } else { compatible = false }
+                        if !compatible {
+                            clusters[d][g].members[t] = nil
+                            clusters[d][g].evidence.append("样本 #\(t+1) 最终附加校验不通过，归属待核")
+                            pruned = true
+                        }
+                    }
+                }
+                clusters[d].removeAll { $0.members.count < policy.minimumSupport }
+            }
+            if pruned { continue }
             let results = clusters.enumerated().map { d,side in
                 side.enumerated().map { i,group in
                     var r = fit(group,parameters:pairs,cutoff:cutoff)
@@ -299,6 +356,7 @@ enum SpeedRulerFit {
                         for (t,data) in other.members {
                             clusters[d][i].members[t,default:[:]].merge(data) { a,_ in a }
                         }
+                        clusters[d][i].reference.merge(other.reference) { original,_ in original }
                         clusters[d][i].evidence += other.evidence + ["校正后整套归并，" + m.reason]
                         merged = true
                         break search
@@ -324,16 +382,34 @@ enum SpeedRulerFit {
         for i in values.keys.sorted() {
             let samples = values[i]!
             let direct = samples.filter { t,_ in members[t]?[i].map { !$0.start && !$0.stop } == true }
-            guard let centre = directReference((direct.count >= 2 ? direct : samples).map { $0.1 },cutoff:cutoff) else {
+            var useDirect = direct.count >= 2
+            var conflictingDirect = false
+            var referenceSamples = useDirect ? direct : samples
+            // A repeated through time is stronger evidence only if it belongs
+            // to this class. Protect a supported class intercept when a small
+            // number of incompatible services enter an otherwise sparse leg.
+            if let anchor = group.reference[i], useDirect,
+               let through = directReference(direct.map { $0.1 },cutoff:cutoff),
+               abs(through-anchor) > cutoff {
+                let consistent = samples.filter { abs($0.1-anchor) <= cutoff }
+                let consistentDirect = direct.filter { abs($0.1-anchor) <= cutoff }
+                if consistent.count >= 2 && consistent.count > samples.count-consistent.count {
+                    useDirect = consistentDirect.count >= 2
+                    conflictingDirect = !useDirect
+                    referenceSamples = useDirect ? consistentDirect : consistent
+                    result.evidence.append("区间 \(i+1) 通通与本档独立参考冲突，保留重复吻合样本")
+                }
+            }
+            guard let centre = directReference(referenceSamples.map { $0.1 },cutoff:cutoff) else {
                 result.evidence.append("区间 \(i+1) 的两个样本中心分离，时分待核")
                 continue
             }
             let inliers = samples.filter { abs($0.1-centre) <= cutoff }
             guard inliers.count >= 2 else { continue }
-            let time = direct.count >= 2 ? centre : typical(inliers.map { $0.1 })
+            let time = useDirect ? centre : typical(inliers.map { $0.1 })
             result.profile[i] = time
             result.sampleCounts[i] = inliers.count
-            if refs[i] == nil { result.inferred.insert(i) }
+            if refs[i] == nil || conflictingDirect { result.inferred.insert(i) }
             for (t,y) in samples { result.errors[t,default:[]].append(y-time) }
         }
         return result

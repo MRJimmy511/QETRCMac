@@ -42,6 +42,21 @@ import Testing
         #expect(r.count == 2 && r.allSatisfy { $0.first?.allowances[0] == .init(start:40,stop:90) })
     }
 
+    @Test func fittedRulerOverviewKeepsDirectionsAndMissingCells() throws {
+        let rail = Railway(name:"单测",stations:(0...2).map { Station(name:"站\($0)",kilometer:Double($0)) })
+        let down = RailwayLeg.chain(rail.stations,down:true)
+        let up = RailwayLeg.chain(rail.stations,down:false)
+        let fast = SidebarRuler(id:UUID(),title:"拟合标尺",name:"快",seconds:[down[0]:100,down[1]:110,up[0]:120])
+        let slow = SidebarRuler(id:UUID(),title:"拟合标尺",name:"慢",seconds:[down[0]:200,up[1]:230])
+        let overview=FittedRulerOverview(railway:rail,rulers:[fast,slow])
+        #expect(overview.directions.count == 2)
+        #expect(overview.directions[0].count(fast) == 2 && overview.directions[1].count(fast) == 1)
+        #expect(overview.directions[0].sum(fast) == 210)
+        #expect(overview.directions[0].tsv.contains("站1 → 站2\t110\t\n"))
+        #expect(overview.directions[1].tsv.contains("站2 → 站1\t120\t\n"))
+        #expect(overview.tsv.contains("上行区间（秒）"))
+    }
+
     @Test func separateDepartureWait() throws {
         #expect(sample(100,true,false).removingDepartureWait(5)?.seconds == 95)
         #expect(sample(100,false,true).removingDepartureWait(5)?.seconds == 100)

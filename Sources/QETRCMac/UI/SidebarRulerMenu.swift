@@ -3,6 +3,7 @@ import SwiftUI
 struct SidebarRulerMenu: View {
     let renderer: DiagramRenderer
     let state: WindowState
+    @State private var overviewRail: Railway? = nil
 
     var body: some View {
         let rails = renderer.railways.filter { renderer.sidebarRulers[$0.id] != nil }
@@ -20,7 +21,12 @@ struct SidebarRulerMenu: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 255).controlSize(.small)
-        .help("仅切换左侧通通时分，不改变纵坐标和文件标尺")
+        .help("切换左侧通通时分，或查看拟合标尺总表；不改变文件标尺")
+        .sheet(item:$overviewRail) { rail in
+            if let study = renderer.studies[rail.id] {
+                FittedRulerOverviewSheet(overview:.init(railway:rail,rulers:study.rulers))
+            }
+        }
     }
 
     @ViewBuilder private func choices(_ rail: Railway) -> some View {
@@ -38,6 +44,7 @@ struct SidebarRulerMenu: View {
         }
         if renderer.studies[rail.id] != nil {
             Divider()
+            Button("查看拟合标尺总表…") { overviewRail = rail }
             Button("恢复文件标尺") {
                 state.sidebarStudies[rail.id] = nil
                 state.sidebarChoices[rail.id] = nil

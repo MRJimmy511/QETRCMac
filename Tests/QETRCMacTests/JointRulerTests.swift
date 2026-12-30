@@ -147,3 +147,31 @@ extension JointRulerTests {
         #expect(Fit.estimate([allStops,allStops,allStops],tolerance:30,cutoff:60).isEmpty)
     }
 }
+
+
+extension JointRulerTests {
+    @Test func incompatibleThreeLegTrainCannotReplaceClassReference() throws {
+        let fastRows = (0..<9).map { t -> Fit.Series in
+            var row = samples.uniform(300,count:12)
+            row[0] = samples.sample(950,true,false)
+            row[1] = samples.sample(730,false,true)
+            row[2] = samples.sample(300,true,false)
+            for i in 3..<12 where (t+i)%3 == 0 { row[i] = samples.sample(420,true,false) }
+            for i in 3..<12 where (t+i)%3 == 1 { row[i] = samples.sample(420,false,true) }
+            return row
+        }
+        let short = [0:samples.sample(1980),1:samples.sample(1080,false,true),2:samples.sample(540,true,false)]
+        let result = try #require(Fit.estimate(fastRows+Array(repeating:short,count:6),tolerance:30,cutoff:60).first)
+        #expect(result.profile[0] == 830 && result.profile[1] == 610 && result.profile[2] == 180)
+        #expect(result.members.keys.allSatisfy { $0 < 9 })
+    }
+
+    @Test func shortServiceWithEstablishedAllowancesCanUseTwoSupportedLegs() throws {
+        let long = rotated(300)
+        let short = [0:samples.sample(345,true,false),1:samples.sample(385,false,true)]
+        let r = try #require(Fit.estimate(long+[short],tolerance:30,cutoff:60).first)
+        #expect(r.members[9]?.count == 2)
+        #expect(r.allowances[9] == .init(start:45,stop:75))
+        #expect(r.errors[9] == [0,0])
+    }
+}
