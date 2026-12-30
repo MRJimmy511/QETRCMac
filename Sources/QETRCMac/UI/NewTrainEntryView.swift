@@ -13,9 +13,9 @@ struct NewTrainEntryView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("新增列车").font(.title2.bold())
                 Picker("新增方式", selection: $method) {
-                    Text("自动排图").tag(Method.ruler)
                     Text("空白列车").tag(Method.blank)
                     Text("现有列车模板").tag(Method.template)
+                    Text("自动排图").tag(Method.ruler)
                 }.pickerStyle(.segmented)
             }.padding(20)
             Divider()

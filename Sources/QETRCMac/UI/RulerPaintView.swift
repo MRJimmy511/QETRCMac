@@ -6,7 +6,9 @@ struct RulerPaintView: View {
     @State private var railID: UUID
     @State private var rulerID: UUID?
     @State private var number = ""
-    @State private var category = "S"
+    @State private var chosenCategory: String?
+    @State private var editingType = false
+    private var category: String { chosenCategory ?? TrainPrefix.newTrainType(for: number)?.rawValue ?? "未分类" }
     @State private var origin = ""
     @State private var destination = ""
     @State private var departure = "07:00:00"
@@ -45,14 +47,14 @@ struct RulerPaintView: View {
     private var stops: [String] { path.dropFirst().dropLast().map { rail.stations[$0].name } }
     private var selectedRuler: Ruler? { rail.rulers.first { $0.id == rulerID } }
     private var canPreview: Bool {
-        !number.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && path.count >= 2 && selectedRuler != nil
+        !editingType && !number.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && path.count >= 2 && selectedRuler != nil
     }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             Text("输入车次与发车计划，自动计算到达时间").font(.headline)
             HStack {
                 TextField("新车次号",text:$number).textFieldStyle(.roundedBorder).frame(width:175)
-                TextField("列车类型",text:$category).textFieldStyle(.roundedBorder).frame(width:160)
+                TrainTypeMenu(category: category, existing: workspace.namedTrainTypes, editing: $editingType) { chosenCategory = $0 }.frame(minWidth: 160)
                 Picker("线路",selection:$railID) { ForEach(workspace.document.railways){ Text($0.name).tag($0.id) } }
             }
             HStack {
@@ -84,14 +86,6 @@ struct RulerPaintView: View {
                         Text("车站间隔")
                         TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
                         Text("秒")
-                        Button("保存为线路规则") {
-                            if let g=Int64(gap),let c=Int64(clearance) {
-                                let rule=RailwayHeadwayRules(trackingSeconds:g,stationClearanceSeconds:c)
-                                if rule.valid {workspace.setRailwayHeadwayRules(railwayID:railID,rules:rule);invalidate()}
-                                else {message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。"}
-                            }
-                        }
-                    Button("高密度地铁（90/30）") {gap="90";clearance="30"}
                     Spacer()
                 }
             }
