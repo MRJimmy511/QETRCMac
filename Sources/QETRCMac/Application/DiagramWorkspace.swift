@@ -1463,7 +1463,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         }
         var base=document;base.trains.remove(at:index)
         let rule=rail.headwayRules ?? .legacyDiagnostic
-        guard let options=RulerDepartureAdvice.verifiedSuggestion(document:base,railway:rail,proposed:proposed,rule:rule) else {
+        guard let options=RulerDepartureAdvice.verifiedSuggestion(document:base,railway:rail,proposed:proposed,rule:rule,windowSeconds:0) else {
             status="线路数据不足，无法核验完整运行线；原时刻表未改变。";return
         }
         let offset:Int64
@@ -1471,8 +1471,8 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         else if let nearest=[options.after,options.before].compactMap({$0}).min(by:{abs($0)<abs($1)}) {offset=nearest}
         else {
             if let advice=ExistingTrainAdjustmentAdvice.suggest(document:base,railway:rail,proposed:proposed) {
-                status="30分钟内无保持停站的候选；建议 \(advice.train) 在 \(advice.station) 延长停车 \(advice.waitSeconds) 秒。原车未修改。"
-            } else {status="30分钟内无保持停站的候选，原时刻表未改变。可在自动排图窗口调整发车范围。"}
+                status="指定发车时刻存在冲突；建议 \(advice.train) 在 \(advice.station) 延长停车 \(advice.waitSeconds) 秒。原车未修改。"
+            } else {status="指定发车时刻存在冲突，原时刻表未改变。可在自动排图窗口指定发车范围。"}
             return
         }
         guard let shifted=RulerDepartureAdvice.shift(table:proposed.stops,by:offset,periodHours:hours) else{return}

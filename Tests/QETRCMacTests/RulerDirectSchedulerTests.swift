@@ -100,6 +100,11 @@ struct RulerDirectSchedulerTests {
         let rule=RailwayHeadwayRules(trackingSeconds:60,stationClearanceSeconds:30)
         let found=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:180,forwardOnly:true))
         #expect(!found.originalFeasible && found.before == nil && found.after == 60)
+        let exact=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:0))
+        #expect(!exact.originalFeasible && exact.before == nil && exact.after == nil)
+        let vacant=DiagramDocument(title:"",railways:[railway],pages:[],trains:[])
+        let validExact=try #require(RulerDepartureAdvice.verifiedSuggestion(document:vacant,railway:railway,proposed:candidate,rule:rule,windowSeconds:0))
+        #expect(validExact.originalFeasible && validExact.before == nil && validExact.after == nil)
         let none=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:59,forwardOnly:true))
         #expect(!none.originalFeasible && none.before == nil && none.after == nil)
     }

@@ -15,7 +15,7 @@ enum RulerDepartureAdvice {
                         validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
         let periodHours=document.options.periodHours
         let path=table.compactMap { TrainRailwayBinding.stationIndex(named:$0.station,on:railway) }
-        guard path.count == table.count,path.count>=2,gapSeconds>0,windowSeconds>0,
+        guard path.count == table.count,path.count>=2,gapSeconds>0,windowSeconds>=0,
               let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:gapSeconds,constraints:[:],headwayRules:headwayRules),
               axis.period<=172800,gapSeconds<axis.period/2,
               table.allSatisfy({ $0.arrivalTime.clock?.isValid(periodHours:periodHours)==true && $0.departureTime.clock?.isValid(periodHours:periodHours)==true }) else {return nil}

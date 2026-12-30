@@ -73,7 +73,7 @@ struct RulerPaintView: View {
             HStack {
                 Picker("排图方式",selection:$avoidConflicts) {
                     Text("固定时刻（仅按标尺）").tag(false)
-                    Text("贪心排图（允许顺延）").tag(true)
+                    Text("贪心排图（避开冲突）").tag(true)
                 }.pickerStyle(.segmented).frame(width:390)
                 if avoidConflicts {
                     Text("区间追踪间隔")
@@ -193,7 +193,7 @@ struct RulerPaintView: View {
         let periodHours=workspace.document.options.periodHours
         guard let clock=QETRCTimeCompatibility.parseEditor(departure,periodHours:periodHours),let ruler=selectedRuler else {message="请输入合法发车时刻并选择标尺。";return}
         let rangeMode=avoidConflicts && useDepartureWindow
-        var searchLimit=1800
+        var searchLimit=0
         if rangeMode {
             guard let end=QETRCTimeCompatibility.parseEditor(latestDeparture,periodHours:periodHours),
                   let span=clock.forwardWithinPeriod(to:end,periodHours:periodHours)?.seconds,span>0,
@@ -234,16 +234,11 @@ struct RulerPaintView: View {
                         exactFits=true
                         selectedShift=0
                     } else {
-                        func proposal(_ delta:Int64?)->String {
-                            guard let delta,let shifted=clock.shifted(bySeconds:delta,periodHours:periodHours) else{return "30分钟内未找到"}
-                            return "\(time(shifted.secondsSinceStart))（\(delta<0 ? "提前":"延后") \(abs(delta)) 秒）"
-                        }
-                        advice=rangeMode ? "发车范围 \(departure)–\(latestDeparture)：" : "发车微调方案（已完整复核）：提前 \(proposal(slots.before))；延后 \(proposal(slots.after))。"
-                        let candidates=[slots.after,slots.before].compactMap{$0}
-                        if let nearest=candidates.min(by:{abs($0)<abs($1)}),
-                           let shifted=RulerDepartureAdvice.shift(table:planned,by:nearest,periodHours:periodHours) {
-                            table=shifted;selectedShift=nearest;exactFits=true
-                            advice += rangeMode ? " 最早可行方案 \(time(shifted.first?.departureTime.seconds))（已完整复核），停站及区间运行时分不变。" : " 当前预览采用距离原时刻最近的方案，停站及区间运行时分不变；也可返回选择另一方案。"
+                        advice=rangeMode ? "发车范围 \(departure)–\(latestDeparture)：" : "指定发车 \(departure)：该时刻存在冲突，本车时刻保持不变。"
+                        if rangeMode,let offset=slots.after,
+                           let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) {
+                            table=shifted;selectedShift=offset;exactFits=true
+                            advice += " 最早可行方案 \(time(shifted.first?.departureTime.seconds))（已完整复核），停站及区间运行时分不变。"
                         }
                     }
                 } else {advice="线路事件数据不足，无法可靠搜索完整运行线。"}
