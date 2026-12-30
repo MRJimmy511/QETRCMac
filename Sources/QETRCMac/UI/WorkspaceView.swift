@@ -1915,7 +1915,7 @@ private struct AnalysisView: View {
                                 Button("恢复旧规则") {onHeadwayRules(railway.id,nil);trackingInput="180";clearanceInput="120";headwayFeedback=""}
                             }
                             if !headwayFeedback.isEmpty {Text(headwayFeedback).foregroundStyle(.red)}
-                            Text("分项规则只作运行图规划预警；双线对向交会不视为同向追踪。").font(.caption).foregroundStyle(.secondary)
+                            Text("分项规则只作运行图规划预警；双线对向交会不视为同向追踪。车站净间隔小于30秒触发红色警报。").font(.caption).foregroundStyle(.secondary)
                         }
                         Section("间隔与占用冲突") {
                             if currentRail.headwayRules != nil && configured == nil {
@@ -1925,7 +1925,11 @@ private struct AnalysisView: View {
                             } else {
                                 ForEach(conflicts) { conflict in
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(conflict.location).fontWeight(.medium)
+                                        HStack {
+                                            Text(conflict.location).fontWeight(.medium)
+                                            if configured != nil && conflict.stationGapAlarm {Label("车站间隔警报",systemImage:"exclamationmark.octagon.fill").font(.caption.bold()).foregroundStyle(.red)}
+                                            else if configured != nil && conflict.kind != .forbid {Text("间隔约束未满足").font(.caption).foregroundStyle(.orange)}
+                                        }
                                         Text(conflict.message).font(.caption).foregroundStyle(.secondary)
                                     }
                                 }

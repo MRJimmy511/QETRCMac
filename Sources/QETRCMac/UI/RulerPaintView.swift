@@ -242,7 +242,7 @@ struct RulerPaintView: View {
                 configuredRail.headwayRules=rule
                 if let warnings=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:configuredRail) {
                     let own=warnings.filter{$0.firstTrain==n || $0.secondTrain==n}
-                    headwayMessage="分项间隔警告 \(own.count) 条（追踪 \(rule.trackingSeconds) 秒，车站 \(rule.stationClearanceSeconds) 秒）"
+                    headwayMessage="车站间隔警报 \(own.filter(\.stationGapAlarm).count) 条；分项间隔提示 \(own.count) 条（追踪 \(rule.trackingSeconds) 秒，车站 \(rule.stationClearanceSeconds) 秒）"
                     if !own.isEmpty {
                         headwayMessage += "："+own.prefix(3).map(\.message).joined(separator:"；")
                     }

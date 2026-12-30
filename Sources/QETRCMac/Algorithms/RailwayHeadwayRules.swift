@@ -41,7 +41,7 @@ extension DiagramAnalysis {
         guard let rule=railway.headwayRules,
               let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:rule.trackingSeconds,constraints:[:],headwayRules:rule) else{return nil}
         var result:[Conflict]=[]
-        let bound=max(rule.trackingSeconds,rule.stationClearanceSeconds)
+        let bound=max(30,max(rule.trackingSeconds,rule.stationClearanceSeconds))
         for i in railway.stations.indices {
             let events=axis.events[i] ?? []
             guard events.count>1 else{continue}
@@ -57,9 +57,13 @@ extension DiagramAnalysis {
                     if k<j && difference==0 {continue}
                     guard first.line != last.line, first.direction==last.direction,
                           let a=axis.lineTrains[first.line],let b=axis.lineTrains[last.line],a.id != b.id,
-                          let requested=rule.minimum(first,last,single:false),difference<requested else{continue}
+                          let requested=rule.minimum(first,last,single:false) else{continue}
                     let tracking=first.position & last.position != 0
-                    result.append(Conflict(kind:tracking ? .interval:.station,location:name,firstTrain:a.name,secondTrain:b.name,gapSeconds:difference,requiredGapSeconds:requested))
+                    // The station alarm remains a separate 30-second
+                    // threshold, even if a user enters a shorter planning gap.
+                    let diagnosticLimit=tracking ? requested:max(30,requested)
+                    guard difference<diagnosticLimit else{continue}
+                    result.append(Conflict(kind:tracking ? .interval:.station,location:name,firstTrain:a.name,secondTrain:b.name,gapSeconds:difference,requiredGapSeconds:diagnosticLimit))
                 }
             }
         }

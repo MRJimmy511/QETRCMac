@@ -36,4 +36,13 @@ struct RailwayHeadwayRulesTests {
         let reopened=try QETRCFileDecoder.decode(QETRCFileEncoder.encode(d),fallbackName:"测试")
         #expect(reopened.railways[0].headwayRules == .highDensityMetro)
     }
+    @Test func stationAlarmIsStrictlyBelowThirtyAndIndependent() {
+        let a=Conflict(kind:.station,location:"甲",firstTrain:"S1",secondTrain:"S2",gapSeconds:29,requiredGapSeconds:30)
+        let b=Conflict(kind:.station,location:"甲",firstTrain:"S1",secondTrain:"S2",gapSeconds:30,requiredGapSeconds:60)
+        let c=Conflict(kind:.interval,location:"甲",firstTrain:"S1",secondTrain:"S2",gapSeconds:29,requiredGapSeconds:90)
+        #expect(a.stationGapAlarm)
+        #expect(!b.stationGapAlarm)
+        #expect(!c.stationGapAlarm)
+    }
+
 }
