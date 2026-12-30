@@ -51,8 +51,8 @@ enum ExistingTrainAdjustmentAdvice {
         }
         var trainNumbers:String { adjustments.map(\.train).joined(separator:"、") }
         static func preferred(_ a:Plan,_ b:Plan)->Bool {
-            (a.affectedCount,a.totalWait,a.changedEventCount) <
-            (b.affectedCount,b.totalWait,b.changedEventCount)
+            (a.totalWait,a.affectedCount,a.changedEventCount) <
+            (b.totalWait,b.affectedCount,b.changedEventCount)
         }
     }
 
@@ -77,7 +77,7 @@ enum ExistingTrainAdjustmentAdvice {
     /// conflicts; only a fully audited plan is returned. New train timings
     /// stay fixed, and each affected existing train is changed at most once.
     static func suggestCombined(document:DiagramDocument,railway:Railway,proposed:Train,
-                                maxAffected:Int?=nil,maxWait:Int64=600,maxTrials:Int=96,beamWidth:Int=5,precomputedBindings:DocumentBindingResult?=nil)->Plan? {
+                                maxAffected:Int?=nil,maxWait:Int64=600,maxTrials:Int=96,beamWidth:Int=5,precomputedBindings:DocumentBindingResult?=nil,upperCost:Int64?=nil)->Plan? {
         guard (maxAffected ?? 1)>0,maxWait>0,maxTrials>0,beamWidth>0,
               !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
         var occupied=document;occupied.trains.append(proposed)
@@ -88,6 +88,7 @@ enum ExistingTrainAdjustmentAdvice {
         guard depthLimit>0 else{return nil}
         var beam=[SearchState(document:occupied,adjustments:[])]
         var tried=0
+        var bestPlan:Plan?
         var seen=Set<String>()
         func measure(_ state:SearchState)->(Int,[UUID:Blocker]) {
             let affected=Set(state.adjustments.map(\.trainID)+[proposed.id])
@@ -208,7 +209,6 @@ enum ExistingTrainAdjustmentAdvice {
             let layers=max(1,min(8,depthLimit))
             let layerLimit=depth==depthLimit-1 ? maxTrials:min(maxTrials,tried+max(1,maxTrials/layers))
             var next:[(score:Int,state:SearchState)]=[]
-            var feasible:[Plan]=[]
             for (stateIndex,state) in beam.enumerated() {
                 let stateLimit=min(layerLimit,tried+max(1,(layerLimit-tried)/max(1,beam.count-stateIndex)))
                 if Task.isCancelled {return nil}
@@ -310,7 +310,9 @@ enum ExistingTrainAdjustmentAdvice {
                     if tried>=stateLimit {break}
                     var all=state.adjustments;all.append(item)
                     let plan=Plan(adjustments:all)
-                    guard plan.affectedCount<=depthLimit else{continue}
+                    guard plan.affectedCount<=depthLimit,
+                          upperCost.map({plan.totalWait<=$0}) ?? true,
+                          bestPlan.map({Plan.preferred(plan,$0)}) ?? true else{continue}
                     let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):"+$0.adjustedStops.map{"\($0.arrivalTime.seconds ?? -1)/\($0.departureTime.seconds ?? -1)"}.joined(separator:",")}.joined(separator:"|")
                     guard seen.insert(signature).inserted else{continue}
                     var trial=state.document
@@ -321,19 +323,24 @@ enum ExistingTrainAdjustmentAdvice {
                     let affected=Set(all.map(\.trainID)+[proposed.id])
                     let (score,remaining)=measure(candidate)
                     if score==0 && trial.trains.filter({affected.contains($0.id)}).allSatisfy({clear(trial,$0,bindings:bindings)}) {
-                        feasible.append(plan)
+                        if bestPlan.map({Plan.preferred(plan,$0)}) ?? true {bestPlan=plan}
                     } else if !remaining.isEmpty && plan.affectedCount<depthLimit {
                         next.append((score,candidate))
                     }
                 }
                 if tried>=layerLimit {break}
             }
-            if let best=feasible.min(by:Plan.preferred) {return best}
-            if tried>=maxTrials || next.isEmpty {break}
-            let rankedNext=next.sorted { a,b in a.score==b.score ? Plan.preferred(a.state.plan,b.state.plan) : a.score<b.score }
+            // A single-train solution need not minimize total seconds. Explore
+            // less costly partial plans until the shared bounded budget ends.
+            let viable=next.filter{ candidate in
+                let cost=candidate.state.plan.totalWait
+                return (upperCost.map{cost<$0} ?? true) && (bestPlan.map{cost<$0.totalWait} ?? true)
+            }
+            if tried>=maxTrials || viable.isEmpty {break}
+            let rankedNext=viable.sorted { a,b in a.score==b.score ? Plan.preferred(a.state.plan,b.state.plan) : a.score<b.score }
             beam=rankedNext.prefix(beamWidth).map(\.state)
         }
-        return nil
+        return bestPlan
     }
 
     /// Adopt the whole proposal atomically, after rechecking both trains on

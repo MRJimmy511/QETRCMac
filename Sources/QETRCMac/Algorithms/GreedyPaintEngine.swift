@@ -167,6 +167,7 @@ final class GreedyPaintEngine {
             return .fixed(forward ? axis.gap(time, target) : axis.gap(target, time))
         }
         while true {
+            if Task.isCancelled {throw Failure.invalid}
             guard visited.insert(.init(time: time, delay: delay, tryStop: tryStop, backoffs: backoffs)).inserted else { throw Failure.invalid }
             iterations += 1
             if delay >= axis.period {

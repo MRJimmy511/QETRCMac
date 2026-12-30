@@ -47,4 +47,36 @@ struct RulerPaintPlannerTests {
         #expect(direct.count==memo.count && direct.bufferViolations==memo.bufferViolations)
         #expect(StationOperationPolicy.violations(document:trial,railway:rail,table:second.stops,excluding:second.id)==StationOperationPolicy.violations(axis:axis,railway:rail,table:second.stops,excluding:second.id))
     }
+    @Test func priorityProtectsEitherExistingGraphOrNewTrain() throws {
+        let input=try request()
+        func fixed(_ p:RulerPaintPlanner.Priority)->RulerPaintPlanner.Request {
+            .init(document:input.document,rail:input.rail,ruler:input.ruler,documentID:input.documentID,revision:input.revision,number:input.number,category:input.category,origin:input.origin,destination:input.destination,departure:input.departure,latestDeparture:input.departure,clock:input.clock,rangeMode:false,avoidConflicts:true,searchLimit:0,durations:[:],priority:p)
+        }
+        if case .failure(let reason)=RulerPaintPlanner.compute(fixed(.originalGraph)) {#expect(reason.contains("原图优先"))} else {Issue.record("existing train should not be changed in original-graph mode")}
+        let new=RulerPaintPlanner.compute(fixed(.newTrain))
+        guard case .preview(let plan)=new else{Issue.record("new-train priority should adjust old train");return}
+        #expect(plan.departureShift==0 && plan.duration==260 && plan.newTrainChanges.isEmpty && plan.adjustment != nil)
+        #expect(input.document.trains.count==1)
+        let adopted=try #require(plan.adjustment.flatMap{ExistingTrainAdjustmentAdvice.applying($0,proposed:plan.train,to:input.document)})
+        #expect(adopted.trains.count==2)
+        let original=RulerPaintPlanner.compute(input)
+        guard case .preview(let protected)=original else{Issue.record("expected in-range shift with original graph preserved");return}
+        #expect(protected.departureShift==30 && protected.adjustment==nil && protected.newTrainChanges.isEmpty)
+    }
+
+    @Test func originalGraphModeCanUseLegacyTechnicalWaiting() throws {
+        let input=try request()
+        var rail=input.rail;rail.stations[1].allowsOvertaking=true
+        func stop(_ name:String,_ t:Int64)->TimetableStop {.init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:t)!),departureTime:.init(TrainTimeValue(secondsSinceStart:t)!))}
+        let old=Train(number:"LOCAL",category:"S",origin:"甲",destination:"丙",color:.blue,stops:[stop("甲",25000),stop("乙",25230),stop("丙",25460)])
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old])
+        let fixed=RulerPaintPlanner.Request(document:doc,rail:rail,ruler:input.ruler,documentID:input.documentID,revision:input.revision,number:"FAST",category:"S",origin:"甲",destination:"丙",departure:"07:00:00",latestDeparture:"07:00:00",clock:input.clock,rangeMode:false,avoidConflicts:true,searchLimit:0,durations:[:],priority:.originalGraph)
+        let result=RulerPaintPlanner.compute(fixed)
+        guard case .preview(let p)=result else{Issue.record("legacy waiting should be available: \(result)");return}
+        #expect(p.adjustment==nil && p.departureShift==0)
+        #expect(!p.newTrainChanges.isEmpty && p.train.stops[1].hasStop && !p.train.stops[1].business)
+        #expect(p.same==0 && p.opposite==0 && p.pending==0)
+        #expect(doc.trains[0].stops==old.stops)
+    }
+
 }

@@ -15,6 +15,7 @@ struct RulerPaintView: View {
     @State private var useDepartureWindow = false
     @State private var latestDeparture = "08:00:00"
     @State private var avoidConflicts = true
+    @State private var priority:RulerPaintPlanner.Priority = .originalGraph
     @State private var gap = "180"
     @State private var clearance = "120"
     @State private var dwell: [String:String] = [:]
@@ -72,6 +73,17 @@ struct RulerPaintView: View {
                 }
                 Spacer()
             }
+            if avoidConflicts {
+                HStack {
+                    Text("排图优先级")
+                    Picker("排图优先级",selection:$priority) {
+                        ForEach(RulerPaintPlanner.Priority.allCases,id:\.self) {Text($0.title).tag($0)}
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:300)
+                    Spacer()
+                }
+                Text(priority == .originalGraph ? "既有时刻不变；必要时调整新车发车及技术停车。":"保持新车的指定停站、停车时间及区间时分；必要时联动调整既有车。")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
             HStack {
                 if avoidConflicts { Toggle("在发车时间范围内搜索",isOn:$useDepartureWindow) }
                 Text(avoidConflicts && useDepartureWindow ? "最早发车" : "发车时刻")
@@ -90,12 +102,12 @@ struct RulerPaintView: View {
                     Spacer()
                 }
             }
-            Text(avoidConflicts && useDepartureWindow ? "在所选发车范围内寻找保持停站方案的最早可行运行线；终到按标尺计算。" : "只指定发车时刻。按方向和标尺计算终到，起终点及停车站计入相应起停附加；未勾选的中间站均通过。").font(.caption).foregroundStyle(.secondary)
+            Text(avoidConflicts && useDepartureWindow ? "在所选发车范围内搜索可行运行线；终到按标尺计算。" : "只指定发车时刻。按方向和标尺计算终到，起终点及停车站计入相应起停附加；未勾选的中间站均通过。").font(.caption).foregroundStyle(.secondary)
             if rail.rulers.isEmpty { Text("该线路没有可排图的文件标尺，请先录入或生成标尺。").foregroundStyle(.orange) }
             }
             if let preview {
                 Text("确认排图方案").font(.title2.bold())
-                Text("\(preview.train.number) · \(origin) → \(destination)").font(.headline)
+                Text("\(preview.train.number) · \(origin) → \(destination)"+(avoidConflicts ? " · \(preview.priority.title)":"")).font(.headline)
                 HStack {
                     Text("发车 \(time(preview.train.stops.first?.departureTime.seconds))")
                     if avoidConflicts { Text(preview.departureShift < 0 ? "提前 \(-preview.departureShift) 秒" : "顺延 \(preview.departureShift) 秒").foregroundColor(preview.departureShift == 0 ? Color.secondary : Color.orange) }
@@ -127,6 +139,16 @@ struct RulerPaintView: View {
                             }.frame(minHeight:65,maxHeight:adjustment.affectedCount>2 ? 205:145)
                             Text("确定后同时应用既有列车调整和新增运行线，可一次撤销；文件 → 保存才写入文件。")
                                 .font(.callout).foregroundStyle(.primary).fixedSize(horizontal:false,vertical:true)
+                        }.padding(5)
+                    }
+                } else if !preview.newTrainChanges.isEmpty {
+                    GroupBox {
+                        VStack(alignment:.leading,spacing:8) {
+                            Text("原图优先：既有列车时刻不变").font(.headline)
+                            Text("新车运行计划调整如下，请确认：").font(.body)
+                            ScrollView {VStack(alignment:.leading,spacing:6) {
+                                ForEach(Array(preview.newTrainChanges.enumerated()),id:\.offset) { row in Text(row.element).font(.body).fixedSize(horizontal:false,vertical:true) }
+                            }.frame(maxWidth:.infinity,alignment:.leading)}.frame(minHeight:55,maxHeight:155)
                         }.padding(5)
                     }
                 } else if !preview.advice.isEmpty {
@@ -205,6 +227,7 @@ struct RulerPaintView: View {
         .onChange(of:useDepartureWindow) { invalidate() }
         .onChange(of:latestDeparture) { invalidate() }
         .onChange(of:avoidConflicts) { invalidate() }
+        .onChange(of:priority) { invalidate() }
         .onChange(of:rail.headwayRules) {
             let configured=rail.headwayRules ?? .legacyDiagnostic
             if Int64(gap) != configured.trackingSeconds || Int64(clearance) != configured.stationClearanceSeconds {
@@ -251,7 +274,7 @@ struct RulerPaintView: View {
             guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
             guard workspace.synchronizePaintHeadwayRules(railwayID:railID,rules:rule) else {message="无法应用线路间隔规则，未开始排图。";return}
         }
-        let request=RulerPaintPlanner.Request(document:workspace.document,rail:rail,ruler:ruler,documentID:workspace.session.documentID,revision:workspace.session.revision,number:n,category:category,origin:origin,destination:destination,departure:departure,latestDeparture:latestDeparture,clock:clock,rangeMode:rangeMode,avoidConflicts:avoidConflicts,searchLimit:searchLimit,durations:durations)
+        let request=RulerPaintPlanner.Request(document:workspace.document,rail:rail,ruler:ruler,documentID:workspace.session.documentID,revision:workspace.session.revision,number:n,category:category,origin:origin,destination:destination,departure:departure,latestDeparture:latestDeparture,clock:clock,rangeMode:rangeMode,avoidConflicts:avoidConflicts,searchLimit:searchLimit,durations:durations,priority:priority)
         let token=UUID();searchToken=token
         let worker=Task.detached(priority:.userInitiated) { RulerPaintPlanner.compute(request) }
         searchWorker=worker

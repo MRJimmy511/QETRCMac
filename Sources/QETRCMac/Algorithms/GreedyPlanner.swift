@@ -11,7 +11,7 @@ enum GreedyPlanner {
     /// native GreedyPainter candidate is committed atomically; partial results
     /// never replace existing rows. Minute grid scanning is no longer used.
     static func plan(trainID: Train.ID, ruler: Ruler, in document: inout DiagramDocument,
-                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3,headwayRules:RailwayHeadwayRules?=nil) -> Result? {
+                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3,headwayRules:RailwayHeadwayRules?=nil,fixedDeparture:Bool=false) -> Result? {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }),
               let first = document.trains[index].stops.first,
               let startClock = first.departureTime.clock,
@@ -59,6 +59,7 @@ enum GreedyPlanner {
                   let dwell = arrival.forwardWithinPeriod(to: departure, periodHours: document.options.periodHours)?.seconds else { return nil }
             configs[station] = .init(stopSeconds: dwell, track: stop.track)
         }
+        if fixedDeparture { var anchor=configs[start] ?? .init();anchor.fixed=true;configs[start]=anchor }
         let activeRules=headwayRules ?? railway.headwayRules
         let request = GreedyPaintEngine.Request(railway: railway, ruler: ruler, direction: direction, start: start, end: end,
             anchor: start, anchorTime: clock,

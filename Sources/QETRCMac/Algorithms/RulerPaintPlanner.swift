@@ -5,6 +5,10 @@ import SwiftUI
 /// all timetable and rail modifications are to its own value copies. Do not pass
 /// a workspace, session, window state, or live UI objects across this boundary.
 enum RulerPaintPlanner {
+    enum Priority:String,Sendable,CaseIterable {
+        case originalGraph, newTrain
+        var title:String {self == .originalGraph ? "原图优先":"新列车优先"}
+    }
     struct Request: @unchecked Sendable {
         let document:DiagramDocument
         let rail:Railway
@@ -16,6 +20,7 @@ enum RulerPaintPlanner {
         let rangeMode,avoidConflicts:Bool
         let searchLimit:Int
         let durations:[String:Int64]
+        var priority:Priority = .originalGraph
     }
     struct Preview {
         let train: Train
@@ -29,6 +34,8 @@ enum RulerPaintPlanner {
         let duration: Int64
         let departureShift: Int64
         let adjustment:ExistingTrainAdjustmentAdvice.Plan?
+        let priority:Priority
+        let newTrainChanges:[String]
         let advice: String
         let headwayMessage: String
     }
@@ -46,6 +53,7 @@ enum RulerPaintPlanner {
             var table=try RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:clock,dwell:durations,periodHours:periodHours)
             let planned=table
             var adjustment:ExistingTrainAdjustmentAdvice.Plan?
+            var newTrainChanges:[String]=[]
             var advice=""
             var selectedShift:Int64?=nil
             var ruleForPreview:RailwayHeadwayRules?=rail.headwayRules ?? .legacyDiagnostic
@@ -86,6 +94,53 @@ enum RulerPaintPlanner {
                     }
                     let details=Array(lines)+gaps.prefix(3).map(\.message)
                     if !details.isEmpty {advice += "\n原时刻冲突："+Array(Set(details)).sorted().joined(separator:"；")}
+                    if request.priority == .originalGraph {
+                        // Original graph priority: every existing line is frozen.
+                        // Use the reference greedy painter to modify ONLY the new
+                        // train's planned timetable, including technical waits.
+                        let trials=rangeMode ? Set((0...4).map{Int64(searchLimit)*Int64($0)/4}).sorted():[Int64(0)]
+                        var result:(table:[TimetableStop],shift:Int64,duration:Int64,changes:[String],cost:Int64)?
+                        let observedStops=Set(trialDoc.trains.flatMap{$0.stops.filter(\.hasStop).map(\.station)})
+                        func durationBetween(_ a:TrainTimeValue?,_ b:TrainTimeValue?)->Int64 {
+                            guard let a,let b else{return 0};return a.forwardWithinPeriod(to:b,periodHours:periodHours)?.seconds ?? 0
+                        }
+                        for offset in trials {
+                            if Task.isCancelled{return .cancelled}
+                            guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours),
+                                  let start=shifted.first?.departureTime.seconds else{continue}
+                            var draft=trialDoc
+                            var candidate=proposed;candidate.stops=shifted;draft.trains.append(candidate)
+                            guard GreedyPlanner.plan(trainID:candidate.id,ruler:ruler,in:&draft,earliestDeparture:Int(start/60),railwayID:trialRail.id,headwayRules:rule,fixedDeparture:!rangeMode) != nil,
+                                  let actual=draft.trains.last?.stops,
+                                  let dep=actual.first?.departureTime.clock,let arr=actual.last?.arrivalTime.clock,
+                                  let shift=clock.forwardWithinPeriod(to:dep,periodHours:periodHours)?.seconds,
+                                  let duration=dep.forwardWithinPeriod(to:arr,periodHours:periodHours)?.seconds,
+                                  shift <= Int64(searchLimit),actual.map(\.station)==planned.map(\.station) else{continue}
+                            // Do not invent a technical stop at a pass-only
+                            // timing point with no service or observed stopping evidence.
+                            guard actual.indices.dropFirst().dropLast().allSatisfy({ i in
+                                guard actual[i].hasStop && !planned[i].hasStop,
+                                      let index=TrainRailwayBinding.stationIndex(named:actual[i].station,on:trialRail) else{return true}
+                                let station=trialRail.stations[index]
+                                return station.passenger != false || station.freight != false || station.allowsOvertaking || observedStops.contains(station.name)
+                            }) else{continue}
+                            let changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:actual,periodHours:periodHours)+RulerDepartureAdvice.runningChanges(planned:planned,actual:actual,periodHours:periodHours)
+                            var cost:Int64=0
+                            for i in planned.indices {
+                                cost+=abs(durationBetween(planned[i].arrivalTime.clock,planned[i].departureTime.clock)-durationBetween(actual[i].arrivalTime.clock,actual[i].departureTime.clock))
+                                if i<planned.count-1 {cost+=abs(durationBetween(planned[i].departureTime.clock,planned[i+1].arrivalTime.clock)-durationBetween(actual[i].departureTime.clock,actual[i+1].arrivalTime.clock))}
+                            }
+                            if let best=result, (best.cost,best.shift,best.duration) <= (cost,shift,duration) {continue}
+                            result=(actual,shift,duration,changes,cost)
+                        }
+                        guard let result else {
+                            if Task.isCancelled{return .cancelled}
+                            return .failure("原图优先：在保留所有既有车时刻的条件下，未找到合规方案。可扩大新车发车范围，或切换新列车优先后重试。\n"+advice)
+                        }
+                        table=result.table;selectedShift=result.shift;newTrainChanges=result.changes
+                        for i in table.indices.dropFirst().dropLast() where !planned[i].hasStop && table[i].hasStop {table[i].business=false}
+                        advice += "\n原图优先：既有列车时刻完全不变，新车发车 \(time(table.first?.departureTime.seconds))，总调整量 \(result.cost) 秒。以下为新车与原停站计划的差异，确定前请核对。\n"+newTrainChanges.joined(separator:"\n")
+                    } else {
                     // Existing-train modifications are advisory only. In a window,
                     // sample several departure points after exhausting exact slots;
                     // no arbitrary changes are made or claimed globally optimal.
@@ -100,13 +155,14 @@ enum RulerPaintPlanner {
                             best=(offset,.init(adjustments:[change]))
                         }
                     }
-                    if best == nil {
-                        let combinedOffsets=rangeMode ? Set([Int64(0),Int64(searchLimit)/2,Int64(searchLimit)]).sorted():[Int64(0)]
-                        for offset in combinedOffsets {
+                    if best == nil || best!.plan.totalWait>1 {
+                        var combinedOffsets=rangeMode ? Set([Int64(0),Int64(searchLimit)/2,Int64(searchLimit)]):Set([Int64(0)])
+                        if let best {combinedOffsets.insert(best.offset)}
+                        for offset in combinedOffsets.sorted() {
                             if Task.isCancelled {return .cancelled}
                             guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                             var candidate=proposed;candidate.stops=shifted
-                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate,precomputedBindings:bindings),
+                            if let plan=ExistingTrainAdjustmentAdvice.suggestCombined(document:trialDoc,railway:trialRail,proposed:candidate,precomputedBindings:bindings,upperCost:best?.plan.totalWait),
                                best == nil || ExistingTrainAdjustmentAdvice.Plan.preferred(plan,best!.plan) {
                                 best=(offset,plan)
                             }
@@ -123,6 +179,7 @@ enum RulerPaintPlanner {
                     } else {
                         if Task.isCancelled {return .cancelled}
                         return .failure("保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到保留全部既有列车的联动调整方案。可调整发车时刻或先手动调整既有车后重试。（达到搜索预算时不代表全局无解。）")
+                    }
                     }
                 }
             }
@@ -165,7 +222,7 @@ enum RulerPaintPlanner {
             return .preview(Preview(train:train,docID:request.documentID,revision:request.revision,
                             same:details.filter{$0.kind == .same}.count,opposite:details.filter{$0.kind == .opposite}.count,
                             pending:pending.count,skipped:report.skipped+report.unbound,
-                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift,adjustment:adjustment,advice:advice,headwayMessage:headwayMessage))
+                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift,adjustment:adjustment,priority:request.priority,newTrainChanges:newTrainChanges,advice:advice,headwayMessage:headwayMessage))
         } catch {return .failure("排图未完成：\(error)")}
     }
 }

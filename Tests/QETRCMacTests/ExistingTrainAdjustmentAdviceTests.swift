@@ -167,4 +167,21 @@ struct ExistingTrainAdjustmentAdviceTests {
         #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:fast,to:forbidden)==nil)
     }
 
+    @Test func totalAdjustmentCanPreferTwoSmallChangesOverOneLargeChange() throws {
+        var rail=Railway(name:"总调整量",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false),Station(name:"丙",kilometer:2,prevSingle:false)])
+        rail.headwayRules = .highDensityMetro
+        func stop(_ name:String,_ a:Int64,_ d:Int64)->TimetableStop {
+            .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:a)!),departureTime:.init(TrainTimeValue(secondsSinceStart:d)!))
+        }
+        let local=Train(number:"LOCAL",category:"S",origin:"甲",destination:"丙",color:.blue,stops:[stop("甲",24420,24420),stop("乙",24600,25400),stop("丙",25580,25580)])
+        let following=Train(number:"FOLLOW",category:"S",origin:"乙",destination:"丙",color:.blue,stops:[stop("乙",25550,25550),stop("丙",25730,25730)])
+        let fast=Train(number:"FAST",category:"S",origin:"甲",destination:"丙",color:.blue,stops:[stop("甲",25200,25200),stop("乙",25380,25380),stop("丙",25560,25560)])
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[local,following])
+        let single=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:fast,maxAffected:1,maxTrials:96))
+        let joint=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:fast,maxTrials:96))
+        #expect(joint.affectedCount==2)
+        #expect(joint.totalWait<single.totalWait)
+        #expect(ExistingTrainAdjustmentAdvice.applying(joint,proposed:fast,to:doc) != nil)
+    }
+
 }
