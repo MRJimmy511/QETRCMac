@@ -100,7 +100,7 @@ struct NewTrainPopover: View {
     private func stationPicker(_ title: String, selection: Binding<String>) -> some View {
         HStack {
             Text(title)
-            ExistingStationPicker(title:title,current:selection.wrappedValue,stations:stationNames) { selection.wrappedValue=$0 }
+            ExistingStationPicker(title:title,current:selection.wrappedValue,stations:stationNames, allowsUnspecified:true) { selection.wrappedValue=$0 }
         }
     }
 

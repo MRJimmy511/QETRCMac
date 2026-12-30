@@ -118,9 +118,7 @@ private struct WorkspaceCommands: Commands {
                 .disabled(workspace?.document.trains.isEmpty != false)
         }
         CommandMenu("列车") {
-            Button("按标尺排图…") { workspace?.windowState.isRulerPaintPresented = true }
-                .disabled(workspace == nil)
-            Button("新增空白列车…") { workspace?.windowState.newTrainMode = .blank }
+            Button("新增列车…") { workspace?.windowState.isRulerPaintPresented = true }
             .keyboardShortcut("t", modifiers: [.command, .shift])
             .disabled(workspace == nil)
             Button("编辑所选列车…") {

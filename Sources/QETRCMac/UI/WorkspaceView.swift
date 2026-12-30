@@ -48,7 +48,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isTimetableAdjustPresented) { TimetableAdjustView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTypeRulesPresented) { TypeRulesView(workspace: workspace) }
             .sheet(isPresented: $windowState.isTrainPrefixGuidePresented) { TrainPrefixGuideView() }
-            .sheet(isPresented: $windowState.isRulerPaintPresented) { RulerPaintView(workspace: workspace) }
+            .sheet(isPresented: $windowState.isRulerPaintPresented) { NewTrainEntryView(workspace: workspace) }
             .sheet(isPresented: $windowState.isRulerInterpolationPresented) { RulerInterpolationView(workspace: workspace) }
             .sheet(isPresented: $windowState.isRulerCatalogPresented) { RulerCatalogSheet(workspace:workspace) }
             .sheet(isPresented: $windowState.isSmartRulerPresented) { SmartRulerView(workspace: workspace) }
@@ -125,10 +125,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("打开运行图…") { workspace.isImporting = true }
-                    Button("按标尺排图…") { workspace.windowState.isRulerPaintPresented = true }
-                    Button("新增空白列车…") { workspace.windowState.newTrainMode = .blank }
-                    Button("按照现有列车模板新增…") { workspace.windowState.newTrainMode = .template }
-                        .disabled(workspace.document.trains.isEmpty)
+                    Button("新增列车…") { workspace.windowState.isRulerPaintPresented = true }
                     Divider()
                     Button("显示全部") { workspace.showAllTrains() }
                     Menu("列车类型筛选") {
@@ -154,15 +151,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                         Button("管理筛选器…") { workspace.isSavedFilterEditorPresented = true }
                     }
                 } label: { Image(systemName: "plus") }
-                .popover(isPresented: Binding(
-                    get: { workspace.windowState.newTrainMode != nil },
-                    set: { if !$0 { workspace.windowState.newTrainMode = nil } }
-                ), arrowEdge: .bottom) {
-                    if let mode = workspace.windowState.newTrainMode {
-                        NewTrainPopover(workspace: workspace, mode: mode) { workspace.windowState.newTrainMode = nil }
-                            .id(mode)
-                    }
-                }
+
             }
         }
     }

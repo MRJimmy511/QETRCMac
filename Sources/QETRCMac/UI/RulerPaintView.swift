@@ -10,7 +10,7 @@ struct RulerPaintView: View {
     @State private var origin = ""
     @State private var destination = ""
     @State private var departure = "07:00:00"
-    @State private var avoidConflicts = false
+    @State private var avoidConflicts = true
     @State private var gap = "360"
     @State private var dwell: [String:String] = [:]
     @State private var search = ""
@@ -26,6 +26,7 @@ struct RulerPaintView: View {
         let skipped: Int
         let truncated: Bool
         let duration: Int64
+        let departureShift: Int64
     }
     init(workspace: DiagramWorkspace) {
         self.workspace=workspace
@@ -42,7 +43,7 @@ struct RulerPaintView: View {
     }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("按标尺排图").font(.title2.bold())
+            Text("输入车次与发车计划，自动计算到达时间").font(.headline)
             HStack {
                 TextField("新车次号",text:$number).textFieldStyle(.roundedBorder).frame(width:175)
                 TextField("列车类型",text:$category).textFieldStyle(.roundedBorder).frame(width:160)
@@ -63,7 +64,7 @@ struct RulerPaintView: View {
             HStack {
                 Picker("排图方式",selection:$avoidConflicts) {
                     Text("固定时刻（仅按标尺）").tag(false)
-                    Text("贪心避让（允许顺延）").tag(true)
+                    Text("贪心排图（允许顺延）").tag(true)
                 }.pickerStyle(.segmented).frame(width:390)
                 if avoidConflicts {
                     Text("最小事件间隔")
@@ -77,6 +78,7 @@ struct RulerPaintView: View {
             if let preview {
                 HStack {
                     Text("发车 \(time(preview.train.stops.first?.departureTime.seconds))")
+                    if avoidConflicts { Text("顺延 \(preview.departureShift) 秒").foregroundColor(preview.departureShift == 0 ? Color.secondary : Color.orange) }
                     Text("终到 \(time(preview.train.stops.last?.arrivalTime.seconds))")
                     Text("用时 \(preview.duration/60)分\(preview.duration%60)秒").bold()
                     Spacer()
@@ -170,6 +172,13 @@ struct RulerPaintView: View {
                     guard let arrival=stop.arrivalTime.clock,let departure=stop.departureTime.clock else {return false}
                     return arrival.forwardWithinPeriod(to:departure,periodHours:periodHours)?.seconds == (durations[stop.station] ?? 0)
                 }) else {message="贪心候选会改变指定的停站计划；未生成。请调整发车条件。";return}
+                // A zero-dwell technical stop still consumes start/stop allowances.
+                // Compare to the same directed ruler at the actual departure, not merely dwell.
+                guard let actualDeparture=result.stops.first?.departureTime.clock,
+                      let expected=try? RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:actualDeparture,dwell:durations,periodHours:periodHours),
+                      zip(result.stops,expected).allSatisfy({ a,b in
+                          a.arrivalTime.seconds == b.arrivalTime.seconds && a.departureTime.seconds == b.departureTime.seconds
+                      }) else {message="贪心候选需要额外启停或停站；未生成，请调整发车时刻或间隔。";return}
                 table=result.stops
             }
             var train=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:table)
@@ -179,10 +188,11 @@ struct RulerPaintView: View {
             let details=report.details.filter{$0.firstID==train.id || $0.secondID==train.id}
             let pending=report.pending.filter{$0.firstID==train.id || $0.secondID==train.id}
             let total=table.first!.departureTime.clock!.forwardWithinPeriod(to:table.last!.arrivalTime.clock!,periodHours:periodHours)?.seconds ?? 0
+            let shift = clock.forwardWithinPeriod(to:table.first!.departureTime.clock!,periodHours:periodHours)?.seconds ?? 0
             preview=Preview(train:train,docID:workspace.session.documentID,revision:workspace.session.revision,
                             same:details.filter{$0.kind == .same}.count,opposite:details.filter{$0.kind == .opposite}.count,
                             pending:pending.count,skipped:report.skipped+report.unbound,
-                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total)
+                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift)
         } catch {message="排图未完成：\(error)"}
     }
 }

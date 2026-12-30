@@ -57,7 +57,6 @@ final class WindowState {
     var isRoutingEditorPresented: Bool = false
     var isRouteFinderPresented: Bool = false
     var batchInspectorFocusRequest = UUID()
-    var newTrainMode: NewTrainMode?
     var isComparisonPresented: Bool = false
     var isIntervalExchangePresented: Bool = false
     var isTimetableAdjustPresented: Bool = false

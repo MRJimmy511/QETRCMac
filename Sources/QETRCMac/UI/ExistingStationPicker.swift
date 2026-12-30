@@ -6,6 +6,7 @@ struct ExistingStationPicker: View {
     let title: String
     let current: String
     let stations: [String]
+    var allowsUnspecified = false
     var action: (String) -> Void
     @State private var show = false
     @State private var search = ""
@@ -30,6 +31,7 @@ struct ExistingStationPicker: View {
                 Text(title).font(.headline)
                 TextField("搜索车站关键词",text:$search).textFieldStyle(.roundedBorder)
                     .onSubmit { if let exact=filtered.first(where:{$0==search}) { choose(exact) } else if filtered.count==1 { choose(filtered[0]) } }
+                if allowsUnspecified && search.isEmpty { Button("未指定") { choose("") } }
                 if filtered.isEmpty { Text("没有匹配的既有车站").foregroundStyle(.secondary) }
                 ScrollView {
                     LazyVStack(alignment:.leading,spacing:4) {
