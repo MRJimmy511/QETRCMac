@@ -23,8 +23,8 @@ enum StationOperationPolicy {
         return violations(axis:axis,railway:railway,table:table)
     }
 
-    static func violations(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop])->[String] {
-        evaluate(axis:axis,railway:railway,table:table).messages
+    static func violations(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->[String] {
+        evaluate(axis:axis,railway:railway,table:table,excluding:excluding).messages
     }
 
     /// Identify the actual opposing train in a forbidden station operation so
@@ -35,7 +35,11 @@ enum StationOperationPolicy {
         return evaluate(axis:axis,railway:railway,table:table).blockers
     }
 
-    private static func evaluate(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop])->(messages:[String],blockers:[UUID:Set<String>]) {
+    static func blockers(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->[UUID:Set<String>] {
+        evaluate(axis:axis,railway:railway,table:table,excluding:excluding).blockers
+    }
+
+    private static func evaluate(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->(messages:[String],blockers:[UUID:Set<String>]) {
         guard hasRestrictions(railway),table.count>=3 else{return ([],[:])}
         let path=table.compactMap{ TrainRailwayBinding.stationIndex(named:$0.station,on:railway) }
         guard path.count==table.count,let first=path.first,let last=path.last,first != last else{return (["运行径路不完整，无法核查车站作业限制。"],[:])}
@@ -56,6 +60,7 @@ enum StationOperationPolicy {
             let events=Dictionary(grouping:axis.events[path[i]] ?? [],by:\.line)
             var meet=false,overtake=false
             for (line,group) in events {
+                if let excluding,axis.lineTrains[line]?.id==excluding {continue}
                 guard let otherDirection=group.first?.direction else{continue}
                 let pre=otherDirection==0 ? 1:2,post=otherDirection==0 ? 2:1
                 guard let oa=group.first(where:{$0.position & pre != 0})?.time,

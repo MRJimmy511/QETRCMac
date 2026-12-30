@@ -37,9 +37,14 @@ extension DiagramAnalysis {
     /// with the same rule as the greedy engine. Keep track direction separate.
     /// A direction's departure/through headway is also the entry headway of
     /// its next interval. Opposing double-track events do not conflict.
-    static func configuredHeadwayConflicts(in document:DiagramDocument,railway:Railway,focusing trainID:UUID?=nil)->[Conflict]? {
+    static func configuredHeadwayConflicts(in document:DiagramDocument,railway:Railway,focusing trainID:UUID?=nil,bindings:DocumentBindingResult?=nil)->[Conflict]? {
         let rule=railway.headwayRules ?? .legacyDiagnostic
-        guard let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:rule.trackingSeconds,constraints:[:],headwayRules:rule) else{return nil}
+        guard let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:rule.trackingSeconds,constraints:[:],headwayRules:rule,bindings:bindings) else{return nil}
+        return configuredHeadwayConflicts(axis:axis,railway:railway,focusing:trainID)
+    }
+
+    static func configuredHeadwayConflicts(axis:GreedyEventAxis,railway:Railway,focusing trainID:UUID?=nil)->[Conflict] {
+        let rule=railway.headwayRules ?? .legacyDiagnostic
         var result:[Conflict]=[]
         let bound=max(rule.trackingSeconds,rule.stationClearanceSeconds)
         for i in railway.stations.indices {

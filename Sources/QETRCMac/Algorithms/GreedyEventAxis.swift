@@ -104,11 +104,11 @@ struct GreedyEventAxis {
         return .none
     }
 
-    static func build(document: DiagramDocument, railway: Railway, excluding: UUID?, defaultGap: Int64, constraints: [Int: Int64], headwayRules: RailwayHeadwayRules? = nil) -> Self? {
+    static func build(document: DiagramDocument, railway: Railway, excluding: UUID?, defaultGap: Int64, constraints: [Int: Int64], headwayRules: RailwayHeadwayRules? = nil, bindings:DocumentBindingResult?=nil) -> Self? {
         guard let period = TrainTimeCalculations.periodSeconds(document.options.periodHours), period <= Int64(Int32.max / 5),
               document.trains.allSatisfy({ $0.stops.allSatisfy { $0.arrivalTime.clock?.isValid(periodHours: document.options.periodHours) == true && $0.departureTime.clock?.isValid(periodHours: document.options.periodHours) == true } }) else { return nil }
         var result = Self(period: period, defaultGap: defaultGap, constraints: constraints,headwayRules:headwayRules)
-        let graph = TrainRailwayBinding.bind(document: document), y = InterpolationGeometry.coefficients(on: railway)
+        let graph = bindings ?? TrainRailwayBinding.bind(document: document), y = InterpolationGeometry.coefficients(on: railway)
         var lineID = 0
         func general(_ a: String, _ b: String) -> Bool {
             let a = a.components(separatedBy: "::"), b = b.components(separatedBy: "::")
@@ -116,6 +116,7 @@ struct GreedyEventAxis {
             return a[0] == b[0] && (af == bf || af.isEmpty || bf.isEmpty)
         }
         for train in document.trains where train.id != excluding {
+            if Task.isCancelled {return nil}
             for run in graph.trains[train.id]?.runs ?? [] where run.railwayID == railway.id {
                 lineID += 1
                 result.lineTrains[lineID]=(train.id,train.number)

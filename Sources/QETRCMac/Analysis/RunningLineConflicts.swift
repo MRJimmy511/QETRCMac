@@ -102,7 +102,7 @@ struct RunningLineInput: Sendable {
         }
     }
 
-    func analyze(focusing trainID:UUID?=nil) -> RunningLineReport {
+    func analyze(focusing trainID:UUID?=nil,focusingIDs:Set<UUID>?=nil) -> RunningLineReport {
         var report = RunningLineReport()
         guard let period = TrainTimeCalculations.periodSeconds(hours), period <= (1 << 53) else {
             report.validPeriod = false
@@ -182,6 +182,7 @@ struct RunningLineInput: Sendable {
                 active.removeAll { $0.end + gap < current.begin }
                 for previous in active where previous.train != current.train {
                     if let trainID,services[previous.train].id != trainID && services[current.train].id != trainID {continue}
+                    if let focusingIDs, !focusingIDs.contains(services[previous.train].id) && !focusingIDs.contains(services[current.train].id) {continue}
                     compare(previous,current,edge:key,period:period,report:&report)
                 }
                 if current.begin < p { active.append(current) }

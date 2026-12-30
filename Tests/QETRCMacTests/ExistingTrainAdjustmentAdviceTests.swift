@@ -101,28 +101,14 @@ struct ExistingTrainAdjustmentAdviceTests {
         #expect(adopted.trains.last?.stops==new.stops)
     }
 
-    @MainActor @Test func removalPlanIsExplicitAtomicAndRetainsVirtualRouting() throws {
-        var rail=Railway(name:"取消测试",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false)])
+    @Test func impossibleAdjustmentNeverRemovesExistingTrain() throws {
+        var rail=Railway(name:"无删车测试",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false)])
         rail.headwayRules = .highDensityMetro
-        let old=Train(number:"S1",category:"S",origin:"甲",destination:"乙",color:.blue,
-                      stops:[.init(station:"甲",arrival:480,departure:480),.init(station:"乙",arrival:485,departure:485)])
+        let old=Train(number:"S1",category:"S",origin:"甲",destination:"乙",color:.blue,stops:[.init(station:"甲",arrival:480,departure:480),.init(station:"乙",arrival:485,departure:485)])
         let new=Train(number:"S2",category:"S",origin:"甲",destination:"乙",color:.blue,stops:old.stops)
-        let routing=TrainRouting(name:"车底1",model:"",owner:"",note:"",entries:[.init(trainNumber:"S1",link:false,virtual:false)])
-        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old],routings:[routing])
-        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:1,maxTrials:30,allowRemoval:false)==nil)
-        let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:1,maxTrials:30,allowRemoval:true))
-        #expect(plan.removal?.train=="S1" && plan.adjustments.isEmpty)
-        #expect(plan.removal?.routingNames==["车底1"])
-        let workspace=DiagramWorkspace(document:doc)
-        let saved=workspace.session.savedStateID
-        #expect(workspace.commitRulerPaint(new,documentID:workspace.session.documentID,revision:workspace.session.revision,adjustmentPlan:plan))
-        #expect(workspace.document.trains.map(\.number)==["S2"])
-        #expect(workspace.document.routings.first?.entries.first?.virtual==true)
-        #expect(workspace.session.savedStateID==saved && workspace.session.isDirty)
-        workspace.undo()
-        #expect(workspace.document.trains.map(\.number)==["S1"])
-        #expect(workspace.document.routings.first?.entries.first?.virtual==false)
-        #expect(!workspace.session.isDirty)
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old])
+        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:1,maxTrials:30)==nil)
+        #expect(doc.trains.count==1 && doc.trains[0].stops==old.stops)
     }
 
     @Test func permitsMoreThanFiveAffectedTrainsWhenBudgetAllows() throws {
@@ -140,7 +126,7 @@ struct ExistingTrainAdjustmentAdviceTests {
         }
         let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:olds)
         let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxTrials:240,beamWidth:5))
-        #expect(plan.adjustments.count==6 && plan.removal==nil)
+        #expect(plan.adjustments.count==6)
         #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:doc) != nil)
     }
     @Test func exactWholeTrainShiftIsNotCrowdedOutBySampledTimingActions() throws {
@@ -154,7 +140,7 @@ struct ExistingTrainAdjustmentAdviceTests {
         let following=Train(number:"S3",category:"S",origin:"甲",destination:"乙",color:.blue,stops:[stop("甲",25542),stop("乙",26142)])
         let doc=DiagramDocument(title:"整体平移",railways:[rail],pages:[],trains:[old,following])
         let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:express,maxTrials:1,beamWidth:1))
-        #expect(plan.removal==nil && plan.adjustments.count==1)
+        #expect(plan.adjustments.count==1)
         #expect(plan.adjustments.first?.train=="S1")
         #expect(plan.adjustments.first?.waitSeconds==150 && plan.adjustments.first?.prefixShiftSeconds==150)
         let result=try #require(ExistingTrainAdjustmentAdvice.applying(plan,proposed:express,to:doc))

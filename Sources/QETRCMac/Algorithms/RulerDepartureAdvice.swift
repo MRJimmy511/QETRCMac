@@ -12,11 +12,11 @@ enum RulerDepartureAdvice {
 
     static func suggest(document: DiagramDocument, railway: Railway, table: [TimetableStop],
                         gapSeconds: Int64,headwayRules:RailwayHeadwayRules?=nil, windowSeconds: Int = 1800,forwardOnly:Bool=false,
-                        validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
+                        bindings:DocumentBindingResult?=nil, validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
         let periodHours=document.options.periodHours
         let path=table.compactMap { TrainRailwayBinding.stationIndex(named:$0.station,on:railway) }
         guard path.count == table.count,path.count>=2,gapSeconds>0,windowSeconds>=0,
-              let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:gapSeconds,constraints:[:],headwayRules:headwayRules),
+              let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:gapSeconds,constraints:[:],headwayRules:headwayRules,bindings:bindings),
               axis.period<=172800,gapSeconds<axis.period/2,
               table.allSatisfy({ $0.arrivalTime.clock?.isValid(periodHours:periodHours)==true && $0.departureTime.clock?.isValid(periodHours:periodHours)==true }) else {return nil}
         let direction=path.first!<path.last! ? 0:1
@@ -89,6 +89,7 @@ enum RulerDepartureAdvice {
         guard limit>=1 else{return .init(before:nil,after:nil,originalFeasible:false)}
         var earlier:Int64?,later:Int64?
         for delta in 1...limit {
+            if Task.isCancelled {return nil}
             let d=Int64(delta)
             if !forwardOnly && earlier==nil && feasible(-d) {earlier = -d}
             if later==nil && feasible(d) {later = d}
@@ -115,19 +116,21 @@ enum RulerDepartureAdvice {
     /// Reject initial event-axis candidates unless the full independent
     /// audit also confirms station, tracking and continuous-line constraints.
     static func verifiedSuggestion(document:DiagramDocument,railway:Railway,proposed:Train,
-                                   rule:RailwayHeadwayRules,windowSeconds:Int=1800,forwardOnly:Bool=false) -> Result? {
+                                   rule:RailwayHeadwayRules,windowSeconds:Int=1800,forwardOnly:Bool=false,bindings:DocumentBindingResult?=nil) -> Result? {
         guard rule.valid,!document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
         var configured=document
         var active=railway;active.headwayRules=rule
         guard let index=configured.railways.firstIndex(where:{$0.id==active.id}) else{return nil}
         configured.railways[index]=active
+        var occupied=configured;occupied.trains.append(proposed)
+        let cached=bindings ?? TrainRailwayBinding.bind(document:occupied)
         return suggest(document:configured,railway:active,table:proposed.stops,gapSeconds:rule.trackingSeconds,
-                       headwayRules:rule,windowSeconds:windowSeconds,forwardOnly:forwardOnly) { table in
+                       headwayRules:rule,windowSeconds:windowSeconds,forwardOnly:forwardOnly,bindings:cached) { table in
             var train=proposed;train.stops=table
             var trial=configured;trial.trains.append(train)
-            let r=DiagramAnalysis.runningLineConflicts(in:trial,focusing:train.id)
+            let r=DiagramAnalysis.runningLineConflicts(in:trial,bindings:cached,focusing:train.id)
             return r.validPeriod && r.count==0 && r.bufferViolations==0 && r.uncertain==0 &&
-                DiagramAnalysis.configuredHeadwayConflicts(in:trial,railway:active,focusing:train.id)?.isEmpty==true
+                DiagramAnalysis.configuredHeadwayConflicts(in:trial,railway:active,focusing:train.id,bindings:cached)?.isEmpty==true
         }
     }
 
