@@ -60,7 +60,13 @@ extension SpeedRulerFit {
             return n
         }
         let pair: Allowance
-        if let fit = moments.solve() {
+        if let start = p.fixedStart {
+            let stop = p.fixedStop ?? (moments.zz > 0 ? discrete((moments.zy - moments.xz*Double(start))/moments.zz) : nil)
+            pair = Allowance(start:start,stop:stop)
+        } else if let stop = p.fixedStop {
+            let start = moments.xx > 0 ? discrete((moments.xy - moments.xz*Double(stop))/moments.xx) : nil
+            pair = Allowance(start:start,stop:stop)
+        } else if let fit = moments.solve() {
             pair = Allowance(start:discrete(fit.x),stop:discrete(fit.y))
         } else {
             pair = Allowance(start:moments.zz == 0 && moments.xx > 0 ? discrete(moments.xy/moments.xx) : nil,
@@ -96,7 +102,7 @@ extension SpeedRulerFit {
             }
             return votes.count >= p.independentChanges && votes.count*2 > evidence.count ? value : base
         }
-        return .init(start:component(estimate.pair.start,estimate.startEvidence,typical.start),
-                     stop:component(estimate.pair.stop,estimate.stopEvidence,typical.stop))
+        return .init(start:p.fixedStart ?? component(estimate.pair.start,estimate.startEvidence,typical.start),
+                     stop:p.fixedStop ?? component(estimate.pair.stop,estimate.stopEvidence,typical.stop))
     }
 }

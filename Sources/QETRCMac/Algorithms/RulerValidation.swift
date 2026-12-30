@@ -17,7 +17,7 @@ extension SpeedRulerFit {
                 groups[i].add(profile,id:t,reason:"样本 #\(t+1) 归并，" + m.reason)
             } else {
                 var g = Group()
-                g.add(profile,id:t,reason:"样本 #\(t+1) 提供 \(profile.count) 段通通观测")
+                g.add(profile,id:t,reason:"样本 #\(t+1) 提供 \(profile.count) 段\(p.fixedPair.known ? "通通或固定附加校正观测" : "通通观测")")
                 groups.append(g)
             }
         }
@@ -48,7 +48,9 @@ extension SpeedRulerFit {
     private static func hypotheses(_ rows: [Series], ids: [Int], policy p: RulerCalibration,
                                    support: Int) -> [Group] {
         var profiles = Array(repeating:Profile(),count:rows.count)
-        for t in ids { profiles[t] = passages(rows[t]) }
+        for t in ids {
+            profiles[t] = p.fixedPair.known ? rows[t].compactMapValues(p.fixedPair.pure) : passages(rows[t])
+        }
         var groups = seeds(profiles,ids:ids,policy:p,support:support)
         // A well-sampled express must not mask a second, stop-heavy
         // service. Keep through seeds first and only fill missing support.

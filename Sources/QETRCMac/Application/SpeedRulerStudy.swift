@@ -41,7 +41,7 @@ struct SpeedRulerStudy {
     @MainActor
     static func prepare(session: DocumentSession, railwayID: UUID, selected: Set<UUID>,
                         direction: Int = 2, tolerance: Int = 30, cutoff: Int = 60,
-                        candidates: [Int] = RulerCalibration.standard) -> Self {
+                        candidates: [Int] = RulerCalibration.standard, fixedStart: Int? = nil, fixedStop: Int? = nil) -> Self {
         var study = Self(documentID:session.documentID, revision:session.revision, railwayID:railwayID)
         let doc = session.document
         guard let rail = doc.railways.first(where: { $0.id == railwayID }),
@@ -80,7 +80,7 @@ struct SpeedRulerStudy {
             }
             observations.append(samples)
         }
-        let fitted = SpeedRulerFit.estimateDirections(observations,tolerance:tolerance,cutoff:cutoff,candidates:candidates)
+        let fitted = SpeedRulerFit.estimateDirections(observations,tolerance:tolerance,cutoff:cutoff,candidates:candidates,fixedStart:fixedStart,fixedStop:fixedStop)
         for (index,dir) in requested.enumerated() {
             let samples = observations[index], results = fitted[index]
             let edges = RailwayLeg.chain(rail.stations,down:dir == 0)
@@ -103,12 +103,12 @@ struct SpeedRulerStudy {
         for i in trains.indices where !seenTrains.contains(i) {
             notes.append("#\(i+1) \(numbers[i]) 无可用相邻区间或绑定不明确")
         }
-        study.assemble(directions,rail:rail,numbers:numbers,tolerance:tolerance,cutoff:cutoff,candidates:candidates,notes:notes)
+        study.assemble(directions,rail:rail,numbers:numbers,tolerance:tolerance,cutoff:cutoff,candidates:candidates,fixedStart:fixedStart,fixedStop:fixedStop,notes:notes)
         return study
     }
 
     private mutating func assemble(_ directions: [Direction], rail: Railway, numbers: [String],
-                                   tolerance: Int, cutoff: Int, candidates: [Int], notes: [String]) {
+                                   tolerance: Int, cutoff: Int, candidates: [Int], fixedStart: Int?, fixedStop: Int?, notes: [String]) {
         // Opposite directions stay distinct. Pair for display only on mutual,
         // unique agreement over symmetric legs. Never transfer runtime values.
         var links: [Int:[Int]] = [:]
@@ -172,9 +172,11 @@ struct SpeedRulerStudy {
             let order = shared.count < 3 ? Array(indices.indices) : indices.indices.sorted { (sums[$0],$0) < (sums[$1],$1) }
             for (position,j) in order.enumerated() { labels[indices[j]] += String(position+1) }
         }
+        let startLabel = fixedStart.map { "固定 \($0) 秒" } ?? "由列车推定"
+        let stopLabel = fixedStop.map { "固定 \($0) 秒" } ?? "由列车推定"
         var lines = ["\(rail.name) · 按方向候选 \(directions.count) 组，双向配对后 \(sets.count) 套",
             "单位为秒。至少 3 个共同区间，差值中位数 ≤ \(tolerance)，至少 2/3 在阈值内，连续 3 段同号超限不合并。",
-            "起停按车次估计，候选 \(candidates.map(String.init).joined(separator:",")) 秒\(candidates == RulerCalibration.standard ? "，其后每 30 秒扩展" : "")，残差阈值 \(cutoff) 秒。每段至少 2 个有效样本。字头命名需样本 ≥ 3、比例 ≥ 60%。无优势字头时，唯一匹配 ≥ 3 趟且占比 ≥ 1/3 的字头可标记分档。共同段不足 3 段时编号只表区分。"]
+            "起车附加：\(startLabel)；停车附加：\(stopLabel)。未指定项按车次估计，候选 \(candidates.map(String.init).joined(separator:",")) 秒\(candidates == RulerCalibration.standard ? "，其后每 30 秒扩展" : "")，残差阈值 \(cutoff) 秒。每段至少 2 个有效样本。字头命名需样本 ≥ 3、比例 ≥ 60%。无优势字头时，唯一匹配 ≥ 3 趟且占比 ≥ 1/3 的字头可标记分档。共同段不足 3 段时编号只表区分。"]
         for (i,group) in sets.enumerated() {
             let name = labels[i]
             var times = [RailwayLeg:Int]()

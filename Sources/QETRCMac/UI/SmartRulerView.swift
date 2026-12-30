@@ -9,7 +9,8 @@ struct SmartRulerView: View {
     @State private var direction = 2
     @State private var speedMode = true
     @State private var tolerance = RulerCalibration().tolerance
-    @State private var candidateText = RulerCalibration.editorDefault
+    @State private var fixedStart: Int? = nil
+    @State private var fixedStop: Int? = nil
     @State private var study: SpeedRulerStudy?
     @State private var method = SmartRulerFit.Method.shared
     @State private var missingArePasses = false
@@ -71,11 +72,17 @@ struct SmartRulerView: View {
             }
             if speedMode {
                 HStack {
-                    TextField("起停候选（秒）", text: $candidateText)
-                    Button("默认") { candidateText = RulerCalibration.editorDefault }
+                    Picker("起车附加", selection: $fixedStart) {
+                        Text("由列车推定").tag(Int?.none)
+                        ForEach(RulerCalibration.standard, id: \.self) { Text("\($0) 秒").tag(Optional($0)) }
+                    }.frame(width: 270)
+                    Picker("停车附加", selection: $fixedStop) {
+                        Text("由列车推定").tag(Int?.none)
+                        ForEach(RulerCalibration.standard, id: \.self) { Text("\($0) 秒").tag(Optional($0)) }
+                    }.frame(width: 270)
+                    Spacer()
                 }
-                Text(RulerCalibration.parse(candidateText) == nil ? "请输入逗号分隔的正整数，零仅供诊断。" :
-                    "默认序列在 90 秒后每 30 秒递增。修改后仅使用输入的候选值。")
+                Text("可分别指定固定秒数；选择由列车推定时，保留原自动辨识方式。")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 HStack {
@@ -110,7 +117,7 @@ struct SmartRulerView: View {
                             session: workspace.session, railwayID: railwayID, grades: chosen,
                             direction: direction, method: method, cutoff: cutoff, grid: .second)
                         proposal = AutomaticGradePlan(rows: baseline.rows, grades: grades, method: method, cutoff: cutoff)
-                    }.disabled(selected.isEmpty || (speedMode && RulerCalibration.parse(candidateText) == nil) || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
+                    }.disabled(selected.isEmpty || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
                 }
                 Text("已选 \(selected.count) 趟")
             }
@@ -127,8 +134,8 @@ struct SmartRulerView: View {
                 if speedMode {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("按实测区间时分识别").font(.headline)
-                        Text("先按方向比较通通时分，再用同区间停车差估计每趟车的起车、停车附加。字头仅用于结果命名。")
-                        Text("至少 3 个共同区间。起停分别辨识，未知附加不参与反推，缺段留空。")
+                        Text("先按方向比较通通时分；指定附加作为固定约束，否则用同区间停车差估计。字头仅用于结果命名。")
+                        Text("至少 3 个共同区间。起停独立指定或推定；未知附加不参与反推，缺段留空。")
                         Text("结果供本窗口查看和导出。文档修改后需重新推定，不覆盖已有标尺。")
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -335,16 +342,15 @@ struct SmartRulerView: View {
                 } else {
                     Button("推定并预览") {
                         if speedMode {
-                            guard let candidates = RulerCalibration.parse(candidateText) else { return }
                             study = .prepare(session:workspace.session, railwayID:railwayID, selected:selected,
-                                             direction:direction, tolerance:tolerance, cutoff:cutoff, candidates:candidates)
+                                             direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop)
                             return
                         }
                         preview = .prepare(session: workspace.session, railwayID: railwayID, grades: chosen,
                                            direction: direction, method: method, cutoff: cutoff, grid: grid, missingArePasses: missingArePasses)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selected.isEmpty || (speedMode && RulerCalibration.parse(candidateText) == nil) || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
+                    .disabled(selected.isEmpty || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
                 }
             }
         }

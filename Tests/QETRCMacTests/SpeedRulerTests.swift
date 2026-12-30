@@ -42,6 +42,38 @@ import Testing
         #expect(r.count == 2 && r.allSatisfy { $0.first?.allowances[0] == .init(start:40,stop:90) })
     }
 
+    @Test func fixedBothWithoutThroughObservations() throws {
+        let data = Dictionary(uniqueKeysWithValues:(0..<8).map { ($0,sample(220+$0*10,true,true)) })
+        let fits = Fit.estimateDirections([[data,data,data]],tolerance:5,cutoff:15,fixedStart:10,fixedStop:20)
+        let r = try #require(fits.first?.first)
+        #expect(r.profile == Dictionary(uniqueKeysWithValues:(0..<8).map { ($0,190+$0*10) }))
+        #expect(r.inferred.count == 8)
+        #expect(r.allowances.count == 3 && r.allowances.values.allSatisfy { $0 == .init(start:10,stop:20) })
+        #expect(r.errors.values.flatMap { $0 }.allSatisfy { $0 == 0 })
+    }
+
+    @Test func oneFixedOneInferred() throws {
+        var a = uniform(200)
+        a[0] = sample(240,true,true)
+        a[1] = sample(240,true,true)
+        a[8] = sample(340,true,true)
+        let r = try #require(Fit.estimateDirections([[a,a,uniform(200),uniform(200)]],
+            tolerance:5,cutoff:15,fixedStart:10).first?.first)
+        #expect(r.allowances[0] == .init(start:10,stop:30))
+        #expect(r.profile[8] == 200) // repeated true through observations take priority
+        let other = Fit.estimatePair(a,controls:[0:200,1:200],policy:.init(fixedStop:15))
+        #expect(other.pair == .init(start:25,stop:15))
+    }
+
+    @Test func fixedSideDoesNotInventUnknownSide() throws {
+        var a = uniform(200)
+        a[8] = sample(210,true,false)
+        a[9] = sample(240,true,true)
+        let r = try #require(Fit.estimateDirections([[a,a,a]],tolerance:5,cutoff:15,fixedStart:10).first?.first)
+        #expect(r.allowances.values.allSatisfy { $0.start == 10 && $0.stop == nil })
+        #expect(r.profile[8] == 200 && r.profile[9] == nil)
+    }
+
     @Test func noInventedMandatoryTimes() throws {
         var a = uniform(250)
         a[2] = sample(360,true,true)

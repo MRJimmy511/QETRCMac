@@ -194,8 +194,10 @@ enum SpeedRulerFit {
     }
 
     static func estimateDirections(_ directions: [[Series]], tolerance: Int, cutoff: Int,
-                                   grid: AllowanceGrid? = nil, candidates: [Int] = RulerCalibration.standard) -> [[Result]] {
-        let policy = RulerCalibration(candidates:candidates,tolerance:tolerance,cutoff:cutoff,manualGrid:grid)
+                                   grid: AllowanceGrid? = nil, candidates: [Int] = RulerCalibration.standard,
+                                   fixedStart: Int? = nil, fixedStop: Int? = nil) -> [[Result]] {
+        let policy = RulerCalibration(candidates:candidates,tolerance:tolerance,cutoff:cutoff,manualGrid:grid,
+                                      fixedStart:fixedStart,fixedStop:fixedStop)
         var clusters = directions.map { group($0,policy:policy) }
         while true {
             var contrasts = [Int:Series](), baseline = [Int:Profile]()
@@ -236,8 +238,8 @@ enum SpeedRulerFit {
                         return policy.quantize(Double(typical(xs)))
                     }
                     let joint = references[d][g].allowance
-                    let pair = Allowance(start:common(values.compactMap(\.start)) ?? joint.start,
-                                         stop:common(values.compactMap(\.stop)) ?? joint.stop)
+                    let pair = Allowance(start:fixedStart ?? common(values.compactMap(\.start)) ?? joint.start,
+                                         stop:fixedStop ?? common(values.compactMap(\.stop)) ?? joint.stop)
                     for t in group.members.keys { defaults[t,default:[]].append(pair) }
                     return pair
                 }

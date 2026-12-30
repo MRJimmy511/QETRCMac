@@ -18,6 +18,10 @@ struct RulerCalibration {
     var independentChanges = 2
     var blockSize = 4
     var manualGrid: AllowanceGrid?
+    var fixedStart: Int?
+    var fixedStop: Int?
+
+    var fixedPair: SpeedRulerFit.Allowance { .init(start:fixedStart,stop:fixedStop) }
 
     static func parse(_ text: String) -> [Int]? {
         let fields = text.split { ",，、;；".contains($0) || $0.isWhitespace }
@@ -88,10 +92,10 @@ extension SpeedRulerFit {
             contrasts[code] = usable.isEmpty ? nil : usable
         }
         let y = contrasts.mapValues(median)
-        var start = y[1], stop = y[2]
+        var start = policy.fixedStart ?? y[1], stop = policy.fixedStop ?? y[2]
         if let total = y[3] {
-            if let a = start, policy.quantize(Double(a)) != nil, stop == nil { stop = total-a }
-            else if let b = stop, policy.quantize(Double(b)) != nil, start == nil { start = total-b }
+            if let a = start, (policy.fixedStart != nil || policy.quantize(Double(a)) != nil), stop == nil { stop = total-a }
+            else if let b = stop, (policy.fixedStop != nil || policy.quantize(Double(b)) != nil), start == nil { start = total-b }
             // When both direct contrasts exist the joint observation is a
             // residual check, not a reason to change two direct estimates.
         }
@@ -99,7 +103,7 @@ extension SpeedRulerFit {
             guard let v, let value = policy.quantize(Double(v)), abs(value-v) <= policy.cutoff else { return nil }
             return value
         }
-        let a = fitted(start), b = fitted(stop)
+        let a = policy.fixedStart ?? fitted(start), b = policy.fixedStop ?? fitted(stop)
         func support(_ key: Int, subtract other: Int?) -> [Int] {
             var values = contrasts[key] ?? []
             if let other { values += (contrasts[3] ?? []).map { $0-other } }
@@ -107,6 +111,6 @@ extension SpeedRulerFit {
         }
         return Estimate(pair:.init(start:a,stop:b),
                         startEvidence:support(1,subtract:b),stopEvidence:support(2,subtract:a),
-                        boundary:[start,stop].contains { value in value.map { $0 <= 0 } ?? false })
+                        boundary:[policy.fixedStart == nil ? start : nil,policy.fixedStop == nil ? stop : nil].contains { value in value.map { $0 <= 0 } ?? false })
     }
 }
