@@ -153,7 +153,7 @@ struct FittedRulerOverviewSheet: View {
 
 
 /// One menu entrance, two independent data sources. The catalog is read-only
-/// and does not change either the document's rulers or the sidebar selection.
+/// and does not change document rulers. Sidebar switching is explicit.
 struct RulerCatalogSheet: View {
     @Environment(\.dismiss) private var dismiss
     let workspace: DiagramWorkspace
@@ -187,7 +187,36 @@ struct RulerCatalogSheet: View {
             if fitted.isEmpty { Text("当前线路尚无有效拟合结果；已有文件标尺可直接使用。").foregroundStyle(.secondary).font(.caption) }
             FittedRulerOverviewView(overview:.catalog(railway:rail,fitted:fitted,includeFile:source != 2,includeFitted:source != 1,showAdditions:showAdditions))
             Divider()
-            HStack { Spacer(); Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction) }
+            HStack {
+                Menu("在左栏显示标尺") {
+                    if !stored.isEmpty {
+                        Section("文件标尺") {
+                            ForEach(stored) { item in
+                                Button(item.name) {
+                                    workspace.windowState.sidebarStudies[rail.id] = nil
+                                    workspace.windowState.sidebarChoices[rail.id] = item.id
+                                    workspace.windowState.sideTablesCollapsed = false
+                                    workspace.status = "左栏已显示文件标尺：\(item.name)"
+                                }
+                            }
+                        }
+                    }
+                    if let study, !fitted.isEmpty {
+                        Section("拟合标尺") {
+                            ForEach(fitted) { item in
+                                Button(item.name) {
+                                    workspace.windowState.sidebarStudies[rail.id] = study
+                                    workspace.windowState.sidebarChoices[rail.id] = item.id
+                                    workspace.windowState.sideTablesCollapsed = false
+                                    workspace.status = "左栏已显示拟合标尺：\(item.name)"
+                                }
+                            }
+                        }
+                    }
+                }.disabled(stored.isEmpty && fitted.isEmpty)
+                Spacer()
+                Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
         }.padding(20).frame(minWidth:1050,minHeight:580,idealHeight:690)
     }
 }

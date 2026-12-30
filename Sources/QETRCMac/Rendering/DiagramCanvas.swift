@@ -1040,9 +1040,6 @@ var renderer: DiagramRenderer {
                 // Reserve a constant header height: crossing the narrow-layout
                 // threshold during a pinch must not move the gesture origin.
                 HStack {
-                    if r.showRulerBar, let state = windowState, !r.sidebarRulers.isEmpty {
-                        SidebarRulerMenu(renderer:r, state:state).layoutPriority(1)
-                    }
                     if geometry.size.width/r.scale < r.leftMargin+r.rightMargin+320 {
                         Text("窗口较窄，辅助表格随页面滚动。").lineLimit(1)
                         Spacer()

@@ -11,7 +11,11 @@ struct SmartRulerView: View {
     @State private var tolerance = RulerCalibration().tolerance
     @State private var fixedStart: Int? = nil
     @State private var fixedStop: Int? = nil
-    @State private var departureWait = 0
+    @State private var departureWaitText = "0"
+    private var departureWait: Int? {
+        guard let seconds = Int(departureWaitText.trimmingCharacters(in: .whitespacesAndNewlines)), (0...120).contains(seconds) else { return nil }
+        return seconds
+    }
     @State private var estimateReserve = false
     @State private var reserveLimit = 60
     @State private var study: SpeedRulerStudy?
@@ -84,7 +88,14 @@ struct SmartRulerView: View {
                         Text("由列车推定").tag(Int?.none)
                         ForEach(RulerCalibration.standard, id: \.self) { Text("\($0) 秒").tag(Optional($0)) }
                     }.frame(width: 270)
-                    Stepper("发车冗余 \(departureWait) 秒",value:$departureWait,in:0...120)
+                    HStack(spacing: 5) {
+                        Text("发车冗余")
+                        TextField("秒数", text: $departureWaitText)
+                            .accessibilityLabel("发车冗余秒数")
+                            .textFieldStyle(.roundedBorder).frame(width: 58)
+                        Text("秒").foregroundStyle(.secondary)
+                        if departureWait == nil { Text("0–120").foregroundStyle(.red).font(.caption) }
+                    }.help("输入 0–120 秒的整数，默认 0")
                     Spacer()
                 }
                 if fixedStart != nil && fixedStop != nil {
@@ -346,7 +357,7 @@ struct SmartRulerView: View {
                         workspace.windowState.sidebarStudies[railwayID] = study
                         workspace.windowState.sidebarChoices[railwayID] = nil
                         workspace.windowState.sideTablesCollapsed = false
-                        workspace.status = "已载入拟合标尺，可在图左上方切换。"
+                        workspace.status = "已载入拟合标尺，可在线路 → 查看标尺中切换。"
                         dismiss()
                     }.disabled(study.rulers.isEmpty)
                 } else if let preview {
@@ -362,6 +373,7 @@ struct SmartRulerView: View {
                 } else {
                     Button("推定并预览") {
                         if speedMode {
+                            guard let departureWait else { error = "发车冗余请输入 0–120 秒整数。"; return }
                             let result = SpeedRulerStudy.prepare(session:workspace.session, railwayID:railwayID, selected:selected,
                                              direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop,
                                              departureWait:departureWait, reserveLimit:estimateReserve ? reserveLimit : nil)
@@ -375,7 +387,7 @@ struct SmartRulerView: View {
                                            direction: direction, method: method, cutoff: cutoff, grid: grid, missingArePasses: missingArePasses)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selected.isEmpty || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
+                    .disabled(selected.isEmpty || (speedMode && departureWait == nil) || (!speedMode && chosen.values.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
                 }
             }
         }
