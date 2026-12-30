@@ -11,7 +11,8 @@ enum RulerDepartureAdvice {
     }
 
     static func suggest(document: DiagramDocument, railway: Railway, table: [TimetableStop],
-                        gapSeconds: Int64,headwayRules:RailwayHeadwayRules?=nil, windowSeconds: Int = 1800) -> Result? {
+                        gapSeconds: Int64,headwayRules:RailwayHeadwayRules?=nil, windowSeconds: Int = 1800,forwardOnly:Bool=false,
+                        validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
         let periodHours=document.options.periodHours
         let path=table.compactMap { TrainRailwayBinding.stationIndex(named:$0.station,on:railway) }
         guard path.count == table.count,path.count>=2,gapSeconds>0,windowSeconds>0,
@@ -74,28 +75,60 @@ enum RulerDepartureAdvice {
                 let a=table[i].departureTime.seconds!,b=table[i+1].arrivalTime.seconds!
                 if case .none=axis.interval(from:path[i],to:path[i+1],direction:direction,start:axis.shifted(a,delta),seconds:axis.gap(a,b),single:singles[i],backward:false) {} else{return false}
             }
-            if StationOperationPolicy.hasRestrictions(railway) {
-                let shifted=table.map { stop -> TimetableStop in
-                    var value=stop
-                    value.arrivalTime=stop.arrivalTime.replacingClock(stop.arrivalTime.clock!.shifted(bySeconds:delta,periodHours:periodHours)!)
-                    value.departureTime=stop.departureTime.replacingClock(stop.departureTime.clock!.shifted(bySeconds:delta,periodHours:periodHours)!)
-                    return value
+            if StationOperationPolicy.hasRestrictions(railway) || validate != nil {
+                guard let shifted=shift(table:table,by:delta,periodHours:periodHours) else{return false}
+                if StationOperationPolicy.hasRestrictions(railway) {
+                    guard StationOperationPolicy.violations(axis:axis,railway:railway,table:shifted).isEmpty else{return false}
                 }
-                guard StationOperationPolicy.violations(axis:axis,railway:railway,table:shifted).isEmpty else{return false}
+                if let validate, !validate(shifted) {return false}
             }
             return true
         }
         if feasible(0) {return .init(before:nil,after:nil,originalFeasible:true)}
-        let limit=min(windowSeconds,n/2-1)
+        let limit=min(windowSeconds,forwardOnly ? n-1:n/2-1)
         guard limit>=1 else{return .init(before:nil,after:nil,originalFeasible:false)}
         var earlier:Int64?,later:Int64?
         for delta in 1...limit {
             let d=Int64(delta)
-            if earlier==nil && feasible(-d) {earlier = -d}
+            if !forwardOnly && earlier==nil && feasible(-d) {earlier = -d}
             if later==nil && feasible(d) {later = d}
-            if earlier != nil && later != nil {break}
+            if later != nil && (forwardOnly || earlier != nil) {break}
         }
         return .init(before:earlier,after:later,originalFeasible:false)
+    }
+
+    /// Shift every time by the same signed amount, preserving the original
+    /// timetable including each prescribed zero/nonzero dwell.
+    static func shift(table:[TimetableStop],by delta:Int64,periodHours:Int) -> [TimetableStop]? {
+        var result:[TimetableStop]=[]
+        for stop in table {
+            guard let a=stop.arrivalTime.clock?.shifted(bySeconds:delta,periodHours:periodHours),
+                  let d=stop.departureTime.clock?.shifted(bySeconds:delta,periodHours:periodHours) else{return nil}
+            var value=stop
+            value.arrivalTime=stop.arrivalTime.replacingClock(a)
+            value.departureTime=stop.departureTime.replacingClock(d)
+            result.append(value)
+        }
+        return result
+    }
+
+    /// Reject initial event-axis candidates unless the full independent
+    /// audit also confirms station, tracking and continuous-line constraints.
+    static func verifiedSuggestion(document:DiagramDocument,railway:Railway,proposed:Train,
+                                   rule:RailwayHeadwayRules,windowSeconds:Int=1800,forwardOnly:Bool=false) -> Result? {
+        guard rule.valid,!document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
+        var configured=document
+        var active=railway;active.headwayRules=rule
+        guard let index=configured.railways.firstIndex(where:{$0.id==active.id}) else{return nil}
+        configured.railways[index]=active
+        return suggest(document:configured,railway:active,table:proposed.stops,gapSeconds:rule.trackingSeconds,
+                       headwayRules:rule,windowSeconds:windowSeconds,forwardOnly:forwardOnly) { table in
+            var train=proposed;train.stops=table
+            var trial=configured;trial.trains.append(train)
+            let r=DiagramAnalysis.runningLineConflicts(in:trial,focusing:train.id)
+            return r.validPeriod && r.count==0 && r.bufferViolations==0 && r.uncertain==0 &&
+                DiagramAnalysis.configuredHeadwayConflicts(in:trial,railway:active,focusing:train.id)?.isEmpty==true
+        }
     }
 
     /// Compare measured dwell to the user's requested dwell, including

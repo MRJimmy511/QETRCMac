@@ -57,4 +57,50 @@ struct RulerDirectSchedulerTests {
         #expect(RulerDepartureAdvice.runningChanges(planned:table,actual:stopped,periodHours:24).count==2)
     }
 
+    @Test func verifiedLockedPlanRejectsOverlapAndPreservesAllStops() throws {
+        let start=try #require(TrainTimeValue(hours:7,minutes:0))
+        let table=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:["乙":35],periodHours:24)
+        let old=Train(number:"G1",category:"G",origin:"甲",destination:"丁",color:.accentColor,stops:table)
+        let new=Train(number:"G2",category:"G",origin:"甲",destination:"丁",color:.accentColor,stops:table)
+        let doc=DiagramDocument(title:"",railways:[railway],pages:[],trains:[old])
+        let rule=RailwayHeadwayRules(trackingSeconds:60,stationClearanceSeconds:30)
+        let result=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:new,rule:rule))
+        #expect(!result.originalFeasible)
+        for offset in [result.before,result.after] {
+            let delta=try #require(offset)
+            let shifted=try #require(RulerDepartureAdvice.shift(table:table,by:delta,periodHours:24))
+            #expect(RulerDepartureAdvice.dwellChanges(planned:table,actual:shifted,periodHours:24).isEmpty)
+            #expect(RulerDepartureAdvice.runningChanges(planned:table,actual:shifted,periodHours:24).isEmpty)
+            #expect(shifted[1].hasStop)
+            #expect(!shifted[2].hasStop)
+            #expect(shifted.first?.departureTime.seconds==25200+delta)
+        }
+        let tooShort=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:new,rule:rule,windowSeconds:10))
+        #expect(!tooShort.originalFeasible && tooShort.before==nil && tooShort.after==nil)
+        #expect(doc.trains.map(\.id)==[old.id])
+        #expect(doc.trains.first?.stops.map{ $0.departureTime.seconds }==table.map{ $0.departureTime.seconds })
+    }
+
+    @Test func searchContinuesBeyondCandidateRejectedByIndependentAudit() throws {
+        let start=try #require(TrainTimeValue(hours:7,minutes:0))
+        let table=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:[:],periodHours:24)
+        let doc=DiagramDocument(title:"",railways:[railway],pages:[],trains:[])
+        let result=try #require(RulerDepartureAdvice.suggest(document:doc,railway:railway,table:table,gapSeconds:30,windowSeconds:120) { shifted in
+            abs((shifted.first?.departureTime.seconds ?? 25200)-25200)>=17
+        })
+        #expect(!result.originalFeasible)
+        #expect(result.before == -17 && result.after == 17)
+    }
+    @Test func rangeSearchUsesEarliestFeasibleAndNeverPrecedesWindow() throws {
+        let start=try #require(TrainTimeValue(hours:7,minutes:0))
+        let table=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:[:],periodHours:24)
+        let old=Train(number:"G1",category:"G",origin:"甲",destination:"丁",color:.accentColor,stops:table)
+        let candidate=Train(number:"G2",category:"G",origin:"甲",destination:"丁",color:.accentColor,stops:table)
+        let doc=DiagramDocument(title:"",railways:[railway],pages:[],trains:[old])
+        let rule=RailwayHeadwayRules(trackingSeconds:60,stationClearanceSeconds:30)
+        let found=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:180,forwardOnly:true))
+        #expect(!found.originalFeasible && found.before == nil && found.after == 60)
+        let none=try #require(RulerDepartureAdvice.verifiedSuggestion(document:doc,railway:railway,proposed:candidate,rule:rule,windowSeconds:59,forwardOnly:true))
+        #expect(!none.originalFeasible && none.before == nil && none.after == nil)
+    }
 }

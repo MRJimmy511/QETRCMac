@@ -12,7 +12,10 @@ struct RulerPaintView: View {
     @State private var origin = ""
     @State private var destination = ""
     @State private var departure = "07:00:00"
+    @State private var useDepartureWindow = false
+    @State private var latestDeparture = "08:00:00"
     @State private var avoidConflicts = true
+    @State private var allowTechnicalStops = false
     @State private var gap = "180"
     @State private var clearance = "120"
     @State private var dwell: [String:String] = [:]
@@ -62,7 +65,7 @@ struct RulerPaintView: View {
                 ExistingStationPicker(title:"始发站",current:origin,stations:names) { origin=$0; dwell=[:]; invalidate() }.frame(width:175)
                 Text("终到站")
                 ExistingStationPicker(title:"终到站",current:destination,stations:names.filter { $0 != origin }) { destination=$0; dwell=[:]; invalidate() }.frame(width:175)
-                Text("出发")
+                Text(avoidConflicts && useDepartureWindow ? "最早发车" : "出发")
                 TextField("出发时刻",text:$departure).textFieldStyle(.roundedBorder).frame(width:115)
             }
             Picker("运行标尺",selection:$rulerID) {
@@ -83,9 +86,18 @@ struct RulerPaintView: View {
             }
             if avoidConflicts {
                 HStack {
+                    Toggle("在发车时间范围内搜索",isOn:$useDepartureWindow)
+                    if useDepartureWindow {
+                        Text("最晚发车")
+                        TextField("最晚发车时刻",text:$latestDeparture).textFieldStyle(.roundedBorder).frame(width:115)
+                    }
+                    Spacer()
+                }
+                HStack {
                         Text("车站间隔")
                         TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
                         Text("秒")
+                    Toggle("允许技术停车或延长停时",isOn:$allowTechnicalStops)
                     Spacer()
                 }
             }
@@ -94,7 +106,7 @@ struct RulerPaintView: View {
             if let preview {
                 HStack {
                     Text("发车 \(time(preview.train.stops.first?.departureTime.seconds))")
-                    if avoidConflicts { Text("顺延 \(preview.departureShift) 秒").foregroundColor(preview.departureShift == 0 ? Color.secondary : Color.orange) }
+                    if avoidConflicts { Text(preview.departureShift < 0 ? "提前 \(-preview.departureShift) 秒" : "顺延 \(preview.departureShift) 秒").foregroundColor(preview.departureShift == 0 ? Color.secondary : Color.orange) }
                     Text("终到 \(time(preview.train.stops.last?.arrivalTime.seconds))")
                     Text("用时 \(preview.duration/60)分\(preview.duration%60)秒").bold()
                     Spacer()
@@ -158,7 +170,10 @@ struct RulerPaintView: View {
         .onChange(of:number) { invalidate() }
         .onChange(of:category) { invalidate() }
         .onChange(of:departure) { invalidate() }
+        .onChange(of:useDepartureWindow) { invalidate() }
+        .onChange(of:latestDeparture) { invalidate() }
         .onChange(of:avoidConflicts) { invalidate() }
+        .onChange(of:allowTechnicalStops) { invalidate() }
         .onChange(of:gap) { invalidate() }
         .onChange(of:clearance) { invalidate() }
         .onChange(of:rulerID) { invalidate() }
@@ -173,6 +188,14 @@ struct RulerPaintView: View {
         guard !workspace.document.trains.contains(where:{$0.number==n}) else {message="车次已存在。";return}
         let periodHours=workspace.document.options.periodHours
         guard let clock=QETRCTimeCompatibility.parseEditor(departure,periodHours:periodHours),let ruler=selectedRuler else {message="请输入合法发车时刻并选择标尺。";return}
+        let rangeMode=avoidConflicts && useDepartureWindow
+        var searchLimit=1800
+        if rangeMode {
+            guard let end=QETRCTimeCompatibility.parseEditor(latestDeparture,periodHours:periodHours),
+                  let span=clock.forwardWithinPeriod(to:end,periodHours:periodHours)?.seconds,span>0,
+                  span<=Int64(Int.max) else {message="请输入有效且不同的最早、最晚发车时刻。";return}
+            searchLimit=Int(span)
+        }
         var durations:[String:Int64]=[:]
         for (station,value) in dwell {
             guard let duration=Int64(value),duration>0 else {message="\(station) 的停站时间须为正整数秒。";return}
@@ -183,6 +206,7 @@ struct RulerPaintView: View {
             let planned=table
             var changes:[String]=[]
             var advice=""
+            var selectedShift:Int64?=nil
             var ruleForPreview:RailwayHeadwayRules?=rail.headwayRules ?? .legacyDiagnostic
             if avoidConflicts {
                 guard let minGap=Int64(gap), minGap>0, minGap<=3600 else {message="最小事件间隔须为1–3600秒整数。";return}
@@ -190,37 +214,68 @@ struct RulerPaintView: View {
                 let rule=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
                 guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
                 ruleForPreview=rule
-                var originalFits=false
+                var exactFits=false
                 var trialDoc=workspace.document
                 var trialRail=rail;trialRail.headwayRules=rule
                 if let i=trialDoc.railways.firstIndex(where:{$0.id==rail.id}) {trialDoc.railways[i].headwayRules=rule}
                 let proposed=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:planned)
-                if let suggestion=RulerDepartureAdvice.suggest(document:workspace.document,railway:rail,table:planned,gapSeconds:minGap,headwayRules:rule) {
-                    if suggestion.originalFeasible {
-                        var checked=trialDoc;checked.trains.append(proposed)
-                        let continuous=DiagramAnalysis.runningLineConflicts(in:checked,focusing:proposed.id)
-                        let station=DiagramAnalysis.configuredHeadwayConflicts(in:checked,railway:trialRail,focusing:proposed.id)
-                        originalFits=continuous.validPeriod && continuous.count==0 && continuous.bufferViolations==0 && continuous.uncertain==0 && station?.isEmpty==true &&
-                            StationOperationPolicy.violations(document:trialDoc,railway:trialRail,table:planned).isEmpty
-                        if originalFits {advice="贪心首个候选：原指定始发时间即可按标尺最快运行，未额外调整。"}
-                        else {advice="原时刻通过事件初筛，但独立连续运行线校核未通过。"}
-                    }
-                    else {
+                let slots=RulerDepartureAdvice.verifiedSuggestion(document:trialDoc,railway:trialRail,proposed:proposed,rule:rule,
+                                                                  windowSeconds:searchLimit,forwardOnly:rangeMode)
+                if let slots {
+                    if slots.originalFeasible {
+                        advice=rangeMode ? "范围起点即可按标尺最快运行，停站方案不变。" : "原指定始发时间即可按标尺最快运行，停站方案不变。"
+                        exactFits=true
+                        selectedShift=0
+                    } else {
                         func proposal(_ delta:Int64?)->String {
                             guard let delta,let shifted=clock.shifted(bySeconds:delta,periodHours:periodHours) else{return "30分钟内未找到"}
                             return "\(time(shifted.secondsSinceStart))（\(delta<0 ? "提前":"延后") \(abs(delta)) 秒）"
                         }
-                        advice="发车微调建议（事件间隔初筛）：提前 \(proposal(suggestion.before))；延后 \(proposal(suggestion.after))。可返回调整后复验。"
+                        advice=rangeMode ? "发车范围 \(departure)–\(latestDeparture)：" : "发车微调方案（已完整复核）：提前 \(proposal(slots.before))；延后 \(proposal(slots.after))。"
+                        let candidates=[slots.after,slots.before].compactMap{$0}
+                        if let nearest=candidates.min(by:{abs($0)<abs($1)}),
+                           let shifted=RulerDepartureAdvice.shift(table:planned,by:nearest,periodHours:periodHours) {
+                            table=shifted;selectedShift=nearest;exactFits=true
+                            advice += rangeMode ? " 最早可行方案 \(time(shifted.first?.departureTime.seconds))（已完整复核），停站及区间运行时分不变。" : " 当前预览采用距离原时刻最近的方案，停站及区间运行时分不变；也可返回选择另一方案。"
+                        }
                     }
-                }
-                if !originalFits {
-                    if let suggestion=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:proposed) {
-                        advice += "\n既有列车调整建议（不自动执行）：\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
+                } else {advice="线路事件数据不足，无法可靠搜索完整运行线。"}
+                if !exactFits {
+                    if rangeMode && slots != nil { advice += " 范围内未找到符合全部约束的完整运行线。" }
+                    var occupied=trialDoc;occupied.trains.append(proposed)
+                    let conflicts=DiagramAnalysis.runningLineConflicts(in:occupied,focusing:proposed.id)
+                    let gaps=DiagramAnalysis.configuredHeadwayConflicts(in:occupied,railway:trialRail,focusing:proposed.id) ?? []
+                    let names=Dictionary(uniqueKeysWithValues:occupied.trains.map{($0.id,$0.number)})
+                    let lines=conflicts.bufferDetails.prefix(4).map { row in
+                        let other=row.firstID==proposed.id ? row.secondID:row.firstID
+                        return "\(row.from)→\(row.to)：\(names[other] ?? "其他列车")"
+                    }
+                    let details=Array(lines)+gaps.prefix(3).map(\.message)
+                    if !details.isEmpty {advice += "\n原时刻冲突："+Array(Set(details)).sorted().joined(separator:"；")}
+                    // Existing-train modifications are advisory only. In a window,
+                    // sample several departure points after exhausting exact slots;
+                    // no arbitrary changes are made or claimed globally optimal.
+                    let offsets=rangeMode ? Set((0...4).map{Int64(searchLimit)*Int64($0)/4}).sorted() : [Int64(0)]
+                    var best:(offset:Int64,suggestion:ExistingTrainAdjustmentAdvice.Suggestion)?
+                    for offset in offsets {
+                        guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
+                        var candidate=proposed;candidate.stops=shifted
+                        if let change=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:candidate),
+                           best == nil || change.waitSeconds<best!.suggestion.waitSeconds {
+                            best=(offset,change)
+                        }
+                    }
+                    if let best {
+                        let suggestion=best.suggestion
+                        let newTime=clock.shifted(bySeconds:best.offset,periodHours:periodHours)?.secondsSinceStart
+                        advice += "\n既有列车调整建议（不自动执行）：本车发车 \(time(newTime))；\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
                     } else {
                         advice += "\n有限试算未找到可单独延长既有一趟列车停车、同时满足本图约束的方案。"
                     }
-                }
-                if !originalFits {
+                    guard allowTechnicalStops,best == nil else {
+                        message="保持停站方案时，未找到可直接生成的运行线。\n"+advice
+                        return
+                    }
                     let route=path
                     let configuration=Dictionary(uniqueKeysWithValues:route.compactMap{ index -> (Int,GreedyPaintEngine.StationConfig)? in
                         let name=rail.stations[index].name
@@ -239,6 +294,11 @@ struct RulerPaintView: View {
                     changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:result.stops,periodHours:periodHours) + RulerDepartureAdvice.runningChanges(planned:planned,actual:result.stops,periodHours:periodHours)
                     let restrictions=StationOperationPolicy.violations(document:workspace.document,railway:rail,table:result.stops)
                     guard restrictions.isEmpty else{message=restrictions.joined(separator:"；")+"。"+advice;return}
+                    if rangeMode {
+                        guard let actual=result.stops.first?.departureTime.clock,
+                              let offset=clock.forwardWithinPeriod(to:actual,periodHours:periodHours)?.seconds,
+                              offset<=Int64(searchLimit) else{message="技术停车候选已超出发车范围。"+advice;return}
+                    }
                     table=result.stops
                 }
             }
@@ -270,7 +330,7 @@ struct RulerPaintView: View {
             let details=report.details.filter{$0.firstID==train.id || $0.secondID==train.id}
             let pending=report.pending.filter{$0.firstID==train.id || $0.secondID==train.id}
             let total=table.first!.departureTime.clock!.forwardWithinPeriod(to:table.last!.arrivalTime.clock!,periodHours:periodHours)?.seconds ?? 0
-            let shift = clock.forwardWithinPeriod(to:table.first!.departureTime.clock!,periodHours:periodHours)?.seconds ?? 0
+            let shift = selectedShift ?? (clock.forwardWithinPeriod(to:table.first!.departureTime.clock!,periodHours:periodHours)?.seconds ?? 0)
             preview=Preview(train:train,docID:workspace.session.documentID,revision:workspace.session.revision,
                             same:details.filter{$0.kind == .same}.count,opposite:details.filter{$0.kind == .opposite}.count,
                             pending:pending.count,skipped:report.skipped+report.unbound,
