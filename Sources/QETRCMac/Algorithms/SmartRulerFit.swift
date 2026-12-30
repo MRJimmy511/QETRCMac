@@ -16,6 +16,15 @@ enum SmartRulerFit {
         var trainID: UUID? = nil
         var x: Double { start ? 1 : 0 }
         var z: Double { stop ? 1 : 0 }
+
+        /// Scheduled departure can precede physical motion, for example due
+        /// to a door safety check. The fixed wait applies only after a stop.
+        func removingDepartureWait(_ wait: Int) -> Self? {
+            guard wait >= 0 else { return nil }
+            let corrected = seconds - (start ? wait : 0)
+            guard corrected > 0 else { return nil }
+            return .init(number:number,seconds:corrected,start:start,stop:stop,trainID:trainID)
+        }
     }
 
     struct Estimate {

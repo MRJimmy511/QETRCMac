@@ -11,6 +11,9 @@ struct SmartRulerView: View {
     @State private var tolerance = RulerCalibration().tolerance
     @State private var fixedStart: Int? = nil
     @State private var fixedStop: Int? = nil
+    @State private var departureWait = 0
+    @State private var estimateReserve = false
+    @State private var reserveLimit = 60
     @State private var study: SpeedRulerStudy?
     @State private var method = SmartRulerFit.Method.shared
     @State private var missingArePasses = false
@@ -66,7 +69,7 @@ struct SmartRulerView: View {
                 Stepper("残差阈值  \(cutoff) 秒", value: $cutoff, in: 5...600, step: 5)
                 Spacer()
                 if speedMode {
-                    Text("连续 3 段同向超差不归并，孤立异常单独核查。").foregroundStyle(.secondary)
+                    Text(estimateReserve && fixedStart != nil && fixedStop != nil ? "由重复少停站列车确定参考，按车次留出验证余量。" : "连续 3 段同向超差不归并，孤立异常单独核查。").foregroundStyle(.secondary)
                 } else { Text(method == .leastSquares ? "阈值仅标记异常" : "Huber 对大残差降权，保留样本")
                     .foregroundStyle(.secondary) }
             }
@@ -80,9 +83,17 @@ struct SmartRulerView: View {
                         Text("由列车推定").tag(Int?.none)
                         ForEach(RulerCalibration.standard, id: \.self) { Text("\($0) 秒").tag(Optional($0)) }
                     }.frame(width: 270)
+                    Stepper("发车冗余 \(departureWait) 秒",value:$departureWait,in:0...120)
                     Spacer()
                 }
-                Text("可分别指定固定秒数；选择由列车推定时，保留原自动辨识方式。")
+                if fixedStart != nil && fixedStop != nil {
+                    HStack {
+                        Toggle("估计机动余量并比较启停5/10/15秒",isOn:$estimateReserve)
+                        if estimateReserve { Stepper("余量上限 \(reserveLimit) 秒",value:$reserveLimit,in:5...180,step:5) }
+                        Spacer()
+                    }
+                }
+                Text("发车冗余仅扣除停车后的等待；启停均固定时可估计潜在机动余量。")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 HStack {
@@ -343,7 +354,8 @@ struct SmartRulerView: View {
                     Button("推定并预览") {
                         if speedMode {
                             study = .prepare(session:workspace.session, railwayID:railwayID, selected:selected,
-                                             direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop)
+                                             direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop,
+                                             departureWait:departureWait, reserveLimit:estimateReserve ? reserveLimit : nil)
                             return
                         }
                         preview = .prepare(session: workspace.session, railwayID: railwayID, grades: chosen,

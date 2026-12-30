@@ -36,6 +36,7 @@ enum SpeedRulerFit {
         var allowances: [Int: Allowance]
         var errors: [Int: [Int]]
         var evidence: [String]
+        var reserveAudit: ReserveAudit? = nil
     }
 
     static func median(_ values: [Int]) -> Int {
@@ -195,7 +196,18 @@ enum SpeedRulerFit {
 
     static func estimateDirections(_ directions: [[Series]], tolerance: Int, cutoff: Int,
                                    grid: AllowanceGrid? = nil, candidates: [Int] = RulerCalibration.standard,
-                                   fixedStart: Int? = nil, fixedStop: Int? = nil) -> [[Result]] {
+                                   fixedStart: Int? = nil, fixedStop: Int? = nil,
+                                   reserveLimit: Int? = nil) -> [[Result]] {
+        if let start = fixedStart, let stop = fixedStop, let limit = reserveLimit {
+            let references = directions.map { reserveReference($0,tolerance:tolerance,cutoff:cutoff,start:start,stop:stop,limit:limit) }
+            if references.contains(where: { $0 != nil }) {
+                let remaining = zip(directions,references).map { rows,ref in
+                    rows.indices.map { ref?.members[$0] == nil ? rows[$0] : [:] }
+                }
+                let others = estimateDirections(remaining,tolerance:tolerance,cutoff:cutoff,grid:grid,candidates:candidates,fixedStart:start,fixedStop:stop)
+                return zip(references,others).map { ref,sets in ref.map { [$0]+sets } ?? sets }
+            }
+        }
         let policy = RulerCalibration(candidates:candidates,tolerance:tolerance,cutoff:cutoff,manualGrid:grid,
                                       fixedStart:fixedStart,fixedStop:fixedStop)
         var clusters = directions.map { group($0,policy:policy) }

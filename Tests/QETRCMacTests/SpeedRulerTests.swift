@@ -42,6 +42,39 @@ import Testing
         #expect(r.count == 2 && r.allSatisfy { $0.first?.allowances[0] == .init(start:40,stop:90) })
     }
 
+    @Test func separateDepartureWait() throws {
+        #expect(sample(100,true,false).removingDepartureWait(5)?.seconds == 95)
+        #expect(sample(100,false,true).removingDepartureWait(5)?.seconds == 100)
+        #expect(sample(100,false,false).removingDepartureWait(5)?.seconds == 100)
+        #expect(sample(100,true,true).removingDepartureWait(0)?.seconds == 100)
+        #expect(sample(4,true,true).removingDepartureWait(5) == nil)
+        #expect(sample(100,true,true).removingDepartureWait(-1) == nil)
+    }
+
+    @Test func reserveReferenceLeavesOutEntireTrains() throws {
+        var fast = uniform(200)
+        fast[0] = sample(210,true,false)
+        fast[9] = sample(210,false,true)
+        let slow = Dictionary(uniqueKeysWithValues:(0..<10).map { ($0,sample(240,true,true)) })
+        let rows = [fast,fast,fast] + Array(repeating:slow,count:8)
+        let r = try #require(Fit.estimateDirections([rows],tolerance:5,cutoff:15,
+            fixedStart:10,fixedStop:10,reserveLimit:40)[0].first)
+        let a = try #require(r.reserveAudit)
+        #expect(a.referenceIDs == [0,1,2])
+        #expect(r.profile.values.allSatisfy { $0 == 200 })
+        #expect(a.margins.count == 80 && a.margins.allSatisfy { $0 == 20 })
+        #expect(a.heldOut.values.flatMap { $0.values }.count == 80)
+        #expect(a.heldOutMAE == 0)
+        #expect(a.rawMAE == 1600.0/110.0)
+        #expect(r.members[3]?[0]?.seconds == 240)
+        #expect(Fit.reserveComparison(rows,tolerance:5,cutoff:15,limit:40).count == 3)
+        // No reference with sufficient pass observations: do not invent a margin.
+        #expect(Fit.reserveReference([slow,slow,slow],tolerance:5,cutoff:15,start:10,stop:10,limit:40) == nil)
+        // A genuine slower passing pattern is not silently treated as waiting.
+        let distinct = uniform(260)
+        #expect(Fit.reserveReference(rows+[distinct,distinct,distinct],tolerance:5,cutoff:15,start:10,stop:10,limit:40) == nil)
+    }
+
     @Test func fixedBothWithoutThroughObservations() throws {
         let data = Dictionary(uniqueKeysWithValues:(0..<8).map { ($0,sample(220+$0*10,true,true)) })
         let fits = Fit.estimateDirections([[data,data,data]],tolerance:5,cutoff:15,fixedStart:10,fixedStop:20)
