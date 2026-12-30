@@ -362,9 +362,13 @@ struct SmartRulerView: View {
                 } else {
                     Button("推定并预览") {
                         if speedMode {
-                            study = .prepare(session:workspace.session, railwayID:railwayID, selected:selected,
+                            let result = SpeedRulerStudy.prepare(session:workspace.session, railwayID:railwayID, selected:selected,
                                              direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop,
                                              departureWait:departureWait, reserveLimit:estimateReserve ? reserveLimit : nil)
+                            study = result
+                            if !result.rulers.isEmpty {
+                                workspace.windowState.rulerCatalogStudies[railwayID] = result
+                            }
                             return
                         }
                         preview = .prepare(session: workspace.session, railwayID: railwayID, grades: chosen,

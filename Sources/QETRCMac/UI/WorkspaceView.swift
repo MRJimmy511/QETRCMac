@@ -49,6 +49,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isTypeRulesPresented) { TypeRulesView(workspace: workspace) }
             .sheet(isPresented: $windowState.isTrainPrefixGuidePresented) { TrainPrefixGuideView() }
             .sheet(isPresented: $windowState.isRulerInterpolationPresented) { RulerInterpolationView(workspace: workspace) }
+            .sheet(isPresented: $windowState.isRulerCatalogPresented) { RulerCatalogSheet(workspace:workspace) }
             .sheet(isPresented: $windowState.isSmartRulerPresented) { SmartRulerView(workspace: workspace) }
             .sheet(isPresented: $workspace.isTagEditorPresented) { TagDefinitionsView(workspace: workspace) }
             .sheet(isPresented: $workspace.isSavedFilterEditorPresented) { SavedFilterEditorView(workspace: workspace) }

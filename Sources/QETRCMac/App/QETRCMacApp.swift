@@ -110,6 +110,8 @@ private struct WorkspaceCommands: Commands {
             Button("列车径路…") { workspace?.isRouteFinderPresented = true }
                 .disabled(workspace == nil)
             Divider()
+            Button("查看标尺…") { workspace?.windowState.isRulerCatalogPresented = true }
+                .disabled(workspace == nil)
             Button("智能标尺推定…") { workspace?.windowState.isSmartRulerPresented = true }
                 .disabled(workspace?.document.trains.isEmpty != false)
             Button("按方向标尺插值…") { workspace?.windowState.isRulerInterpolationPresented = true }

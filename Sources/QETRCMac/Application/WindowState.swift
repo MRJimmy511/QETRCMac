@@ -36,6 +36,14 @@ final class WindowState {
     var axisScaleY: CGFloat = 1
     var sideTablesCollapsed = false
     var sidebarStudies: [UUID: SpeedRulerStudy] = [:]
+    // The latest successful preview is discoverable without changing the
+    // currently selected ruler in the drawing.
+    var rulerCatalogStudies: [UUID: SpeedRulerStudy] = [:]
+    func currentRulerStudy(railwayID: UUID, documentID: UUID, revision: DocumentRevision) -> SpeedRulerStudy? {
+        [rulerCatalogStudies[railwayID],sidebarStudies[railwayID]].compactMap { $0 }.first {
+            $0.documentID == documentID && $0.revision == revision
+        }
+    }
     var sidebarChoices: [UUID: UUID] = [:]
     var scale: CGFloat = 1
     var diagramViewport: CGRect? = nil
@@ -56,6 +64,7 @@ final class WindowState {
     var isTypeRulesPresented: Bool = false
     var isTrainPrefixGuidePresented = false
     var isRulerInterpolationPresented = false
+    var isRulerCatalogPresented = false
     var isSmartRulerPresented = false
     var isTagEditorPresented: Bool = false
     var isSavedFilterEditorPresented: Bool = false

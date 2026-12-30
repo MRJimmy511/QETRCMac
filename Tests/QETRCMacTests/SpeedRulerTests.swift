@@ -42,6 +42,21 @@ import Testing
         #expect(r.count == 2 && r.allSatisfy { $0.first?.allowances[0] == .init(start:40,stop:90) })
     }
 
+    @Test func rulerCatalogCombinesFileAndFittedWithoutOverwriting() throws {
+        let stations = [Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:10)]
+        let stored = Ruler(name:"既有",intervals:[.init(from:"甲",to:"乙",runtime:300,startAllowance:60,stopAllowance:30)])
+        let railway = Railway(name:"线路",stations:stations,rulers:[stored])
+        let leg = RailwayLeg.chain(stations,down:true)[0]
+        let fitted = SidebarRuler(id:UUID(),title:"拟合标尺",name:"方案",seconds:[leg:290])
+        let catalog = FittedRulerOverview.catalog(railway:railway,fitted:[fitted],showAdditions:true)
+        #expect(catalog.rulers.map(\.title) == ["文件","拟合"])
+        #expect(catalog.rulers[0].seconds[leg] == 300 && catalog.rulers[1].seconds[leg] == 290)
+        #expect(catalog.tsv.contains("文件 · 既有\t拟合 · 方案"))
+        #expect(catalog.tsv.contains("甲 → 乙\t300 / 60 / 30\t290 / — / —"))
+        #expect(FittedRulerOverview.catalog(railway:railway,fitted:[fitted],includeFitted:false).rulers.count == 1)
+        #expect(FittedRulerOverview.catalog(railway:railway,fitted:[fitted],includeFile:false).rulers.first?.title == "拟合")
+    }
+
     @Test func fittedRulerOverviewKeepsDirectionsAndMissingCells() throws {
         let rail = Railway(name:"单测",stations:(0...2).map { Station(name:"站\($0)",kilometer:Double($0)) })
         let down = RailwayLeg.chain(rail.stations,down:true)

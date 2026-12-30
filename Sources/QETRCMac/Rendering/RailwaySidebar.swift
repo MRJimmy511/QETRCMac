@@ -7,6 +7,9 @@ struct SidebarRuler: Identifiable {
     let title: String
     let name: String
     let seconds: [RailwayLeg: Int]
+    struct Additions: Equatable { let start, stop: Int }
+    var additions: [RailwayLeg:Additions] = [:]
+
 
     private struct Candidate {
         let fitted: Bool
@@ -54,6 +57,7 @@ struct SidebarRuler: Identifiable {
         }
         for candidate in candidates(railway.rulers) {
             var times: [RailwayLeg: Int] = [:]
+            var additions: [RailwayLeg:Additions] = [:]
             for leg in legs {
                 guard let index = leg.isDown ? candidate.down : candidate.up else { continue }
                 var ruler = railway.rulers[index]
@@ -62,13 +66,14 @@ struct SidebarRuler: Identifiable {
                 guard let node = AlgorithmRulerLookup.node(in: ruler, railway: railway, from: leg.from, to: leg.to),
                       node.runtime > 0, node.runtime <= Int32.max else { continue }
                 times[leg] = node.runtime
+                additions[leg] = .init(start:node.startAllowance,stop:node.stopAllowance)
             }
             guard !times.isEmpty, let index = candidate.down ?? candidate.up else { continue }
             let source = railway.rulers[index]
             let name = candidate.fitted ? source.name
                 .replacingOccurrences(of: "^(推定|拟合) · ", with: "", options: .regularExpression)
                 .replacingOccurrences(of: " · (上行|下行)(?=($| \\([0-9]+\\)$))", with: "", options: .regularExpression) : source.name
-            result.append(.init(id: source.id, title: candidate.fitted ? "拟合标尺" : "排图标尺", name: name, seconds: times))
+            result.append(.init(id: source.id, title: candidate.fitted ? "拟合标尺" : "排图标尺", name: name, seconds: times, additions:additions))
         }
         return result
     }
