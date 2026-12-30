@@ -40,4 +40,21 @@ struct RulerDirectSchedulerTests {
         var rail=railway;rail.stations[1].direction=1
         #expect(RulerDirectScheduler.route(railway:rail,origin:"丁",destination:"甲")==[3,2,0])
     }
+    @Test func advicePreservesScheduleAndFindsBothDirections() throws {
+        let start=try #require(TrainTimeValue(hours:7,minutes:0))
+        let table=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:[:],periodHours:24)
+        let empty=DiagramDocument(title:"",railways:[railway],pages:[],trains:[])
+        let clear=try #require(RulerDepartureAdvice.suggest(document:empty,railway:railway,table:table,gapSeconds:60))
+        #expect(clear.originalFeasible)
+        let occupied=Train(number:"G1",category:"G",origin:"甲",destination:"丁",color:.accentColor,stops:table)
+        let full=DiagramDocument(title:"",railways:[railway],pages:[],trains:[occupied])
+        let alternatives=try #require(RulerDepartureAdvice.suggest(document:full,railway:railway,table:table,gapSeconds:60))
+        #expect(!alternatives.originalFeasible)
+        #expect(alternatives.before == -60)
+        #expect(alternatives.after == 60)
+        let stopped=try RulerDirectScheduler.generate(railway:railway,ruler:ruler,origin:"甲",destination:"丁",departure:start,dwell:["乙":30],periodHours:24)
+        #expect(RulerDepartureAdvice.dwellChanges(planned:table,actual:stopped,periodHours:24)==["乙：新增技术停车 30 秒"])
+        #expect(RulerDepartureAdvice.runningChanges(planned:table,actual:stopped,periodHours:24).count==2)
+    }
+
 }

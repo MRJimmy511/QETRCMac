@@ -1446,6 +1446,19 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         status = changed ? "按标尺 \(ruler.name) 贪心排图完成：\(TrainTimeCalculations.display(result.departureSeconds))，事件推线 \(result.attempts) 步" : "排图结果与当前时刻表一致"
     }
 
+    func setStationOperationPolicy(railwayID:UUID, stationName:String, meeting:Bool?, overtaking:Bool?) {
+        session.performTransaction(.init("车站作业限制")) { candidate in
+            guard let r=candidate.railways.firstIndex(where:{$0.id==railwayID}),
+                  let i=candidate.railways[r].stations.firstIndex(where:{$0.name==stationName}) else{return .unchanged}
+            var station=candidate.railways[r].stations[i]
+            guard meeting.map({$0 != station.allowsMeeting}) == true || overtaking.map({$0 != station.allowsOvertaking}) == true else{return .unchanged}
+            if let meeting {station.allowsMeeting=meeting}
+            if let overtaking {station.allowsOvertaking=overtaking}
+            candidate.railways[r].stations[i]=station
+            return .changed
+        }
+    }
+
     func addStation() {
         captureUndo()
         guard document.railways.indices.contains(activeRailwayIndex) else { return }

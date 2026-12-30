@@ -27,6 +27,8 @@ struct RulerPaintView: View {
         let truncated: Bool
         let duration: Int64
         let departureShift: Int64
+        let changes: [String]
+        let advice: String
     }
     init(workspace: DiagramWorkspace) {
         self.workspace=workspace
@@ -86,6 +88,13 @@ struct RulerPaintView: View {
                 }
                 Text("\(avoidConflicts ? "贪心候选" : "理论时刻")预览：同向交叉 \(preview.same)、对向交叉 \(preview.opposite)、待核 \(preview.pending)\(preview.truncated ? "（明细截断，至少）" : "")。结果不代表具备实际开行条件。")
                     .font(.caption).foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? .orange : .secondary)
+                if !preview.changes.isEmpty {
+                    VStack(alignment:.leading, spacing:3) {
+                        Text("贪心排图调整了原定时分，请确认：").font(.caption.bold()).foregroundStyle(.orange)
+                        ScrollView { VStack(alignment:.leading) { ForEach(preview.changes,id:\.self) { Text($0).font(.caption) } }.frame(maxWidth:.infinity, alignment:.leading) }.frame(maxHeight:85)
+                    }
+                }
+                if !preview.advice.isEmpty { Text(preview.advice).font(.caption).foregroundStyle(.secondary) }
                 Table(Array(preview.train.stops.enumerated()).map { Row(index:$0.offset,stop:$0.element) }) {
                     TableColumn("车站") { Text($0.stop.station) }
                     TableColumn("到达") { Text(time($0.stop.arrivalTime.seconds)).monospacedDigit() }
@@ -152,8 +161,21 @@ struct RulerPaintView: View {
         }
         do {
             var table=try RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:clock,dwell:durations,periodHours:periodHours)
+            let planned=table
+            var changes:[String]=[]
+            var advice=""
             if avoidConflicts {
                 guard let minGap=Int64(gap), minGap>0, minGap<=3600 else {message="最小事件间隔须为1–3600秒整数。";return}
+                if let suggestion=RulerDepartureAdvice.suggest(document:workspace.document,railway:rail,table:planned,gapSeconds:minGap) {
+                    if suggestion.originalFeasible { advice="发车微调建议：原发车时刻按既定经停方案通过事件间隔初筛。可切换固定时刻查看。" }
+                    else {
+                        func proposal(_ delta:Int64?)->String {
+                            guard let delta,let shifted=clock.shifted(bySeconds:delta,periodHours:periodHours) else{return "30分钟内未找到"}
+                            return "\(time(shifted.secondsSinceStart))（\(delta<0 ? "提前":"延后") \(abs(delta)) 秒）"
+                        }
+                        advice="发车微调建议（事件间隔初筛）：提前 \(proposal(suggestion.before))；延后 \(proposal(suggestion.after))。可返回调整后复验。"
+                    }
+                }
                 let route=path
                 let configuration=Dictionary(uniqueKeysWithValues:route.compactMap{ index -> (Int,GreedyPaintEngine.StationConfig)? in
                     let name=rail.stations[index].name
@@ -165,20 +187,13 @@ struct RulerPaintView: View {
                     localStarting:true,localTerminal:true,stations:configuration,gapSeconds:minGap)
                 guard let result=GreedyPaintEngine(document:workspace.document,request:request)?.paint(),
                       result.status == .complete,
-                      result.stops.map(\.station) == table.map(\.station) else {message="贪心排图未找到完整候选；可调整发车或间隔，或查看固定时刻理论方案。";return}
-                // Greedy may prolong a planned halt or introduce a technical halt.
-                // This workflow never silently changes the requested stop plan.
-                guard result.stops.dropFirst().dropLast().allSatisfy({ stop in
-                    guard let arrival=stop.arrivalTime.clock,let departure=stop.departureTime.clock else {return false}
-                    return arrival.forwardWithinPeriod(to:departure,periodHours:periodHours)?.seconds == (durations[stop.station] ?? 0)
-                }) else {message="贪心候选会改变指定的停站计划；未生成。请调整发车条件。";return}
-                // A zero-dwell technical stop still consumes start/stop allowances.
-                // Compare to the same directed ruler at the actual departure, not merely dwell.
-                guard let actualDeparture=result.stops.first?.departureTime.clock,
-                      let expected=try? RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:actualDeparture,dwell:durations,periodHours:periodHours),
-                      zip(result.stops,expected).allSatisfy({ a,b in
-                          a.arrivalTime.seconds == b.arrivalTime.seconds && a.departureTime.seconds == b.departureTime.seconds
-                      }) else {message="贪心候选需要额外启停或停站；未生成，请调整发车时刻或间隔。";return}
+                      result.stops.map(\.station) == table.map(\.station) else {message="贪心排图未找到完整候选。"+(advice.isEmpty ? "可调整发车或间隔。":"\n"+advice);return}
+                // Legacy greedy may prolong a planned halt or introduce a
+                // technical halt. Display the difference; the user decides whether
+                // to accept it. Never silently turn it into a planned stop.
+                changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:result.stops,periodHours:periodHours) + RulerDepartureAdvice.runningChanges(planned:planned,actual:result.stops,periodHours:periodHours)
+                let restrictions=StationOperationPolicy.violations(document:workspace.document,railway:rail,table:result.stops)
+                guard restrictions.isEmpty else{message=restrictions.joined(separator:"；")+"。"+advice;return}
                 table=result.stops
             }
             var train=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:table)
@@ -192,7 +207,7 @@ struct RulerPaintView: View {
             preview=Preview(train:train,docID:workspace.session.documentID,revision:workspace.session.revision,
                             same:details.filter{$0.kind == .same}.count,opposite:details.filter{$0.kind == .opposite}.count,
                             pending:pending.count,skipped:report.skipped+report.unbound,
-                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift)
+                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift,changes:changes,advice:advice)
         } catch {message="排图未完成：\(error)"}
     }
 }

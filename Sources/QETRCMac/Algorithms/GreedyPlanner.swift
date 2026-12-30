@@ -95,6 +95,7 @@ enum GreedyPlanner {
                 for shift in [-period, Int64(0), period] where max(departure, begin + shift) < min(arrival, end + shift) { return nil }
             }
         }
+        guard StationOperationPolicy.violations(document:document,railway:railway,table:candidate.stops,excluding:trainID).isEmpty else{return nil}
         document.trains[index] = candidate
         return .init(departure: Int(departure / 60), departureSeconds: departure, attempts: output.iterations)
     }

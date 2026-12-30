@@ -37,7 +37,8 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             .sheet(isPresented: $workspace.isAnalysisPresented) {
                 AnalysisView(document: workspace.document, railway: workspace.activeRailway, bindings: workspace.bindingResult,
                              lineCheck: lineCheck, session: workspace.session,
-                             onExportPairCSV: workspace.exportIntervalPairCountCSV)
+                             onExportPairCSV: workspace.exportIntervalPairCountCSV,
+                             onStationPolicy: workspace.setStationOperationPolicy)
             }
             .sheet(isPresented: $workspace.isRailwayEditorPresented) { RailwayEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isPageEditorPresented) { PageEditorView(workspace: workspace) }
@@ -1709,6 +1710,7 @@ private struct AnalysisView: View {
     let lineCheck: RunningLineMonitor
     let session: DocumentSession
     let onExportPairCSV: ([IntervalPairCount], String, Bool) -> Void
+    let onStationPolicy: (UUID, String, Bool?, Bool?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var tab = 0
     @State private var sectionKilometer = 0.0
@@ -1782,6 +1784,14 @@ private struct AnalysisView: View {
                 }
                 Text("\(events.count) 条").monospacedDigit().foregroundStyle(.secondary)
             }.padding(.horizontal)
+            if let station = session.document.railways.first(where: { $0.id == railway.id })?.stations.first(where: { $0.name == selectedStation }) {
+                HStack(spacing: 20) {
+                    Toggle("允许会让", isOn: Binding(get: { station.allowsMeeting }, set: { onStationPolicy(railway.id, selectedStation, $0, nil) }))
+                    Toggle("允许超越", isOn: Binding(get: { station.allowsOvertaking }, set: { onStationPolicy(railway.id, selectedStation, nil, $0) }))
+                    Spacer()
+                }.toggleStyle(.checkbox).padding(.horizontal)
+                Text("会让指单线接续的对向列车在站交会；超越指同向列车在站改变先后顺序。关闭后限制自动排图。").font(.caption).foregroundStyle(.secondary).padding(.horizontal)
+            }
             HStack(spacing: 16) {
                 directionPicker($stationDirection)
                 Picker("事件", selection: $stationActivity) {
