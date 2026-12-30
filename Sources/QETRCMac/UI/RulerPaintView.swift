@@ -263,7 +263,7 @@ struct RulerPaintView: View {
                         guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                         var candidate=proposed;candidate.stops=shifted
                         if let change=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:candidate),
-                           best == nil || change.waitSeconds<best!.plan.totalWait {
+                           best == nil || abs(change.waitSeconds)<best!.plan.totalWait {
                             best=(offset,.init(adjustments:[change]))
                         }
                     }
@@ -281,9 +281,11 @@ struct RulerPaintView: View {
                     if let best,let shifted=RulerDepartureAdvice.shift(table:planned,by:best.offset,periodHours:periodHours) {
                         let plan=best.plan
                         table=shifted;selectedShift=best.offset;adjustment=plan
-                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；调整 \(plan.adjustments.count) 趟既有车，总延后 \(plan.totalWait) 秒。"
+                        advice += "\n既有列车联动方案：本车发车 \(time(shifted.first?.departureTime.seconds))；调整 \(plan.adjustments.count) 趟既有车，总调整 \(plan.totalWait) 秒。"
                         for item in plan.adjustments {
-                            advice += "\n\(item.train) 在 \(item.station) 延长停车 \(item.waitSeconds) 秒，出发 \(time(item.oldDeparture)) → \(time(item.newDeparture))，后续时刻等量顺延。"
+                            let direction=item.waitSeconds<0 ? "提前":"延后"
+                            let prefix=item.prefixShiftSeconds<0 ? "；本站到达及前序事件提前 \(abs(item.prefixShiftSeconds)) 秒" : (item.prefixShiftSeconds>0 ? "；本站到达及前序事件延后 \(item.prefixShiftSeconds) 秒" : "")
+                            advice += "\n\(item.train) 在 \(item.station) 出发\(direction) \(abs(item.waitSeconds)) 秒，\(time(item.oldDeparture)) → \(time(item.newDeparture))，后续事件等量\(direction)\(prefix)。"
                         }
                         advice += "\n新车及所有调整列车已完整复核。"
                     } else {

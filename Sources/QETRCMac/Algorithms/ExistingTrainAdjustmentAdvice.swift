@@ -1,7 +1,7 @@
 import Foundation
 
-/// Suggestions only: try extending an existing booked intermediate stop and
-/// shift all its subsequent records by exactly the same amount. Neither the
+/// Suggestions only: try shifting existing scheduled events in either direction,
+/// with all affected prior or subsequent events moved coherently. Neither the
 /// caller's document nor an existing train is mutated. A suggestion needs a
 /// full independent recheck of both affected trains.
 enum ExistingTrainAdjustmentAdvice {
@@ -11,20 +11,22 @@ enum ExistingTrainAdjustmentAdvice {
         let originalStops:[TimetableStop]
         let adjustedStops:[TimetableStop]
         let station:String
-        let waitSeconds:Int64
+        let waitSeconds:Int64 // signed shift of the selected event
+        let prefixShiftSeconds:Int64
         let oldDeparture:Int64
         let newDeparture:Int64
     }
 
     struct Plan:Equatable {
         let adjustments:[Suggestion]
-        var totalWait:Int64 { adjustments.reduce(0){$0+$1.waitSeconds} }
+        var totalWait:Int64 { adjustments.reduce(0){$0+abs($1.waitSeconds)} }
         var trainNumbers:String { adjustments.map(\.train).joined(separator:"、") }
     }
 
     private struct Blocker {
         var stations=Set<String>()
         var minimumDelay:Int64=1
+        var minimumAdvance:Int64=1
     }
     private struct SearchState {
         var document:DiagramDocument
@@ -33,69 +35,8 @@ enum ExistingTrainAdjustmentAdvice {
 
     static func suggest(document:DiagramDocument,railway:Railway,proposed:Train,
                         maxWait:Int64=600,maxTrials:Int=18)->Suggestion? {
-        guard maxWait>0,maxTrials>0,
-              !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
-        var base=document
-        base.trains.append(proposed)
-        let report=DiagramAnalysis.runningLineConflicts(in:base,focusing:proposed.id)
-        let gaps=DiagramAnalysis.configuredHeadwayConflicts(in:base,railway:railway,focusing:proposed.id) ?? []
-        var blockers:[UUID:(stations:Set<String>,minimumDelay:Int64)]=[:]
-        for row in report.bufferDetails {
-            let newIsFirst=row.firstID==proposed.id
-            let oldID=newIsFirst ? row.secondID:row.firstID
-            let offset=max(newIsFirst ? row.firstLeft-row.secondLeft:row.secondLeft-row.firstLeft,newIsFirst ? row.firstRight-row.secondRight:row.secondRight-row.firstRight)
-            let delay=max(1,Int64(ceil(offset+Double(row.trackingSeconds)-1e-7)))
-            var old=blockers[oldID] ?? ([],1)
-            old.stations.formUnion([row.from,row.to]);old.minimumDelay=max(old.minimumDelay,delay)
-            blockers[oldID]=old
-        }
-        for item in gaps {
-            let other=item.firstTrain==proposed.number ? item.secondTrain:item.firstTrain
-            guard let existing=base.trains.first(where:{$0.number==other && $0.id != proposed.id}) else{continue}
-            var old=blockers[existing.id] ?? ([],1)
-            old.stations.insert(item.location)
-            old.minimumDelay=max(old.minimumDelay,max(1,item.requiredGapSeconds-item.gapSeconds))
-            blockers[existing.id]=old
-        }
-        guard !blockers.isEmpty else{return nil}
-        let hours=document.options.periodHours
-        var attempts=0
-        let ranked=blockers.keys.sorted { (blockers[$0]!.minimumDelay,$0.uuidString)<(blockers[$1]!.minimumDelay,$1.uuidString) }
-        for id in ranked.prefix(3) {
-            guard let index=base.trains.firstIndex(where:{$0.id==id}),let blocker=blockers[id] else{continue}
-            let source=base.trains[index]
-            guard let boundary=source.stops.firstIndex(where:{blocker.stations.contains($0.station)}),boundary<source.stops.count-1 else{continue}
-            // Extend only an already planned dwell at or before the first
-            // conflict; never insert a new stop in the existing train.
-            let positions=source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed()
-            let minimum=blocker.minimumDelay
-            guard minimum<=maxWait else{continue}
-            let shifts=Set([minimum,minimum+15,minimum+30,minimum+60,minimum+120,minimum+180,maxWait]).filter{$0>0 && $0<=maxWait}.sorted()
-            for station in positions.prefix(2) {
-                guard let oldDeparture=source.stops[station].departureTime.seconds else{continue}
-                for delay in shifts {
-                    if attempts>=maxTrials{return nil};attempts+=1
-                    var adjusted=source
-                    var valid=true
-                    for i in station..<adjusted.stops.count {
-                        if i != station {
-                            guard let clock=adjusted.stops[i].arrivalTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{valid=false;break}
-                            adjusted.stops[i].arrivalTime=adjusted.stops[i].arrivalTime.replacingClock(clock)
-                        }
-                        guard let clock=adjusted.stops[i].departureTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{valid=false;break}
-                        adjusted.stops[i].departureTime=adjusted.stops[i].departureTime.replacingClock(clock)
-                    }
-                    guard valid,TrainTimeCalculations.expand(adjusted.stops,periodHours:hours) != nil,
-                          let newDeparture=adjusted.stops[station].departureTime.seconds else{continue}
-                    var trial=base
-                    trial.trains[index]=adjusted
-                    if clear(trial,proposed) && clear(trial,adjusted) {
-                        return .init(train:source.number,trainID:source.id,originalStops:source.stops,adjustedStops:adjusted.stops,station:source.stops[station].station,waitSeconds:delay,oldDeparture:oldDeparture,newDeparture:newDeparture)
-                    }
-                }
-            }
-        }
-        return nil
+        suggestCombined(document:document,railway:railway,proposed:proposed,maxAffected:1,
+                        maxWait:maxWait,maxTrials:maxTrials,beamWidth:6)?.adjustments.first
     }
 
     /// Bounded multi-train search. Intermediate states may still have
@@ -103,7 +44,7 @@ enum ExistingTrainAdjustmentAdvice {
     /// stay fixed, and each affected existing train is changed at most once.
     static func suggestCombined(document:DiagramDocument,railway:Railway,proposed:Train,
                                 maxAffected:Int=3,maxWait:Int64=600,maxTrials:Int=60,beamWidth:Int=5)->Plan? {
-        guard maxAffected>=2,maxAffected<=5,maxWait>0,maxTrials>0,beamWidth>0,
+        guard maxAffected>=1,maxAffected<=5,maxWait>0,maxTrials>0,beamWidth>0,
               !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
         var occupied=document;occupied.trains.append(proposed)
         var beam=[SearchState(document:occupied,adjustments:[])]
@@ -122,9 +63,13 @@ enum ExistingTrainAdjustmentAdvice {
                     guard !affected.contains(other) else{continue}
                     let offset=max(first ? row.firstLeft-row.secondLeft:row.secondLeft-row.firstLeft,
                                    first ? row.firstRight-row.secondRight:row.secondRight-row.firstRight)
+                    let before=max(first ? row.secondLeft-row.firstLeft:row.firstLeft-row.secondLeft,
+                                   first ? row.secondRight-row.firstRight:row.firstRight-row.secondRight)
                     let delay=max(1,Int64(ceil(offset+Double(row.trackingSeconds)-1e-7)))
+                    let advance=max(1,Int64(ceil(before+Double(row.trackingSeconds)-1e-7)))
                     var b=blockers[other] ?? Blocker()
-                    b.stations.formUnion([row.from,row.to]);b.minimumDelay=max(b.minimumDelay,delay);blockers[other]=b
+                    b.stations.formUnion([row.from,row.to])
+                    b.minimumDelay=max(b.minimumDelay,delay);b.minimumAdvance=max(b.minimumAdvance,advance);blockers[other]=b
                 }
                 // Focusing each affected train also captures propagated conflicts
                 // with unrelated existing trains on other bound railways.
@@ -135,30 +80,75 @@ enum ExistingTrainAdjustmentAdvice {
                         let number=item.firstTrain==focus.number ? item.secondTrain:item.firstTrain
                         guard let other=state.document.trains.first(where:{$0.number==number}),!affected.contains(other.id) else{continue}
                         var b=blockers[other.id] ?? Blocker()
-                        b.stations.insert(item.location);b.minimumDelay=max(b.minimumDelay,max(1,item.requiredGapSeconds-item.gapSeconds))
+                        let otherFirst=item.firstTrain==other.number
+                        let gap=item.gapSeconds,required=item.requiredGapSeconds
+                        b.stations.insert(item.location)
+                        b.minimumDelay=max(b.minimumDelay,max(1,otherFirst ? required+gap:required-gap))
+                        b.minimumAdvance=max(b.minimumAdvance,max(1,otherFirst ? required-gap:required+gap))
                         blockers[other.id]=b
+                    }
+                    if StationOperationPolicy.hasRestrictions(rail) {
+                        let policy=StationOperationPolicy.blockers(document:state.document,railway:rail,table:focus.stops,excluding:focus.id)
+                        score += policy.values.reduce(0){$0+$1.count}
+                        let period=TrainTimeCalculations.periodSeconds(state.document.options.periodHours) ?? 86400
+                        let required=(rail.headwayRules ?? .legacyDiagnostic).stationClearanceSeconds
+                        func signed(_ value:Int64)->Int64 {
+                            var x=value%period
+                            if x>period/2 {x-=period}
+                            if x < -period/2 {x+=period}
+                            return x
+                        }
+                        for (id,stations) in policy where !affected.contains(id) {
+                            var b=blockers[id] ?? Blocker();b.stations.formUnion(stations)
+                            if let old=state.document.trains.first(where:{$0.id==id}) {
+                                for station in stations {
+                                    guard let f=focus.stops.first(where:{$0.station==station}),
+                                          let o=old.stops.first(where:{$0.station==station}),
+                                          let fa=f.arrivalTime.seconds,let fd=f.departureTime.seconds,
+                                          let oa=o.arrivalTime.seconds,let od=o.departureTime.seconds else{continue}
+                                    b.minimumDelay=max(b.minimumDelay,max(1,signed(fd-oa)+required))
+                                    b.minimumAdvance=max(b.minimumAdvance,max(1,signed(od-fa)+required))
+                                }
+                            }
+                            blockers[id]=b
+                        }
                     }
                 }
             }
             return (score,blockers)
         }
-        func adjusted(_ train:Train,position:Int,delay:Int64)->Suggestion? {
+        func adjusted(_ train:Train,position:Int,delta:Int64,wholeAdvance:Bool=false)->Suggestion? {
             let hours=document.options.periodHours
-            guard train.stops.indices.contains(position),position>0,position<train.stops.count-1,
-                  train.stops[position].hasStop,let oldDeparture=train.stops[position].departureTime.seconds else{return nil}
+            guard train.stops.indices.contains(position),position<train.stops.count-1,delta != 0,
+                  position==0 || train.stops[position].hasStop,
+                  let oldDeparture=train.stops[position].departureTime.seconds,
+                  let arrive=train.stops[position].arrivalTime.clock,
+                  let depart=train.stops[position].departureTime.clock,
+                  let dwell=arrive.forwardWithinPeriod(to:depart,periodHours:hours)?.seconds else{return nil}
+            // A negative shift may propagate to the arrival and all earlier
+            // events to retain a nonnegative dwell. Preserve at least a
+            // second at a booked intermediate halt. A whole-train option
+            // preserves all dwell times, including at the start.
+            let prefix:Int64
+            if position==0 {prefix=delta}
+            else if delta>=0 {prefix=0}
+            else if wholeAdvance {prefix=delta}
+            else {prefix=min(0,delta+dwell-1)}
+            guard dwell+delta-prefix>=0,position==0 || dwell+delta-prefix>0 else{return nil}
             var table=train.stops
-            for i in position..<table.count {
-                if i != position {
-                    guard let clock=table[i].arrivalTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{return nil}
-                    table[i].arrivalTime=table[i].arrivalTime.replacingClock(clock)
-                }
-                guard let clock=table[i].departureTime.clock?.shifted(bySeconds:delay,periodHours:hours) else{return nil}
-                table[i].departureTime=table[i].departureTime.replacingClock(clock)
+            for i in table.indices {
+                let arrivalShift=i<=position ? prefix:delta
+                let departureShift=i<position ? prefix:delta
+                guard let a=table[i].arrivalTime.clock?.shifted(bySeconds:arrivalShift,periodHours:hours),
+                      let d=table[i].departureTime.clock?.shifted(bySeconds:departureShift,periodHours:hours) else{return nil}
+                table[i].arrivalTime=table[i].arrivalTime.replacingClock(a)
+                table[i].departureTime=table[i].departureTime.replacingClock(d)
             }
             guard TrainTimeCalculations.expand(table,periodHours:hours) != nil,
                   let newDeparture=table[position].departureTime.seconds else{return nil}
             return .init(train:train.number,trainID:train.id,originalStops:train.stops,adjustedStops:table,
-                         station:train.stops[position].station,waitSeconds:delay,oldDeparture:oldDeparture,newDeparture:newDeparture)
+                         station:train.stops[position].station,waitSeconds:delta,prefixShiftSeconds:prefix,
+                         oldDeparture:oldDeparture,newDeparture:newDeparture)
         }
         for depth in 0..<maxAffected {
             let layerLimit=depth==maxAffected-1 ? maxTrials:min(maxTrials,tried+max(1,maxTrials/maxAffected))
@@ -167,28 +157,32 @@ enum ExistingTrainAdjustmentAdvice {
             for (stateIndex,state) in beam.enumerated() {
                 let stateLimit=min(layerLimit,tried+max(1,(layerLimit-tried)/max(1,beam.count-stateIndex)))
                 let (_,blockers)=measure(state)
-                let ranked=blockers.keys.sorted{(blockers[$0]!.minimumDelay,$0.uuidString)<(blockers[$1]!.minimumDelay,$1.uuidString)}
+                let ranked=blockers.keys.sorted{(min(blockers[$0]!.minimumDelay,blockers[$0]!.minimumAdvance),$0.uuidString)<(min(blockers[$1]!.minimumDelay,blockers[$1]!.minimumAdvance),$1.uuidString)}
                 var candidates:[Suggestion]=[]
                 for id in ranked.prefix(5) {
                     guard let source=state.document.trains.first(where:{$0.id==id}),let b=blockers[id],
-                          let boundary=source.stops.firstIndex(where:{b.stations.contains($0.station)}), boundary>0 else{continue}
-                    let minimum=b.minimumDelay
-                    guard minimum<=maxWait else{continue}
-                    let positions=source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed()
-                    let shifts=Set([minimum,minimum+15,minimum+30,minimum+60,minimum+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted()
-                    for station in positions.prefix(2) {
-                        for delay in shifts.prefix(4) {
-                            if let item=adjusted(source,position:station,delay:delay) {candidates.append(item)}
+                          let boundary=source.stops.firstIndex(where:{b.stations.contains($0.station)}), boundary<source.stops.count else{continue}
+                    let positions=Array(source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed().prefix(2))
+                    let positive=Set([b.minimumDelay,b.minimumDelay+15,b.minimumDelay+30,b.minimumDelay+60,b.minimumDelay+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
+                    let negative=Set([b.minimumAdvance,b.minimumAdvance+15,b.minimumAdvance+30,b.minimumAdvance+60,b.minimumAdvance+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
+                    for station in positions+[0] {
+                        for delta in positive {
+                            if let item=adjusted(source,position:station,delta:delta) {candidates.append(item)}
+                        }
+                        for magnitude in negative {
+                            if let item=adjusted(source,position:station,delta:-magnitude) {candidates.append(item)}
+                            if station>0,let item=adjusted(source,position:station,delta:-magnitude,wholeAdvance:true),
+                               !candidates.contains(item) {candidates.append(item)}
                         }
                     }
                 }
                 // Interleave by small delay so one blocker does not exhaust
                 // the trial budget before other trains have been considered.
-                candidates.sort{($0.waitSeconds,$0.train,$0.station)<($1.waitSeconds,$1.train,$1.station)}
+                candidates.sort{(abs($0.waitSeconds),abs($0.prefixShiftSeconds),$0.train,$0.station)<(abs($1.waitSeconds),abs($1.prefixShiftSeconds),$1.train,$1.station)}
                 for item in candidates.prefix(beamWidth*3) {
                     if tried>=stateLimit {break}
                     let all=state.adjustments+[item]
-                    let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):\($0.station):\($0.waitSeconds)"}.joined(separator:"|")
+                    let signature=all.sorted{$0.trainID.uuidString<$1.trainID.uuidString}.map{"\($0.trainID):\($0.station):\($0.waitSeconds):\($0.prefixShiftSeconds)"}.joined(separator:"|")
                     guard seen.insert(signature).inserted,
                           let index=state.document.trains.firstIndex(where:{$0.id==item.trainID}) else{continue}
                     tried+=1
@@ -206,7 +200,7 @@ enum ExistingTrainAdjustmentAdvice {
             }
             if let best=feasible.min(by:{($0.adjustments.count,$0.totalWait)<($1.adjustments.count,$1.totalWait)}) {return best}
             if tried>=maxTrials || next.isEmpty {break}
-            beam=next.sorted {($0.score,$0.state.adjustments.reduce(0){$0+$1.waitSeconds})<($1.score,$1.state.adjustments.reduce(0){$0+$1.waitSeconds})}.prefix(beamWidth).map(\.state)
+            beam=next.sorted {($0.score,$0.state.adjustments.reduce(0){$0+abs($1.waitSeconds)})<($1.score,$1.state.adjustments.reduce(0){$0+abs($1.waitSeconds)})}.prefix(beamWidth).map(\.state)
         }
         return nil
     }
