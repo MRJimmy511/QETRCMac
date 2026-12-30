@@ -66,8 +66,15 @@ enum StationOperationPolicy {
                 guard let oa=group.first(where:{$0.position & pre != 0})?.time,
                       let od=group.first(where:{$0.position & post != 0})?.time else{continue}
                 if otherDirection==direction && !station.allowsOvertaking {
-                    // Same-direction order reverses across the station.
-                    if a != oa && d != od && axis.before(a,oa) != axis.before(d,od) {
+                    // Compare arrival and departure of the SAME periodic
+                    // occurrence. Independently choosing the shortest circular
+                    // ordering at both events falsely flags trains ~12h apart.
+                    let end=a+axis.gap(a,d),otherEnd=oa+axis.gap(oa,od)
+                    let reverses=[-axis.period,Int64(0),axis.period].contains { shift in
+                        let start=oa+shift,finish=otherEnd+shift
+                        return (a<start && end>finish) || (a>start && end<finish)
+                    }
+                    if reverses {
                         overtake=true
                         if let id=axis.lineTrains[line]?.id {blockers[id,default:[]].insert(station.name)}
                     }

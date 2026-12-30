@@ -96,7 +96,7 @@ enum RulerPaintPlanner {
                         guard let shifted=RulerDepartureAdvice.shift(table:planned,by:offset,periodHours:periodHours) else{continue}
                         var candidate=proposed;candidate.stops=shifted
                         if let change=ExistingTrainAdjustmentAdvice.suggest(document:trialDoc,railway:trialRail,proposed:candidate,bindings:bindings),
-                           best == nil || abs(change.waitSeconds)<best!.plan.totalWait {
+                           best == nil || ExistingTrainAdjustmentAdvice.Plan.preferred(.init(adjustments:[change]),best!.plan) {
                             best=(offset,.init(adjustments:[change]))
                         }
                     }

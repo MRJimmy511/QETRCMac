@@ -58,4 +58,18 @@ struct StationOperationPolicyTests {
         workspace.undo()
         #expect(workspace.activeRailway.stations.filter(\.allowsOvertaking).map(\.name)==["海昌路站","三岔站"])
     }
+    @Test func halfDayApartIsNotAnOvertakeButMidnightOverlapIs() throws {
+        var railway=rail;railway.stations[1].allowsOvertaking=false
+        func stop(_ name:String,_ a:Int64,_ d:Int64)->TimetableStop {
+            .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:a)!),departureTime:.init(TrainTimeValue(secondsSinceStart:d)!))
+        }
+        var axis=GreedyEventAxis(period:86400,defaultGap:0)
+        let table=[stop("甲",25100,25100),stop("乙",25200,25200),stop("丙",25300,25300)]
+        axis.events[1]=[.init(line:1,time:68390,direction:0,position:1,append:true),.init(line:1,time:68410,direction:0,position:2,append:true)]
+        #expect(StationOperationPolicy.violations(axis:axis,railway:railway,table:table).isEmpty)
+        let midnight=[stop("甲",86300,86300),stop("乙",10,10),stop("丙",100,100)]
+        axis.events[1]=[.init(line:1,time:86390,direction:0,position:1,append:true),.init(line:1,time:40,direction:0,position:2,append:true)]
+        #expect(StationOperationPolicy.violations(axis:axis,railway:railway,table:midnight)==["乙：禁止超越"])
+    }
+
 }

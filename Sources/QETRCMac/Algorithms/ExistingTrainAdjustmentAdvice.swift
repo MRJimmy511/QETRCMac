@@ -19,7 +19,9 @@ enum ExistingTrainAdjustmentAdvice {
 
     struct Plan:Equatable {
         let adjustments:[Suggestion]
-        var totalWait:Int64 { adjustments.reduce(0){$0+abs($1.waitSeconds)} }
+        var totalWait:Int64 { adjustments.reduce(0){sum,item in
+            sum+max(abs(item.waitSeconds),abs(item.prefixShiftSeconds),abs(item.waitSeconds-item.prefixShiftSeconds))
+        } }
         var affectedCount:Int { adjustments.count }
         var changedEventCount:Int {
             adjustments.reduce(0){count,item in count+zip(item.originalStops,item.adjustedStops).reduce(0){
@@ -143,7 +145,7 @@ enum ExistingTrainAdjustmentAdvice {
             }
             return (score,blockers)
         }
-        func adjusted(_ train:Train,position:Int,delta:Int64,wholeAdvance:Bool=false)->Suggestion? {
+        func adjusted(_ train:Train,position:Int,delta:Int64,wholeAdvance:Bool=false,forcedPrefix:Int64?=nil)->Suggestion? {
             let hours=document.options.periodHours
             guard train.stops.indices.contains(position),position<train.stops.count-1,delta != 0,
                   position==0 || train.stops[position].hasStop,
@@ -157,6 +159,7 @@ enum ExistingTrainAdjustmentAdvice {
             // preserves all dwell times, including at the start.
             let prefix:Int64
             if position==0 {prefix=delta}
+            else if let forcedPrefix {prefix=forcedPrefix}
             else if delta>=0 {prefix=0}
             else if wholeAdvance {prefix=delta}
             else {prefix=min(0,delta+dwell-1)}
@@ -192,9 +195,10 @@ enum ExistingTrainAdjustmentAdvice {
                 let ranked=blockers.keys.sorted{(min(blockers[$0]!.minimumDelay,blockers[$0]!.minimumAdvance),$0.uuidString)<(min(blockers[$1]!.minimumDelay,blockers[$1]!.minimumAdvance),$1.uuidString)}
                 var candidates:[Suggestion]=[]
                 var exactWhole:[Suggestion]=[]
+                var overtakingWaits:[Suggestion]=[]
                 for id in ranked.prefix(5) {
                     guard let source=state.document.trains.first(where:{$0.id==id}),let b=blockers[id],
-                          let boundary=source.stops.firstIndex(where:{b.stations.contains($0.station)}), boundary<source.stops.count else{continue}
+                          source.stops.contains(where:{b.stations.contains($0.station)}) else{continue}
                     // A whole-train move can be farther from the original time
                     // than the local dwell/shift heuristic. Search all allowed
                     // seconds using the exact event-axis mask before ranking
@@ -210,7 +214,38 @@ enum ExistingTrainAdjustmentAdvice {
                             }
                         }
                     }
-                    let positions=Array(source.stops.indices.filter{$0>0 && $0<=boundary && $0<source.stops.count-1 && source.stops[$0].hasStop}.reversed().prefix(2))
+                    // An overtake is a change of order at a permitted station, not
+                    // a uniform shift large enough to clear every conflicting edge.
+                    // Derive the wait from the proposed train's actual passage at
+                    // that station. Reserve these candidates even when the generic
+                    // edge-based delay is much larger or the station is not among
+                    // the last two stops before the first reported conflict.
+                    if let rule=railway.headwayRules,
+                       let period=TrainTimeCalculations.periodSeconds(document.options.periodHours),
+                       let sourceFirst=source.stops.first.flatMap({TrainRailwayBinding.stationIndex(named:$0.station,on:railway)}),
+                       let sourceLast=source.stops.last.flatMap({TrainRailwayBinding.stationIndex(named:$0.station,on:railway)}),
+                       let proposedFirst=proposed.stops.first.flatMap({TrainRailwayBinding.stationIndex(named:$0.station,on:railway)}),
+                       let proposedLast=proposed.stops.last.flatMap({TrainRailwayBinding.stationIndex(named:$0.station,on:railway)}),
+                       (sourceFirst<sourceLast)==(proposedFirst<proposedLast) {
+                        let gap=max(rule.trackingSeconds,rule.stationClearanceSeconds)
+                        func signed(_ t:Int64)->Int64 {var x=t%period;if x>period/2{x-=period};if x < -period/2{x+=period};return x}
+                        for i in source.stops.indices.dropFirst().dropLast() where source.stops[i].hasStop {
+                            let stop=source.stops[i]
+                            guard let idx=TrainRailwayBinding.stationIndex(named:stop.station,on:railway),
+                                  railway.stations[idx].allowsOvertaking,
+                                  let fast=proposed.stops.first(where:{$0.station==stop.station}),
+                                  let a=stop.arrivalTime.seconds,let d=stop.departureTime.seconds,
+                                  let fa=fast.arrivalTime.seconds,let fd=fast.departureTime.seconds else{continue}
+                            let delay=signed(fd-d)+gap
+                            let advance=min(0,signed(fa-a)-gap)
+                            guard delay>0,delay<=maxWait,advance >= -maxWait else{continue}
+                            if let item=adjusted(source,position:i,delta:delay,forcedPrefix:advance) {overtakingWaits.append(item)}
+                        }
+                    }
+                    // Every booked intermediate stop participates in candidate
+                    // generation, not just two near the reported conflict. A
+                    // later stop can also change a propagated prefix shift.
+                    let positions=Array(source.stops.indices.dropFirst().dropLast().filter{source.stops[$0].hasStop})
                     let positive=Set([b.minimumDelay,b.minimumDelay+15,b.minimumDelay+30,b.minimumDelay+60,b.minimumDelay+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
                     let negative=Set([b.minimumAdvance,b.minimumAdvance+15,b.minimumAdvance+30,b.minimumAdvance+60,b.minimumAdvance+120,maxWait]).filter{$0>0 && $0<=maxWait}.sorted().prefix(4)
                     for station in positions+[0] {
@@ -229,8 +264,13 @@ enum ExistingTrainAdjustmentAdvice {
                 // Reserve actual verified full-shift candidates a place in the
                 // bounded action list; small sampled deltas must not crowd out
                 // a feasible origin move (e.g. shifting a following local train).
+                overtakingWaits.sort{(abs($0.waitSeconds)+abs($0.prefixShiftSeconds),$0.train,$0.station)<(abs($1.waitSeconds)+abs($1.prefixShiftSeconds),$1.train,$1.station)}
                 let exact=Array(exactWhole.prefix(max(1,beamWidth)))
-                let timings=exact+Array(candidates.filter{!exact.contains($0)}.prefix(max(0,beamWidth*3-exact.count)))
+                let waits=Array(overtakingWaits.filter{!exact.contains($0)}.prefix(max(1,beamWidth)))
+                // Local overtakes are tested first; retain exact whole-train
+                // alternatives and enough general actions for propagated conflicts.
+                let reserved=waits+exact
+                let timings=reserved+Array(candidates.filter{!reserved.contains($0)}.prefix(max(0,beamWidth*3-reserved.count)))
                 for item in timings {
                     if Task.isCancelled {return nil}
                     if tried>=stateLimit {break}

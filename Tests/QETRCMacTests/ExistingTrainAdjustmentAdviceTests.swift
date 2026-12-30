@@ -147,4 +147,24 @@ struct ExistingTrainAdjustmentAdviceTests {
         #expect(result.trains.count==3 && result.trains[1].stops==following.stops && result.trains.last?.stops==express.stops)
     }
 
+    @Test func targetsPermittedOvertakeByLocalPassageTime() throws {
+        var rail=Railway(name:"越行等待",stations:["甲","乙","海昌路","丁","戊"].enumerated().map{Station(name:$0.element,kilometer:Double($0.offset),prevSingle:false)})
+        rail.headwayRules = .init(trackingSeconds:30,stationClearanceSeconds:30)
+        for i in rail.stations.indices {rail.stations[i].allowsOvertaking=(i==2)}
+        func stop(_ name:String,_ a:Int64,_ d:Int64)->TimetableStop {
+            .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:a)!),departureTime:.init(TrainTimeValue(secondsSinceStart:d)!))
+        }
+        let old=Train(number:"LOCAL",category:"S",origin:"甲",destination:"戊",color:.blue,stops:[stop("甲",24000,24000),stop("乙",24100,24100),stop("海昌路",24200,24215),stop("丁",24400,24400),stop("戊",24500,24500)])
+        let fast=Train(number:"FAST",category:"S",origin:"甲",destination:"戊",color:.blue,stops:[stop("甲",24100,24100),stop("乙",24200,24200),stop("海昌路",24250,24250),stop("丁",24300,24300),stop("戊",24350,24350)])
+        let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old])
+        let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:fast,maxWait:90,maxTrials:1,beamWidth:1))
+        let change=try #require(plan.adjustments.first)
+        #expect(change.station=="海昌路" && change.waitSeconds==65 && change.prefixShiftSeconds==0)
+        let result=try #require(ExistingTrainAdjustmentAdvice.applying(plan,proposed:fast,to:doc))
+        #expect(result.trains.count==2 && result.trains.last?.stops==fast.stops)
+        rail.stations[2].allowsOvertaking=false
+        var forbidden=doc;forbidden.railways=[rail]
+        #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:fast,to:forbidden)==nil)
+    }
+
 }
