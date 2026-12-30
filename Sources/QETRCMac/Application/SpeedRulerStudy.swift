@@ -184,7 +184,7 @@ struct SpeedRulerStudy {
         let stopLabel = fixedStop.map { "固定 \($0) 秒" } ?? "由列车推定"
         var lines = ["\(rail.name) · 按方向候选 \(directions.count) 组，双向配对后 \(sets.count) 套",
             "单位为秒。至少 3 个共同区间，差值中位数 ≤ \(tolerance)，至少 2/3 在阈值内，常规推定连续 3 段同号超限不合并；启停及潜在机动余量均约束时另按参考匹配和留出验证。",
-            "起车附加：\(startLabel)；停车附加：\(stopLabel)；发车冗余：\(departureWait) 秒（仅停车后发车）。未指定项按车次估计，候选 \(candidates.map(String.init).joined(separator:",")) 秒\(candidates == RulerCalibration.standard ? "，其后每 30 秒扩展" : "")，残差阈值 \(cutoff) 秒。每段至少 2 个有效样本。字头命名需样本 ≥ 3、比例 ≥ 60%。无优势字头时，唯一匹配 ≥ 3 趟且占比 ≥ 1/3 的字头可标记分档。共同段不足 3 段时编号只表区分。"]
+            "起车附加：\(startLabel)；停车附加：\(stopLabel)；余量时间：\(departureWait) 秒（仅停车后发车）。未指定项按车次估计，候选 \(candidates.map(String.init).joined(separator:",")) 秒\(candidates == RulerCalibration.standard ? "，其后每 30 秒扩展" : "")，残差阈值 \(cutoff) 秒。每段至少 2 个有效样本。字头命名需样本 ≥ 3、比例 ≥ 60%。无优势字头时，唯一匹配 ≥ 3 趟且占比 ≥ 1/3 的字头可标记分档。共同段不足 3 段时编号只表区分。"]
         for (i,group) in sets.enumerated() {
             let name = labels[i]
             var times = [RailwayLeg:Int]()

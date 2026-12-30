@@ -89,9 +89,9 @@ struct SmartRulerView: View {
                         ForEach(RulerCalibration.standard, id: \.self) { Text("\($0) 秒").tag(Optional($0)) }
                     }.frame(width: 270)
                     HStack(spacing: 5) {
-                        Text("发车冗余")
+                        Text("余量时间")
                         TextField("秒数", text: $departureWaitText)
-                            .accessibilityLabel("发车冗余秒数")
+                            .accessibilityLabel("余量时间（秒）")
                             .textFieldStyle(.roundedBorder).frame(width: 58)
                         Text("秒").foregroundStyle(.secondary)
                         if departureWait == nil { Text("0–120").foregroundStyle(.red).font(.caption) }
@@ -105,7 +105,7 @@ struct SmartRulerView: View {
                         Spacer()
                     }
                 }
-                Text("发车冗余仅扣除停车后的等待；启停均固定时可估计潜在机动余量。")
+                Text("余量时间仅从停车后发车的区间扣除（例如关门确认至实际起动的等待）；启停均固定时可另行估计潜在机动余量。")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 HStack {
@@ -373,7 +373,7 @@ struct SmartRulerView: View {
                 } else {
                     Button("推定并预览") {
                         if speedMode {
-                            guard let departureWait else { error = "发车冗余请输入 0–120 秒整数。"; return }
+                            guard let departureWait else { error = "余量时间请输入 0–120 秒整数。"; return }
                             let result = SpeedRulerStudy.prepare(session:workspace.session, railwayID:railwayID, selected:selected,
                                              direction:direction, tolerance:tolerance, cutoff:cutoff, fixedStart:fixedStart, fixedStop:fixedStop,
                                              departureWait:departureWait, reserveLimit:estimateReserve ? reserveLimit : nil)
