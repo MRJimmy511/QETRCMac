@@ -165,6 +165,10 @@ struct DiagramNativeViewport:NSViewRepresentable {
             state.status=fitted<0.25 ? "已采用25%最小预览比例，页面其余部分可滚动查看":"已适应窗口"
             scroll(to:.zero)
         case .focus:window?.makeFirstResponder(c)
+        case .revealTrain(let id):
+            guard let point=r.makeScene().pointsByTrain[id]?.first else{return}
+            let p=r.viewPoint(fromScene:point.position)
+            scroll(to:CGPoint(x:p.x-contentSize.width*0.35,y:p.y-contentSize.height*0.25))
         }
     }
 }

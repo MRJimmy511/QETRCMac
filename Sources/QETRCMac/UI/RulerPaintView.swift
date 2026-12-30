@@ -15,7 +15,6 @@ struct RulerPaintView: View {
     @State private var useDepartureWindow = false
     @State private var latestDeparture = "08:00:00"
     @State private var avoidConflicts = true
-    @State private var allowTechnicalStops = false
     @State private var gap = "180"
     @State private var clearance = "120"
     @State private var dwell: [String:String] = [:]
@@ -33,7 +32,7 @@ struct RulerPaintView: View {
         let truncated: Bool
         let duration: Int64
         let departureShift: Int64
-        let changes: [String]
+        let adjustment:ExistingTrainAdjustmentAdvice.Suggestion?
         let advice: String
         let headwayMessage: String
     }
@@ -98,7 +97,6 @@ struct RulerPaintView: View {
                         Text("车站间隔")
                         TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
                         Text("秒")
-                    Toggle("允许技术停车或延长停时",isOn:$allowTechnicalStops)
                     Spacer()
                 }
             }
@@ -115,11 +113,9 @@ struct RulerPaintView: View {
                 }
                 Text("\(avoidConflicts ? "贪心候选" : "理论时刻")预览：同向交叉 \(preview.same)、对向交叉 \(preview.opposite)、待核 \(preview.pending)\(preview.truncated ? "（明细截断，至少）" : "")。结果不代表具备实际开行条件。")
                     .font(.caption).foregroundStyle(preview.same+preview.opposite+preview.pending > 0 || preview.skipped > 0 ? .orange : .secondary)
-                if !preview.changes.isEmpty {
-                    VStack(alignment:.leading, spacing:3) {
-                        Text("贪心排图调整了原定时分，请确认：").font(.caption.bold()).foregroundStyle(.orange)
-                        ScrollView { VStack(alignment:.leading) { ForEach(preview.changes,id:\.self) { Text($0).font(.caption) } }.frame(maxWidth:.infinity, alignment:.leading) }.frame(maxHeight:85)
-                    }
+                if let adjustment=preview.adjustment {
+                    Text("采纳后将同时调整 \(adjustment.train) 和生成本车；新车停站及运行时分不变。铺画后可保存或一次撤销。")
+                        .font(.caption.bold()).foregroundStyle(.orange)
                 }
                 if !preview.advice.isEmpty { Text(preview.advice).font(.caption).foregroundStyle(.secondary) }
                 if !preview.headwayMessage.isEmpty { Text(preview.headwayMessage).font(.caption).foregroundStyle(.secondary) }
@@ -158,9 +154,9 @@ struct RulerPaintView: View {
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if let preview {
-                    Button("确认生成列车") {
-                        if workspace.commitRulerPaint(preview.train,documentID:preview.docID,revision:preview.revision) { dismiss() }
-                        else { message="文档已变化或车次已存在，请重新预览。"; self.preview=nil }
+                    Button("确定") {
+                        if workspace.commitRulerPaint(preview.train,documentID:preview.docID,revision:preview.revision,adjustment:preview.adjustment) { dismiss() }
+                        else { message="文档已变化、车次已存在或方案复核未通过，请重新预览。"; self.preview=nil }
                     }.buttonStyle(.borderedProminent)
                 } else {
                     Button("预览排图") { prepare() }.disabled(!canPreview).keyboardShortcut(.defaultAction)
@@ -174,7 +170,6 @@ struct RulerPaintView: View {
         .onChange(of:useDepartureWindow) { invalidate() }
         .onChange(of:latestDeparture) { invalidate() }
         .onChange(of:avoidConflicts) { invalidate() }
-        .onChange(of:allowTechnicalStops) { invalidate() }
         .onChange(of:rail.headwayRules) {
             let configured=rail.headwayRules ?? .legacyDiagnostic
             if Int64(gap) != configured.trackingSeconds || Int64(clearance) != configured.stationClearanceSeconds {
@@ -213,7 +208,7 @@ struct RulerPaintView: View {
         do {
             var table=try RulerDirectScheduler.generate(railway:rail,ruler:ruler,origin:origin,destination:destination,departure:clock,dwell:durations,periodHours:periodHours)
             let planned=table
-            var changes:[String]=[]
+            var adjustment:ExistingTrainAdjustmentAdvice.Suggestion?
             var advice=""
             var selectedShift:Int64?=nil
             var ruleForPreview:RailwayHeadwayRules?=rail.headwayRules ?? .legacyDiagnostic
@@ -277,46 +272,25 @@ struct RulerPaintView: View {
                             best=(offset,change)
                         }
                     }
-                    if let best {
+                    if let best,let shifted=RulerDepartureAdvice.shift(table:planned,by:best.offset,periodHours:periodHours) {
                         let suggestion=best.suggestion
-                        let newTime=clock.shifted(bySeconds:best.offset,periodHours:periodHours)?.secondsSinceStart
-                        advice += "\n既有列车调整建议（不自动执行）：本车发车 \(time(newTime))；\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
+                        table=shifted;selectedShift=best.offset;adjustment=suggestion
+                        advice += "\n既有列车调整方案：本车发车 \(time(shifted.first?.departureTime.seconds))；\(suggestion.train) 在 \(suggestion.station) 延长停车 \(suggestion.waitSeconds) 秒，出发 \(time(suggestion.oldDeparture)) → \(time(suggestion.newDeparture))，后续时刻等量顺延。两趟列车已通过本图间隔复核。"
                     } else {
-                        advice += "\n有限试算未找到可单独延长既有一趟列车停车、同时满足本图约束的方案。"
-                    }
-                    guard allowTechnicalStops,best == nil else {
-                        message="保持停站方案时，未找到可直接生成的运行线。\n"+advice
+                        message="保持本车停站方案，未找到可直接生成的运行线。\n"+advice+"\n有限试算未找到可单独延长既有一趟列车停车、同时满足本图约束的方案。"
                         return
                     }
-                    let route=path
-                    let configuration=Dictionary(uniqueKeysWithValues:route.compactMap{ index -> (Int,GreedyPaintEngine.StationConfig)? in
-                        let name=rail.stations[index].name
-                        guard let seconds=durations[name] else {return nil}
-                        return (index,.init(stopSeconds:seconds))
-                    })
-                    let request=GreedyPaintEngine.Request(railway:rail,ruler:ruler,direction:route.first!<route.last! ? 0:1,
-                        start:route.first!,end:route.last!,anchor:route.first!,anchorTime:clock,
-                        localStarting:true,localTerminal:true,stations:configuration,gapSeconds:minGap,headwayRules:rule)
-                    guard let result=GreedyPaintEngine(document:workspace.document,request:request)?.paint(),
-                          result.status == .complete,
-                          result.stops.map(\.station) == table.map(\.station) else {message="贪心排图未找到完整候选。"+(advice.isEmpty ? "可调整发车或间隔。":"\n"+advice);return}
-                    // Legacy greedy may prolong a planned halt or introduce a
-                    // technical halt. Display the difference; the user decides whether
-                    // to accept it. Never silently turn it into a planned stop.
-                    changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:result.stops,periodHours:periodHours) + RulerDepartureAdvice.runningChanges(planned:planned,actual:result.stops,periodHours:periodHours)
-                    let restrictions=StationOperationPolicy.violations(document:workspace.document,railway:rail,table:result.stops)
-                    guard restrictions.isEmpty else{message=restrictions.joined(separator:"；")+"。"+advice;return}
-                    if rangeMode {
-                        guard let actual=result.stops.first?.departureTime.clock,
-                              let offset=clock.forwardWithinPeriod(to:actual,periodHours:periodHours)?.seconds,
-                              offset<=Int64(searchLimit) else{message="技术停车候选已超出发车范围。"+advice;return}
-                    }
-                    table=result.stops
                 }
             }
             var train=Train(number:n,category:category,origin:origin,destination:destination,color:.accentColor,stops:table)
             train.applyCategory(category)
-            var doc=workspace.document; doc.trains.append(train)
+            var doc=workspace.document
+            if let adjustment {
+                guard let adopted=ExistingTrainAdjustmentAdvice.applying(adjustment,proposed:train,to:doc) else {
+                    message="既有列车调整方案复核未通过，未铺画。";return
+                }
+                doc=adopted
+            } else { doc.trains.append(train) }
             var headwayMessage=""
             if let rule=ruleForPreview {
                 var configuredRail=rail
@@ -346,7 +320,7 @@ struct RulerPaintView: View {
             preview=Preview(train:train,docID:workspace.session.documentID,revision:workspace.session.revision,
                             same:details.filter{$0.kind == .same}.count,opposite:details.filter{$0.kind == .opposite}.count,
                             pending:pending.count,skipped:report.skipped+report.unbound,
-                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift,changes:changes,advice:advice,headwayMessage:headwayMessage)
+                            truncated:report.details.count>=RunningLineReport.detailLimit || report.pending.count>=RunningLineReport.detailLimit,duration:total,departureShift:shift,adjustment:adjustment,advice:advice,headwayMessage:headwayMessage)
         } catch {message="排图未完成：\(error)"}
     }
 }

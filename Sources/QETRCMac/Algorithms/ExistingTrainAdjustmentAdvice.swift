@@ -7,6 +7,9 @@ import Foundation
 enum ExistingTrainAdjustmentAdvice {
     struct Suggestion:Equatable {
         let train:String
+        let trainID:UUID
+        let originalStops:[TimetableStop]
+        let adjustedStops:[TimetableStop]
         let station:String
         let waitSeconds:Int64
         let oldDeparture:Int64
@@ -40,33 +43,7 @@ enum ExistingTrainAdjustmentAdvice {
             blockers[existing.id]=old
         }
         guard !blockers.isEmpty else{return nil}
-        let hours=document.options.periodHours,period=TrainTimeCalculations.periodSeconds(hours) ?? 0
-        func clear(_ doc:DiagramDocument,_ train:Train)->Bool {
-            let r=DiagramAnalysis.runningLineConflicts(in:doc,focusing:train.id)
-            guard r.validPeriod,r.count==0,r.bufferViolations==0,r.uncertain==0 else{return false}
-            let bindings=TrainRailwayBinding.bind(document:doc)
-            let runs=bindings.trains[train.id]?.runs ?? []
-            guard !runs.isEmpty else{return false}
-            for rail in doc.railways where runs.contains(where:{$0.railwayID==rail.id}) {
-                guard let gs=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:rail,focusing:train.id),gs.isEmpty,
-                      StationOperationPolicy.violations(document:doc,railway:rail,table:train.stops,excluding:train.id).isEmpty else{return false}
-                for run in runs where run.railwayID==rail.id {
-                    for (first,last) in zip(run.stops,run.stops.dropFirst()) {
-                        guard let a=train.stops[first.timetableIndex].departureTime.seconds,
-                              let rawB=train.stops[last.timetableIndex].arrivalTime.seconds else{return false}
-                        let b=rawB<a ? rawB+period:rawB
-                        let from=rail.stations[first.stationIndex].name,to=rail.stations[last.stationIndex].name
-                        for window in rail.forbids where window.from==from && window.to==to {
-                            let begin=Int64(window.start)*60,rawEnd=Int64(window.end)*60
-                            guard begin != rawEnd else{continue}
-                            let end=rawEnd<begin ? rawEnd+period:rawEnd
-                            if [-period,Int64(0),period].contains(where:{max(a,begin+$0)<min(b,end+$0)}) {return false}
-                        }
-                    }
-                }
-            }
-            return true
-        }
+        let hours=document.options.periodHours
         var attempts=0
         let ranked=blockers.keys.sorted { (blockers[$0]!.minimumDelay,$0.uuidString)<(blockers[$1]!.minimumDelay,$1.uuidString) }
         for id in ranked.prefix(3) {
@@ -98,11 +75,53 @@ enum ExistingTrainAdjustmentAdvice {
                     var trial=base
                     trial.trains[index]=adjusted
                     if clear(trial,proposed) && clear(trial,adjusted) {
-                        return .init(train:source.number,station:source.stops[station].station,waitSeconds:delay,oldDeparture:oldDeparture,newDeparture:newDeparture)
+                        return .init(train:source.number,trainID:source.id,originalStops:source.stops,adjustedStops:adjusted.stops,station:source.stops[station].station,waitSeconds:delay,oldDeparture:oldDeparture,newDeparture:newDeparture)
                     }
                 }
             }
         }
         return nil
     }
+
+    /// Adopt the whole proposal atomically, after rechecking both trains on
+    /// the actual current document. Never apply a stale or partial adjustment.
+    static func applying(_ suggestion:Suggestion,proposed:Train,to document:DiagramDocument)->DiagramDocument? {
+        guard !document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}),
+              let index=document.trains.firstIndex(where:{$0.id==suggestion.trainID && $0.number==suggestion.train}),
+              document.trains[index].stops==suggestion.originalStops,
+              suggestion.originalStops.count==suggestion.adjustedStops.count else{return nil}
+        var trial=document
+        trial.trains[index].stops=suggestion.adjustedStops
+        trial.trains.append(proposed)
+        guard clear(trial,trial.trains[index]),clear(trial,proposed) else{return nil}
+        return trial
+    }
+
+    private static func clear(_ doc:DiagramDocument,_ train:Train)->Bool {
+        let period=TrainTimeCalculations.periodSeconds(doc.options.periodHours) ?? 0
+            let r=DiagramAnalysis.runningLineConflicts(in:doc,focusing:train.id)
+            guard r.validPeriod,r.count==0,r.bufferViolations==0,r.uncertain==0 else{return false}
+            let bindings=TrainRailwayBinding.bind(document:doc)
+            let runs=bindings.trains[train.id]?.runs ?? []
+            guard !runs.isEmpty else{return false}
+            for rail in doc.railways where runs.contains(where:{$0.railwayID==rail.id}) {
+                guard let gs=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:rail,focusing:train.id),gs.isEmpty,
+                      StationOperationPolicy.violations(document:doc,railway:rail,table:train.stops,excluding:train.id).isEmpty else{return false}
+                for run in runs where run.railwayID==rail.id {
+                    for (first,last) in zip(run.stops,run.stops.dropFirst()) {
+                        guard let a=train.stops[first.timetableIndex].departureTime.seconds,
+                              let rawB=train.stops[last.timetableIndex].arrivalTime.seconds else{return false}
+                        let b=rawB<a ? rawB+period:rawB
+                        let from=rail.stations[first.stationIndex].name,to=rail.stations[last.stationIndex].name
+                        for window in rail.forbids where window.from==from && window.to==to {
+                            let begin=Int64(window.start)*60,rawEnd=Int64(window.end)*60
+                            guard begin != rawEnd else{continue}
+                            let end=rawEnd<begin ? rawEnd+period:rawEnd
+                            if [-period,Int64(0),period].contains(where:{max(a,begin+$0)<min(b,end+$0)}) {return false}
+                        }
+                    }
+                }
+            }
+            return true
+        }
 }
