@@ -3,6 +3,7 @@ import Foundation
 /// One monotonic clock across model construction, native calls and independent checks.
 struct PaintSearchBudget {
     let start: ContinuousClock.Instant
+    var progress: PaintProgress?
     let seconds: Double
     private(set) var reference: Int64?
     private(set) var patienceEnd: ContinuousClock.Instant?
@@ -23,6 +24,7 @@ struct PaintSearchBudget {
             let c = d.components
             return Double(c.seconds) + Double(c.attoseconds) / 1e18
         }
+        if progress?.shouldStop == true { return 0 }
         let total = seconds - elapsed(start.duration(to: now))
         return max(0, min(total, patienceEnd.map { elapsed(now.duration(to: $0)) } ?? .infinity))
     }
@@ -40,5 +42,25 @@ struct PaintSearchBudget {
     static func reachedGap(cost: Int64, globalLowerBound: Int64?) -> Bool {
         guard let bound = globalLowerBound, bound >= 0, bound <= cost else { return false }
         return cost - bound <= cost / 20
+    }
+}
+
+/// Per-search control only. The worker owns the best audited timetable.
+final class PaintProgress: @unchecked Sendable {
+    let start = ContinuousClock.now
+    private let lock = NSLock()
+    private var stopped = false
+    private var end: ContinuousClock.Instant?
+    private var count = 0
+    var verifiedCount: Int { lock.withLock { count } }
+    var shouldStop: Bool { lock.withLock { stopped } }
+    func stop() { lock.withLock { stopped = true } }
+    func finish() { lock.withLock { if end == nil { end = .now } } }
+    func recordVerified() { lock.withLock { count += 1 } }
+    var summary: String {
+        lock.withLock {
+            let elapsed = start.duration(to: end ?? .now).components.seconds
+            return "已找到可行方案 \(count) 个 · 已用时 " + String(format:"%02lld:%02lld",elapsed/60,elapsed%60)
+        }
     }
 }

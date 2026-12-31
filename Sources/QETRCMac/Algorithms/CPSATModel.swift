@@ -75,7 +75,7 @@ enum CPSATProcess {
         let url=override ?? Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/qetrc-cpsat-helper")
         return FileManager.default.isExecutableFile(atPath:url.path) ? url:nil
     }
-    static func solve(_ model:CPSATModel,seconds:Double,budget:PaintSearchBudget,firstOnly:Bool)throws->Response {
+    static func solve(_ model:CPSATModel,seconds:Double,budget:PaintSearchBudget,firstOnly:Bool,expired: () -> Bool = {false}, onSolution: ((Response)->Void)? = nil)throws->Response {
         guard let exe=helper() else{throw Failure.unavailable}
         let dir=FileManager.default.temporaryDirectory.appendingPathComponent("qetrc-cpsat-"+UUID().uuidString,isDirectory:true)
         try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:false)
@@ -87,13 +87,33 @@ enum CPSATProcess {
         guard available > 0 else {throw Failure.timeout}
         let slice = min(seconds, available * 0.95)
         let process=Process();process.executableURL=exe;process.arguments=["--model",modelFile.path,"--time",slice.isInfinite ? "unlimited" : String(slice),"--workers","4"] + (firstOnly ? ["--first","yes"] : []);process.standardOutput=out;process.standardError=err
+        let mailbox = dir.appendingPathComponent("incumbent.json")
+        if onSolution != nil {
+            var environment = ProcessInfo.processInfo.environment
+            environment["QETRC_INCUMBENT_FILE"] = mailbox.path
+            process.environment = environment
+        }
+        var lastFile: UInt64?
+        var nextPoll = ContinuousClock.now
         try Task.checkCancellation();guard budget.remaining()>0 else{throw Failure.timeout};try process.run()
         while process.isRunning {
-            if Task.isCancelled || budget.remaining()==0 {
+            if Task.isCancelled || expired() || budget.remaining()==0 {
                 process.terminate();let stop=ContinuousClock.now.advanced(by:.seconds(1))
                 while process.isRunning && ContinuousClock.now<stop {Thread.sleep(forTimeInterval:0.025)}
                 if process.isRunning {kill(process.processIdentifier,SIGKILL)}
                 process.waitUntilExit();throw Task.isCancelled ? Failure.cancelled:Failure.timeout
+            }
+            if let onSolution, ContinuousClock.now >= nextPoll {
+                // The helper replaces the file atomically. Avoid rereading large
+                // vectors while the incumbent stays unchanged.
+                if let attrs = try? FileManager.default.attributesOfItem(atPath:mailbox.path),
+                   let inode = attrs[.systemFileNumber] as? UInt64, inode != lastFile,
+                   let data = try? Data(contentsOf:mailbox),
+                   let candidate = try? JSONDecoder().decode(Response.self,from:data) {
+                    lastFile=inode
+                    onSolution(candidate)
+                }
+                nextPoll = ContinuousClock.now.advanced(by:.milliseconds(300))
             }
             Thread.sleep(forTimeInterval:0.025)
         }

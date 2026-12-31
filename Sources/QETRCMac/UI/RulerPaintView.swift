@@ -31,6 +31,7 @@ struct RulerPaintView: View {
     @State private var preview: RulerPaintPlanner.Preview?
     @State private var message = ""
     @State private var searchToken:UUID?
+    @State private var progress: PaintProgress?
     @State private var searchWorker:Task<RulerPaintPlanner.Outcome,Never>?
     @State private var searchTask:Task<Void,Never>?
     private var isSearching:Bool {searchToken != nil}
@@ -64,7 +65,10 @@ struct RulerPaintView: View {
         !editingType && !number.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && path.count >= 2 && selectedRuler != nil && missingFitted.isEmpty
     }
     var body: some View {
+        let available = max(320, (NSScreen.main?.visibleFrame.height ?? 900) - 190)
         VStack(alignment:.leading,spacing:12) {
+            ScrollView {
+            VStack(alignment:.leading,spacing:12) {
             if preview == nil {
             Text("输入车次与发车计划，自动计算到达时间").font(.headline)
             HStack {
@@ -87,7 +91,9 @@ struct RulerPaintView: View {
                 if let down {
                     HStack {
                         Text(down ? "下行拟合附加" : "上行拟合附加")
+                        Text("起附加")
                         TextField("起车秒数",text:$fittedStart).textFieldStyle(.roundedBorder).frame(width:95)
+                        Text("秒　停附加")
                         TextField("停车秒数",text:$fittedStop).textFieldStyle(.roundedBorder).frame(width:95)
                         Text("秒")
                     }
@@ -98,10 +104,10 @@ struct RulerPaintView: View {
                 } else {Text("选择起讫站后读取对应方向的拟合标尺和起停附加。").font(.caption).foregroundStyle(.secondary)}
             }
             HStack {
-                Text("区间追踪间隔")
+                Text("最小追踪间隔")
                 TextField("追踪秒数",text:$gap).textFieldStyle(.roundedBorder).frame(width:65)
                 Text("秒")
-                Text("车站间隔")
+                Text("最小车站间隔")
                 TextField("间隔秒数",text:$clearance).textFieldStyle(.roundedBorder).frame(width:60)
                 Text("秒")
                 Spacer()
@@ -185,7 +191,7 @@ struct RulerPaintView: View {
                     GroupBox {
                         VStack(alignment:.leading,spacing:8) {
                             Text("新车技术停车分配").font(.headline)
-                            Text("以下为新车技术停站，非客运停站。").font(.body)
+                            Text("指定客运停站仅计延长的秒数，新增技术停车不办理客运。").font(.body)
                             ScrollView {VStack(alignment:.leading,spacing:6) {
                                 ForEach(Array(preview.newTrainChanges.enumerated()),id:\.offset) { row in Text(row.element).font(.body).fixedSize(horizontal:false,vertical:true) }
                             }.frame(maxWidth:.infinity,alignment:.leading)}.frame(minHeight:55,maxHeight:155)
@@ -223,10 +229,10 @@ struct RulerPaintView: View {
                     TableColumn("到达") { Text(time($0.stop.arrivalTime.seconds)).monospacedDigit() }
                     TableColumn("出发") { Text(time($0.stop.departureTime.seconds)).monospacedDigit() }
                     TableColumn("性质") { row in Text(row.index == 0 ? "始发" : row.index == preview.train.stops.count-1 ? "终到" : row.stop.hasStop ? (row.stop.business ? "客运停车":"技术停车") : "通过") }
-                }
+                }.frame(minHeight:220)
             } else {
                 HStack {
-                    Text("中间站停车计划").font(.headline)
+                    Text("中间站停车计划 · 指定时长为下限").font(.headline)
                     TextField("搜索车站关键词",text:$search).textFieldStyle(.roundedBorder)
                     Text("停车 \(dwell.count) 站").foregroundStyle(.secondary)
                 }
@@ -241,18 +247,19 @@ struct RulerPaintView: View {
                                 Text("秒")
                             } else { Text("通过").foregroundStyle(.secondary) }
                         }
-                    }
+                    }.frame(minHeight:220)
                 }
             }
             if !message.isEmpty {
                 ScrollView { Text(message).foregroundStyle(.red).font(.body).frame(maxWidth:.infinity,alignment:.leading) }
                     .frame(maxHeight:120)
             }
-            if isSearching {
-                HStack(spacing:8) {
-                    ProgressView().controlSize(.small)
-                    Text("正在联合求解发车时间、技术停车和既有列车调整…").font(.body.weight(.medium))
-                }.foregroundStyle(.secondary)
+            }.frame(maxWidth:.infinity,alignment:.leading)
+            }.disabled(isSearching)
+            if let progress {
+                TimelineView(.animation(minimumInterval:1,paused:!isSearching)) { _ in
+                    Text(progress.summary).monospacedDigit().foregroundStyle(.secondary)
+                }
             }
             Divider()
             HStack {
@@ -267,7 +274,7 @@ struct RulerPaintView: View {
                     }
                 } else {
                     if isSearching {
-                        Button("停止搜索") { invalidate();message="已停止搜索，运行图未改变。" }
+                        Button("停止搜索") { progress?.stop() }
                     } else {
                         Button("预览排图") {
                             if unlimited || (PaintSearchBudget.parseMinutes(solveMinutes) ?? 0)>1800 {
@@ -277,7 +284,7 @@ struct RulerPaintView: View {
                     }
                 }
             }
-        }.padding(20).frame(minWidth:780,minHeight:580)
+        }.padding(20).frame(minWidth:780,minHeight:min(370,available),idealHeight:min(790,available),maxHeight:available)
         .alert("求解可能长时间占用计算资源",isPresented:$warnDuration) {
             Button("继续求解") {prepare()}
             Button("取消",role:.cancel) {}
@@ -314,6 +321,7 @@ struct RulerPaintView: View {
     }
     private struct Row: Identifiable { let index:Int; let stop:TimetableStop; var id:Int { index } }
     private func invalidate() {
+        progress=nil
         searchWorker?.cancel();searchTask?.cancel();searchWorker=nil;searchTask=nil;searchToken=nil
         preview=nil;message=""
     }
@@ -345,20 +353,22 @@ struct RulerPaintView: View {
             guard value.utf8.allSatisfy({(48...57).contains($0)}),let number=Int(value),number>=0 else {message="最多调整既有列车数必须为非负整数或不限。";return}
             cap=number
         }
-        guard let minGap=Int64(gap),minGap>0,minGap<=3600 else {message="最小事件间隔须为1–3600秒整数。";return}
-        guard let c=Int64(clearance) else{message="车站间隔须为整数秒。";return}
+        guard let minGap=Int64(gap),minGap>0,minGap<=3600 else {message="最小追踪间隔须为1–3600秒整数。";return}
+        guard let c=Int64(clearance) else{message="最小车站间隔须为整数秒。";return}
         let rule=RailwayHeadwayRules(trackingSeconds:minGap,stationClearanceSeconds:c)
-        guard rule.valid else{message="车站间隔必须不大于追踪间隔，两项范围1–3600秒。";return}
+        guard rule.valid else{message="两项间隔各须为 1–3600 秒。";return}
         var rail=self.rail
         let existing=rail.headwayRules ?? .legacyDiagnostic
-        guard minGap>=existing.trackingSeconds,c>=existing.stationClearanceSeconds else{message="排图不能降低线路既有间隔。";return}
+        guard minGap>=existing.trackingSeconds,c>=existing.stationClearanceSeconds else{message="排图不能降低线路既有间隔。如需调小，请先在线路事件中明确配置。";return}
         draftRules = rule == existing ? nil : rule
         rail.headwayRules=rule
         let seconds = unlimited ? nil : PaintSearchBudget.parseMinutes(solveMinutes)
         guard unlimited || seconds != nil else {message="求解时限请填写正数（分钟）。";return}
-        let request=RulerPaintPlanner.Request(document:workspace.document,rail:rail,ruler:ruler,documentID:workspace.session.documentID,revision:workspace.session.revision,number:n,category:category,origin:origin,destination:destination,departure:departure,latestDeparture:latestDeparture,clock:clock,rangeMode:rangeMode,avoidConflicts:true,searchLimit:searchLimit,durations:durations,priority:.joint,technicalWaitLimit:waitLimit,maximumAdjustedTrains:cap,forbidSelection:.init(maintenance:avoidMaintenance,construction:avoidConstruction),solveSeconds:seconds)
+        let tracking=PaintProgress()
+        progress=tracking
+        let request=RulerPaintPlanner.Request(document:workspace.document,rail:rail,ruler:ruler,documentID:workspace.session.documentID,revision:workspace.session.revision,number:n,category:category,origin:origin,destination:destination,departure:departure,latestDeparture:latestDeparture,clock:clock,rangeMode:rangeMode,avoidConflicts:true,searchLimit:searchLimit,durations:durations,priority:.joint,technicalWaitLimit:waitLimit,maximumAdjustedTrains:cap,forbidSelection:.init(maintenance:avoidMaintenance,construction:avoidConstruction),solveSeconds:seconds,progress:tracking)
         let token=UUID();searchToken=token
-        let worker=Task.detached(priority:.userInitiated) { CPSATPaintPlanner.preview(request) }
+        let worker=Task.detached(priority:.userInitiated) { defer { tracking.finish() }; return CPSATPaintPlanner.preview(request) }
         searchWorker=worker
         searchTask=Task { @MainActor in
             let outcome=await withTaskCancellationHandler(operation:{await worker.value},onCancel:{worker.cancel()})

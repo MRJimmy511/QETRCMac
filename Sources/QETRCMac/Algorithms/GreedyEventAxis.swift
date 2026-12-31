@@ -51,7 +51,7 @@ struct GreedyEventAxis {
     }
     func conflict(station: Int, event: Event, single: Bool) -> Event? {
         let axis = events[station] ?? []
-        let bound = max(180, max(defaultGap, constraints.values.max() ?? 0))
+        let bound = max(180, headwayRules?.stationClearanceSeconds ?? 0, headwayRules?.trackingSeconds ?? 0, max(defaultGap, constraints.values.max() ?? 0))
         let left = shifted(event.time, -bound), right = shifted(event.time, bound)
         let split = axis.firstIndex { $0.time > event.time } ?? axis.count
         func conflicts(_ a: Event, _ b: Event) -> Bool {

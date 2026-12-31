@@ -144,13 +144,18 @@ enum CPSATPaintPlanner {
         var arrivals=[CPSATExpression](),departures=[CPSATExpression](),stops=[CPSATExpression](),slack:Int64=0
         for j in 0..<n {
             let station=rail.stations[resolved.path[j]],name=resolved.names[j]
-            let allowed=j>0 && j<n-1 && request.durations[name]==nil && (station.allowsMeeting || station.allowsOvertaking) && (station.passenger != false || station.freight != false || observed.contains(name))
+            let allowed=j>0 && j<n-1 && (station.allowsMeeting || station.allowsOvertaking) && (station.passenger != false || station.freight != false || observed.contains(name))
             if j>0 && budget>0 {slack+=Int64(resolved.legs[j-1].startAllowance+resolved.legs[j-1].stopAllowance)}
             let arr=model.variable("A_\(j)",times[j].arrivalSeconds,min(maximum,times[j].arrivalSeconds+span+budget+slack))
             let dep=model.variable("D_\(j)",times[j].departureSeconds,min(maximum,times[j].departureSeconds+span+budget+slack))
             arrivals.append(arr);departures.append(dep)
             if j==0 || j==n-1 {model.equal(arr,dep);stops.append(.init(1))}
-            else if let dwell=request.durations[name] {model.equal(dep-arr,.init(dwell));stops.append(.init(dwell>0 ? 1:0))}
+            else if let dwell=request.durations[name], dwell>0 {
+                let extra = allowed && budget>0 ? model.variable("extend_\(j)",0,budget) : CPSATExpression(0)
+                if extra.high>0 { waits[j]=extra }
+                model.equal(dep-arr,extra+CPSATExpression(dwell))
+                stops.append(.init(1))
+            }
             else if allowed && budget>0 {
                 let w=model.variable("wait_\(j)",0,budget),b=model.boolean("halt_\(j)")
                 model.equal(dep-arr,w);model.equal(w,.init(0),enforce:[CPSATModel.neg(b)]);model.bound(w,low:1,enforce:[b])
@@ -396,13 +401,31 @@ enum CPSATPaintPlanner {
         var dwell=request.durations,wait:Int64=0,technical=Set<String>()
         for (j,w) in result.waits {
             guard resolved.names.indices.contains(j),j>0,j<resolved.names.count-1,let q=value(w,values),q>=0 else{return nil}
-            if q>0 {let name=resolved.names[j];guard dwell[name]==nil else{return nil};dwell[name]=q;technical.insert(name);guard q<=request.technicalWaitLimit-wait else{return nil};wait+=q}
+            if q>0 {
+                let name=resolved.names[j], station=rail.stations[resolved.path[j]]
+                let booked=dwell[name] ?? 0
+                guard station.allowsMeeting || station.allowsOvertaking,
+                      q<=request.technicalWaitLimit-wait, booked>=0, booked<period-q else{return nil}
+                if booked==0 {technical.insert(name)}
+                dwell[name]=booked+q
+                wait+=q
+            }
         }
         guard wait<=request.technicalWaitLimit,
               let baseline=try? RulerDirectScheduler.generate(resolved,departure:clock,dwell:request.durations,periodHours:document.options.periodHours),
               var table=try? RulerDirectScheduler.generate(resolved,departure:clock,dwell:dwell,periodHours:document.options.periodHours),
               table.map(\.station)==resolved.names else{return nil}
         for i in table.indices where technical.contains(table[i].station){table[i].business=false}
+        // Recount from actual clocks, independently of solver wait variables.
+        var measured:Int64=0
+        for stop in table.dropFirst().dropLast() {
+            let booked=request.durations[stop.station] ?? 0
+            guard let a=stop.arrivalTime.clock, let d=stop.departureTime.clock,
+                  let actual=a.forwardWithinPeriod(to:d,periodHours:document.options.periodHours)?.seconds,
+                  stop.business == (booked>0), actual>=booked else{return nil}
+            measured += actual-booked
+        }
+        guard measured==wait else{return nil}
         var train=proposed;train.stops=table;train.applyCategory(request.category)
         var suggestions=[ExistingTrainAdjustmentAdvice.Suggestion]()
         for (i,o) in result.old.sorted(by:{$0.key<$1.key}) {
@@ -450,9 +473,10 @@ enum CPSATPaintPlanner {
 
     static func compute(_ request:RulerPaintPlanner.Request)->RulerPaintPlanner.Outcome {
         if Task.isCancelled{return .cancelled}
-        let began = ContinuousClock.now
+        let began = request.progress?.start ?? ContinuousClock.now
         guard request.solveSeconds.map({ $0.isFinite && $0 > 0 }) ?? true else {return .failure("求解时限须为正数。")}
         var timer = PaintSearchBudget(seconds:request.solveSeconds,start:began)
+        timer.progress=request.progress
         guard CPSATProcess.helper() != nil else{return .failure("CP-SAT 求解组件未安装，未启用其他排图算法。")}
         guard request.technicalWaitLimit>=0,request.maximumAdjustedTrains.map({$0>=0}) ?? true,
               Set(request.document.trains.map(\.id)).count==request.document.trains.count,
@@ -479,6 +503,8 @@ enum CPSATPaintPlanner {
             let maxPool=min(rank.count,max(32,min(cap,64)))
             let sizes=cap==0 || rank.isEmpty ? [0]:Array(Set([min(maxPool,max(8,min(cap,16))),min(maxPool,16),maxPool])).sorted()
 
+            // Stable decision identity across domains, independent of auxiliary variables.
+            var audited = Set<[Int64]>()
             var best:Candidate?,messages=[String](),scopes=[(pool:[Int],limit:Int64,span:Int64?)]()
             if sizes==[0] {scopes=[([],0,nil)]}
             else {
@@ -518,7 +544,7 @@ enum CPSATPaintPlanner {
                 let firstOnly = index == searches.count-2
                 if firstOnly && best != nil {continue}
                 let count=pool.count
-                if Task.isCancelled{return .cancelled};if timer.remaining()==0 {messages.append("达到总时限");break}
+                if Task.isCancelled{return .cancelled};if timer.remaining()==0 {messages.append(request.progress?.shouldStop == true ? "已停止搜索":"搜索预算结束");break}
                 if trace {print("CPSAT_SCOPE",count,limit,spanOverride as Any,pool.map{document.trains[$0].number})}
                 let scope="候选既有车 \(count) 趟，单段偏移 ±\(limit) 秒"+(spanOverride==0 ? "，范围最早时刻探测":"")+(offerStops ? "，允许按所选标尺新增既有车技术停车":"")
                 do {
@@ -537,7 +563,41 @@ enum CPSATPaintPlanner {
                         let preliminary = expanded && withStops && count>maxPool ? min(branch,15) : branch
                         let slice = final || firstOnly ? remain : preliminary
                         guard slice>0 else {break}
-                        let response=try CPSATProcess.solve(solverModel,seconds:slice,budget:timer,firstOnly:firstOnly)
+                        func audit(_ response:CPSATProcess.Response) -> Bool {
+                            guard !Task.isCancelled, timer.remaining()>0, solverModel.accepts(response.values) else{return false}
+                            let raw = Array(response.values.prefix(built.model.variables.count))
+                            let values=raw.compactMap(Int64.init)
+                            guard values.count==raw.count, let departure=value(built.start,values) else{return false}
+                            var key=[departure]
+                            for j in built.waits.keys.sorted() {
+                                guard let seconds=value(built.waits[j]!,values) else{return false}
+                                if seconds != 0 {key += [Int64(j),seconds]}
+                            }
+                            key.append(-1)
+                            for i in built.old.keys.sorted() {
+                                let old=built.old[i]!
+                                let shifts=old.offsets.compactMap{value($0,values)}
+                                guard shifts.count==old.offsets.count else{return false}
+                                if shifts.contains(where:{$0 != 0}) {
+                                    key += [Int64(i)] + shifts + old.halts.keys.sorted().map{values[old.halts[$0]!.flag]}
+                                }
+                            }
+                            if audited.contains(key) {return true}
+                            let original=CPSATProcess.Response(status:response.status,objective:response.objective,best_bound:response.best_bound,wall_seconds:response.wall_seconds,values:raw,detail:response.detail)
+                            guard let candidate=verified(built,response:original,request:request,document:document,rail:rail,proposed:proposed,resolved:resolved,bindings:bindings,scope:scope),
+                                  !Task.isCancelled, timer.remaining()>0 else{return false}
+                            audited.insert(key)
+                            if best.map({candidate.order < $0.order}) ?? true {
+                                best=candidate
+                                timer.verified(candidate.objective,constraints:solverModel.constraints.count)
+                            }
+                            request.progress?.recordVerified()
+                            if trace {print("CP_VERIFIED",began.duration(to:.now),"adjustment",candidate.objective)}
+                            return true
+                        }
+                        let response=try CPSATProcess.solve(solverModel,seconds:slice,budget:timer,firstOnly:firstOnly,expired:{timer.remaining()==0}) { partial in
+                            _ = audit(partial)
+                        }
                         if Task.isCancelled {return .cancelled}
                         guard timer.remaining()>0 else {break}
                         if trace {print("CP_BUDGET",slice,"first",response.first_seconds ?? -1,
@@ -549,16 +609,7 @@ enum CPSATPaintPlanner {
                         // but all original decision variable indices are stable.
                         guard solverModel.accepts(response.values) else{throw Fault.invalid}
                         let prefix=Array(response.values.prefix(built.model.variables.count))
-                        let original=CPSATProcess.Response(status:response.status,objective:response.objective,best_bound:response.best_bound,wall_seconds:response.wall_seconds,values:prefix,detail:response.detail)
-                        if let candidate=verified(built,response:original,request:request,document:document,rail:rail,proposed:proposed,resolved:resolved,bindings:bindings,scope:scope) {
-                            guard timer.remaining()>0 else {break}
-                            if trace {print("CP_VERIFIED",began.duration(to:.now),"adjustment",candidate.objective)}
-                            if best.map({candidate.order < $0.order}) ?? true {
-                                best=candidate
-                                timer.verified(candidate.objective,constraints:solverModel.constraints.count)
-                            }
-                            break
-                        }
+                        if audit(response) {break}
                         messages.append("候选未通过独立原生复核")
                         guard attempt==0,prefix.count==built.model.variables.count else{break}
                         var seen=Set<Int>()
@@ -575,11 +626,11 @@ enum CPSATPaintPlanner {
                     // Only zero is certified across every pool and offset domain.
                     if let best, PaintSearchBudget.reachedGap(cost:best.objective,globalLowerBound:0) {break}
                     if firstOnly && (best == nil || best?.solver=="OPTIMAL") {break}
-                } catch {if Task.isCancelled{return .cancelled};messages.append("\(scope)：\(error.localizedDescription)")}
+                } catch {if Task.isCancelled{return .cancelled};if request.progress?.shouldStop == true {break};messages.append("\(scope)：\(error.localizedDescription)")}
             }
             if Task.isCancelled{return .cancelled}
             guard let best else {
-                let reason = timer.remaining()==0 || messages.contains(where:{$0.hasSuffix("UNKNOWN")}) ? "达到时限或搜索中断" : "限定搜索未取得方案"
+                let reason = request.progress?.shouldStop == true ? "已停止搜索" : timer.remaining()==0 || messages.contains(where:{$0.hasSuffix("UNKNOWN")}) ? "达到时限或搜索中断" : "限定搜索未取得方案"
                 return .failure("暂无结果（\(reason)）。CP-SAT 未找到通过原生复核的可行运行线。技术停车预算 \(TechnicalWaitBudget.display(request.technicalWaitLimit))，最多调整既有车 \(request.maximumAdjustedTrains.map(String.init) ?? "不限") 趟。未修改运行图；该模型仅搜索部分停车组合、候选列车及单段偏移有限。限域不可行或超时均不等于全局无解。\n"+messages.joined(separator:"\n"))
             }
             let train=best.train
@@ -587,7 +638,7 @@ enum CPSATPaintPlanner {
             let quality=best.objective==0 ? "总调整量0秒（全局下界已达到）":best.solver=="OPTIMAL" ? "当前限定候选域的最优解":"时限内可行解，未证明最优"
             let advice="CP-SAT：\(quality)。\n\(best.scope)；新车技术停车 \(TechnicalWaitBudget.display(best.wait))，既有车新增技术停车 \(TechnicalWaitBudget.display(best.plan?.extraWait ?? 0))，既有车 \(best.plan?.affectedCount ?? 0) 趟，总代价 \(best.objective) 秒。既有车新增技术停车按所选标尺计入起停附加。所有受影响运行线已独立原生全检，未修改运行图。\n"+messages.joined(separator:"\n")
             let changes=RulerDepartureAdvice.dwellChanges(planned:planned,actual:train.stops,periodHours:document.options.periodHours)
-            return .preview(.init(train:train,docID:request.documentID,revision:request.revision,same:0,opposite:0,pending:0,skipped:best.skipped,truncated:best.truncated,duration:elapsed,departureShift:best.shift,adjustment:best.plan,priority:.joint,newTrainChanges:changes,advice:advice,headwayMessage:"原生独立复核：车站间隔、区间追踪、站点权限与所选天窗均无新增冲突",technicalWaitSeconds:best.wait,newTrainAdjustmentCost:best.newCost,maximumAdjustedTrains:request.maximumAdjustedTrains,forbidRailwayID:rail.id,forbidSelection:request.forbidSelection))
+            return .preview(.init(train:train,docID:request.documentID,revision:request.revision,same:0,opposite:0,pending:0,skipped:best.skipped,truncated:best.truncated,duration:elapsed,departureShift:best.shift,adjustment:best.plan,priority:.joint,newTrainChanges:changes,advice:advice,headwayMessage:"原生独立复核：最小车站间隔、最小追踪间隔、站点权限与所选天窗均无新增冲突",technicalWaitSeconds:best.wait,newTrainAdjustmentCost:best.newCost,maximumAdjustedTrains:request.maximumAdjustedTrains,forbidRailwayID:rail.id,forbidSelection:request.forbidSelection))
         }catch {return .failure("CP-SAT 排图未完成：\(error)")}
     }
 }
@@ -637,6 +688,7 @@ extension CPSATPaintPlanner {
             }
             if Task.isCancelled {return .cancelled}
             if !clear && warnings.isEmpty {warnings.append("未通过独立复核。")}
+            if warnings.isEmpty {request.progress?.recordVerified()}
             return .preview(.init(train:train,docID:request.documentID,revision:request.revision,
                 same:report.sameDirection,opposite:report.opposing,pending:report.uncertain,
                 skipped:report.skipped+report.unbound,truncated:false,duration:elapsed,departureShift:0,

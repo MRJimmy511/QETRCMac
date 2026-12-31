@@ -2021,11 +2021,11 @@ private struct AnalysisView: View {
                         RunningLineDiagnosis(report: lineCheck.result(session))
                         Section("线路间隔规则") {
                             let effective=currentRail.headwayRules ?? .legacyDiagnostic
-                            Text("当前：区间追踪 \(effective.trackingSeconds) 秒、车站间隔 \(effective.stationClearanceSeconds) 秒（与自动排图同步）")
+                            Text("当前：最小追踪间隔 \(effective.trackingSeconds) 秒、最小车站间隔 \(effective.stationClearanceSeconds) 秒（与自动排图同步）")
                             HStack {
-                                Text("区间追踪间隔")
+                                Text("最小追踪间隔")
                                 TextField("秒",text:$trackingInput).textFieldStyle(.roundedBorder).frame(width:65)
-                                Text("秒 · 车站间隔")
+                                Text("秒 · 最小车站间隔")
                                 TextField("秒",text:$clearanceInput).textFieldStyle(.roundedBorder).frame(width:65)
                                 Text("秒")
                             }
@@ -2035,7 +2035,7 @@ private struct AnalysisView: View {
                                     if let tracking=Int64(trackingInput),let clearance=Int64(clearanceInput) {
                                         let rules=RailwayHeadwayRules(trackingSeconds:tracking,stationClearanceSeconds:clearance)
                                         if rules.valid {onHeadwayRules(railway.id,rules);headwayFeedback=""}
-                                        else{headwayFeedback="车站间隔不得大于追踪间隔；两项须为1–3600秒。"}
+                                        else{headwayFeedback="两项间隔各须为 1–3600 秒。"}
                                     }else{headwayFeedback="请输入整数秒。"}
                                 }
                                 Button("恢复旧规则") {onHeadwayRules(railway.id,nil);trackingInput="180";clearanceInput="120";headwayFeedback=""}
@@ -2053,7 +2053,7 @@ private struct AnalysisView: View {
                                     VStack(alignment: .leading, spacing: 3) {
                                         HStack {
                                             Text(conflict.location).fontWeight(.medium)
-                                            if configured != nil && conflict.stationGapAlarm {Label("车站间隔警报",systemImage:"exclamationmark.octagon.fill").font(.caption.bold()).foregroundStyle(.red)}
+                                            if configured != nil && conflict.stationGapAlarm {Label("最小车站间隔警报",systemImage:"exclamationmark.octagon.fill").font(.caption.bold()).foregroundStyle(.red)}
                                             else if configured != nil && conflict.kind != .forbid {Text("间隔约束未满足").font(.caption).foregroundStyle(.orange)}
                                         }
                                         Text(conflict.message).font(.caption).foregroundStyle(.secondary)

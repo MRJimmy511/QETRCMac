@@ -25,6 +25,7 @@ enum RulerPaintPlanner {
         var maximumAdjustedTrains:Int? = nil
         var forbidSelection:ForbidPolicy.Selection = .all
         var solveSeconds:Double? = 120
+        var progress: PaintProgress? = nil
     }
     struct Preview {
         let train: Train
@@ -248,7 +249,7 @@ enum RulerPaintPlanner {
                 configuredRail.headwayRules=rule
                 if let warnings=DiagramAnalysis.configuredHeadwayConflicts(in:doc,railway:configuredRail,focusing:train.id) {
                     let own=warnings
-                    headwayMessage="车站间隔警报 \(own.filter(\.stationGapAlarm).count) 条；分项间隔提示 \(own.count) 条（追踪 \(rule.trackingSeconds) 秒，车站 \(rule.stationClearanceSeconds) 秒）"
+                    headwayMessage="最小车站间隔警报 \(own.filter(\.stationGapAlarm).count) 条；分项间隔提示 \(own.count) 条（追踪 \(rule.trackingSeconds) 秒，车站 \(rule.stationClearanceSeconds) 秒）"
                     if !own.isEmpty {
                         headwayMessage += "："+own.prefix(3).map(\.message).joined(separator:"；")
                         if avoidConflicts {return .failure(headwayMessage+"。"+advice)}

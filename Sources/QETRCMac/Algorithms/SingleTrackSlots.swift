@@ -38,7 +38,7 @@ enum SingleTrackSlots {
         let extra = allowed.reduce(0) { $0 + legs[$1-1].stopAllowance + legs[$1].startAllowance }
         // Leave one headway of lookahead for a meet that needs cooperation
         // from the other service, even if there is only one permitted halt.
-        let lookahead = goal == .feasible ? Int(rule.trackingSeconds) : 0
+        let lookahead = goal == .feasible ? Int(max(rule.trackingSeconds,rule.stationClearanceSeconds)) : 0
         let width = request.searchLimit + min(period-Int(baseline)-1, Int(budget)+extra+lookahead) + 1
         // Keep the predecessor store bounded even on imported huge networks.
         guard width > 0, path.count <= 8_000_000 / width else {return []}

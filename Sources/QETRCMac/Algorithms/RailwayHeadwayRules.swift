@@ -6,7 +6,7 @@ struct RailwayHeadwayRules: Equatable {
     let stationClearanceSeconds:Int64
     static let highDensityMetro=Self(trackingSeconds:90,stationClearanceSeconds:30)
     static let legacyDiagnostic=Self(trackingSeconds:180,stationClearanceSeconds:120)
-    var valid:Bool { (1...3600).contains(trackingSeconds) && (1...3600).contains(stationClearanceSeconds) && stationClearanceSeconds <= trackingSeconds }
+    var valid:Bool { (1...3600).contains(trackingSeconds) && (1...3600).contains(stationClearanceSeconds) }
 
     func minimum(_ first:GreedyEventAxis.Event,_ last:GreedyEventAxis.Event,single:Bool)->Int64? {
         guard first.direction==last.direction else{return single ? stationClearanceSeconds:nil}

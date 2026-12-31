@@ -1,6 +1,6 @@
-# qETRC macOS 1.3.0 — native solver notices and corresponding source
+# qETRC macOS 1.3.1 — native solver notices and corresponding source
 
-[Application, helper and build scripts (GPLv3)](https://github.com/MRJimmy511/QETRCMac/tree/1.3.0). See Resources/COPYING. Build each architecture with Packaging/build_app.py --arch arm64 or --arch x86_64 and distinct --output paths. Packaging/CPSAT/build-helper.py verifies the source and SDK archives. Combine matching executables and libraries with lipo, then sign libraries, helper and application in that order. The packaged libraries have relocated loader paths and local signatures.
+[Application, helper and build scripts (GPLv3)](https://github.com/MRJimmy511/QETRCMac/tree/main). See Resources/COPYING. Build each architecture with Packaging/build_app.py --arch arm64 or --arch x86_64 and distinct --output paths. Packaging/CPSAT/build-helper.py verifies the source and SDK archives. Combine matching executables and libraries with lipo, then sign libraries, helper and application in that order. The packaged libraries have relocated loader paths and local signatures.
 
 Component sources and licenses (texts in upstream/, checksums in upstream/SHA256SUMS):
 

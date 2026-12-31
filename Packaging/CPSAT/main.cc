@@ -2,6 +2,8 @@
 // solver status and integer variable values JSON out. QETRC builds/validates
 // timetable semantics; this binary never opens a railway document.
 #include <algorithm>
+#include <cstdlib>
+#include <cstdio>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -84,12 +86,29 @@ int main(int argc, char** argv) {
     std::mutex mutex;
     double first=-1, initial=0;
     // Local weighted bounds cannot certify a global timetable gap.
+    // Optional single-slot mailbox. stdout remains the final protocol response.
+    const char* progress = std::getenv("QETRC_INCUMBENT_FILE");
+    auto published = start;
     context.Add(sat::NewFeasibleSolutionObserver([&](const sat::CpSolverResponse& r){
       std::lock_guard lock(mutex);
       if(first<0) {
         first=std::chrono::duration<double>(Clock::now()-start).count();
         initial=r.objective_value();
+      } else if (Clock::now()-published < std::chrono::milliseconds(250)) {
+        return;
       }
+      if (!progress || !*progress) return;
+      published=Clock::now();
+      const std::string tmp=std::string(progress)+".tmp";
+      std::ofstream out(tmp);
+      out << R"({"status":"FEASIBLE","values":[)";
+      for (int i=0;i<r.solution_size();++i) {
+        if (i) out << ',';
+        out << '"' << r.solution(i) << '"';
+      }
+      out << "]}";
+      out.close();
+      if (out) std::rename(tmp.c_str(),progress);
     }));
     auto answer=sat::SolveCpModel(model,&context);
     const char* reason=firstOnly && first>=0 ? "first" : "solver";

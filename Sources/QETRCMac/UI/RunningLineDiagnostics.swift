@@ -95,7 +95,7 @@ struct RunningLineDiagnosis: View {
                         ForEach(report.bufferDetails) {item in
                             VStack(alignment:.leading,spacing:3) {
                                 Text("\(item.first) · \(item.second) · 最小间隔 \(item.gapSeconds,specifier:"%.1f") 秒").foregroundStyle(item.alarm ? Color.red:Color.orange)
-                                Text("\(item.railway) · \(item.from) — \(item.to) · 缓冲 \(item.clearanceSeconds) 秒 · 追踪 \(item.trackingSeconds) 秒").font(.caption).foregroundStyle(.secondary)
+                                Text("\(item.railway) · \(item.from) — \(item.to) · \(item.opposing ? "最小车站间隔":"最小追踪间隔") \(item.trackingSeconds) 秒").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                         if report.bufferDetails.count<report.bufferViolations {Text("仅列出前 \(report.bufferDetails.count) 处。").font(.caption)}

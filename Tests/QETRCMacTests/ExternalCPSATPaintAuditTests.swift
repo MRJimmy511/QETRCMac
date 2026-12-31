@@ -48,9 +48,23 @@ func auditExternalCPSATPaint() async throws {
     let cap=env["QETRC_PAINT_MAX_ADJUSTED_TRAINS"].flatMap(Int.init)
     let selected=ForbidPolicy.Selection(maintenance:env["QETRC_PAINT_AVOID_MAINTENANCE"] != "0",construction:env["QETRC_PAINT_AVOID_CONSTRUCTION"] != "0")
     let workspace=DiagramWorkspace(document:doc)
-    let request=RulerPaintPlanner.Request(document:doc,rail:rail,ruler:r,documentID:workspace.session.documentID,revision:workspace.session.revision,number:"审计快车",category:"快速",origin:origin,destination:destination,departure:startText,latestDeparture:endText,clock:clock,rangeMode:span>0,avoidConflicts:true,searchLimit:span,durations:dwell,priority:.joint,technicalWaitLimit:budget,maximumAdjustedTrains:cap,forbidSelection:selected)
+    let progress=PaintProgress()
+    let request=RulerPaintPlanner.Request(document:doc,rail:rail,ruler:r,documentID:workspace.session.documentID,revision:workspace.session.revision,number:"审计快车",category:"快速",origin:origin,destination:destination,departure:startText,latestDeparture:endText,clock:clock,rangeMode:span>0,avoidConflicts:true,searchLimit:span,durations:dwell,priority:.joint,technicalWaitLimit:budget,maximumAdjustedTrains:cap,forbidSelection:selected,progress:progress)
     let started=Date()
-    let result=await Task.detached {CPSATPaintPlanner.compute(request)}.value
+    let worker=Task.detached {
+        defer { progress.finish() }
+        return CPSATPaintPlanner.compute(request)
+    }
+    if env["QETRC_PAINT_STOP_AT_FIRST"]=="1" {
+        let deadline=ContinuousClock.now.advanced(by:.seconds(30))
+        while progress.verifiedCount==0 && ContinuousClock.now<deadline {
+            try await Task.sleep(for:.milliseconds(10))
+        }
+        progress.stop()
+        #expect(progress.verifiedCount>0)
+    }
+    let result=await worker.value
+    print(progress.summary)
     print("EXTERNAL_JOINT duration=\(Date().timeIntervalSince(started)) trains=\(doc.trains.count) stations=\(rail.stations.count) budget=\(budget) ruler=\(r.name)")
     switch result {
     case .preview(let p):
@@ -62,21 +76,25 @@ func auditExternalCPSATPaint() async throws {
         #expect(p.same+p.opposite+p.pending==0)
         let plannedNames=Set(dwell.keys), actualNames=Set(p.train.stops.dropFirst().dropLast().filter{$0.hasStop && $0.business}.map(\.station))
         #expect(actualNames==plannedNames)
+        var consumed:Int64=0
         for row in p.train.stops where dwell[row.station] != nil {
             let a = try #require(row.arrivalTime.clock), d = try #require(row.departureTime.clock)
-            #expect(a.forwardWithinPeriod(to:d,periodHours:period)?.seconds == dwell[row.station])
+            let actual=try #require(a.forwardWithinPeriod(to:d,periodHours:period)?.seconds)
+            let booked=try #require(dwell[row.station])
+            #expect(actual >= booked)
+            consumed += actual-booked
         }
         #expect(p.train.stops.map(\.station) == path.map {rail.stations[$0].name})
         let departure = try #require(p.train.stops.first?.departureTime.clock)
         let offset = try #require(clock.forwardWithinPeriod(to:departure,periodHours:period))
         #expect(offset.seconds <= span)
-        var consumed:Int64=0
         for row in p.train.stops.dropFirst().dropLast() where !row.business {
             let a=try #require(row.arrivalTime.clock), d=try #require(row.departureTime.clock)
             let wait=try #require(a.forwardWithinPeriod(to:d,periodHours:period))
             consumed += wait.seconds
         }
         #expect(consumed == p.technicalWaitSeconds)
+        #expect(consumed + (p.adjustment?.extraWait ?? 0) <= budget)
         for (i,j) in zip(path.indices,path.indices.dropFirst()) {
             let node=try #require(AlgorithmRulerLookup.node(in:r,railway:rail,from:path[i],to:path[j]))
             let a=p.train.stops[i], b=p.train.stops[j]

@@ -573,7 +573,7 @@ enum ExistingTrainAdjustmentAdvice {
                 warning("区间：\(d.railway) · \(d.from) → \(d.to) · \(d.first) × \(d.second) · \(d.isOverlap ? "重合" : d.kind.rawValue) \(TrainTimeCalculations.display(d.seconds))")
             }
             for b in r.bufferDetails {
-                warning("区间追踪：\(b.railway) · \(b.from) → \(b.to) · \(b.first) × \(b.second) · 最小间隔 \(b.gapSeconds) 秒，要求 \(b.trackingSeconds) 秒")
+                warning("\(b.opposing ? "最小车站间隔":"最小追踪间隔")：\(b.railway) · \(b.from) → \(b.to) · \(b.first) × \(b.second) · 最小间隔 \(b.gapSeconds) 秒，要求 \(b.trackingSeconds) 秒")
             }
             if r.details.count < r.count || r.pending.count < r.uncertain || r.bufferDetails.count < r.bufferViolations {
                 warning("区间明细已截断，交叉 \(r.count)、待核 \(r.uncertain)、追踪不足 \(r.bufferViolations)。")
@@ -603,7 +603,7 @@ enum ExistingTrainAdjustmentAdvice {
                 if !gaps.isEmpty {
                     guard let warning else {return false}
                     ok=false
-                    for gap in gaps {warning("车站间隔：\(rail.name) · \(gap.message)")}
+                    for gap in gaps {warning("最小车站间隔：\(rail.name) · \(gap.message)")}
                 }
                 let messages=StationOperationPolicy.boundEvaluation(axis:axis,railway:rail,train:train,binding:bindings.trains[train.id],knownStationBases:policyBases,periodHours:doc.options.periodHours).messages
                 if !messages.isEmpty {

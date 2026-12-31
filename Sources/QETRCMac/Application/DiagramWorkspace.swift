@@ -1532,7 +1532,10 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     /// document revision only after this transaction has completed.
     @discardableResult
     func synchronizePaintHeadwayRules(railwayID:UUID,rules:RailwayHeadwayRules)->Bool {
-        guard rules.valid,document.railways.contains(where:{$0.id==railwayID}) else{return false}
+        guard rules.valid,let rail=document.railways.first(where:{$0.id==railwayID}) else{return false}
+        // Only explicit edits in the railway editor may relax an existing rule.
+        if let prior=rail.headwayRules,
+           rules.trackingSeconds < prior.trackingSeconds || rules.stationClearanceSeconds < prior.stationClearanceSeconds {return false}
         let previous=session.revision
         let docID=session.documentID
         setRailwayHeadwayRules(railwayID:railwayID,rules:rules)
