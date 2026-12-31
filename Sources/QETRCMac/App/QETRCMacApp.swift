@@ -68,6 +68,39 @@ private struct WorkspaceCommands: Commands {
             }
             .keyboardShortcut("w")
         }
+        CommandGroup(after: .saveItem) {
+            Menu("导入") {
+                Button("导入 TRC 运行图…") { workspace?.isImporting = true }
+                Button("从运行图导入线路…") { workspace?.importRailways() }
+                Button("从运行图导入列车…") { workspace?.importTrainsFromDiagram() }
+                Button("导入列车时刻表 CSV…") { workspace?.importTimetableCSV() }
+                Button("导入列车基本信息 CSV…") { workspace?.importTrainInfoCSV() }
+                Button("批量导入列车 TRF…") { workspace?.importTRF() }
+                Button("导入线路车站 CSV…") { workspace?.importStationCSV() }
+                Button("导入标尺 CSV…") { workspace?.importRulerCSV() }
+            }
+            Menu("导出") {
+                Button("导出列车时刻表 CSV…") { workspace?.exportTimetableCSV() }
+                Button("导出列车基本信息 CSV…") { workspace?.exportTrainInfoCSV() }
+                Button("导出线路车站 CSV…") { workspace?.exportStationCSV() }
+                Button("导出列车事件表 CSV…") { workspace?.exportEventCSV() }
+                Button("导出断面对数表 CSV…") { workspace?.exportIntervalCountCSV() }
+                Button("导出当前标尺 CSV…") { workspace?.exportRulerCSV() }
+                Divider()
+                Button("导出当前运行图页面…") { workspace?.exportActivePage() }
+                Button("导出当前线路运行图…") { workspace?.exportActiveRailway() }
+                Button("导出 TRC 运行图…") { workspace?.exportTRC() }
+                Menu("导出完整页面") {
+                    Button("PNG 图片…") { workspace?.exportDiagramPNG(scope:.fullPage) }
+                    Button("向量 PDF…") { workspace?.exportDiagramPDF(scope:.fullPage) }
+                    Button("分页向量 PDF（每页4小时）…") { workspace?.exportPagedDiagramPDF() }
+                }
+                Menu("导出当前视图") {
+                    Button("PNG 图片…") { workspace?.exportDiagramPNG(scope:.currentView) }
+                    Button("向量 PDF…") { workspace?.exportDiagramPDF(scope:.currentView) }
+                }
+            }
+        }
         CommandGroup(replacing: .printItem) {
             Button("打印完整页面…") { workspace?.printDiagram() }.keyboardShortcut("p").disabled(workspace == nil)
             Button("分页打印完整页面…") { workspace?.printDiagram(pagination:.tileVertically) }.disabled(workspace == nil)
@@ -83,12 +116,14 @@ private struct WorkspaceCommands: Commands {
             Button("恢复100%") {view(.reset)}.keyboardShortcut("0",modifiers:.command)
             Button("适应窗口") {view(.fit)}.keyboardShortcut("9",modifiers:.command)
             Button("聚焦运行图") {view(.focus)}.keyboardShortcut("d",modifiers:[.command,.shift])
+            Button("显示全部列车运行线") { workspace?.showAllTrains() }
+                .disabled(workspace == nil)
+            Button("隐藏全部列车运行线") { workspace?.setAllTrainVisibility(false) }
+                .disabled(workspace == nil)
         }
         CommandMenu("运行图") {
             Button("重新铺画") { workspace?.refresh() }
                 .keyboardShortcut("r")
-                .disabled(workspace == nil)
-            Button("显示全部列车") { workspace?.showAllTrains() }
                 .disabled(workspace == nil)
             Divider()
             Button("页面设置…") { workspace?.isPageEditorPresented = true }
@@ -107,20 +142,26 @@ private struct WorkspaceCommands: Commands {
             }
             .disabled(workspace == nil)
             Divider()
-            Button("列车径路…") { workspace?.isRouteFinderPresented = true }
-                .disabled(workspace == nil)
-            Divider()
             Button("查看标尺…") { workspace?.windowState.isRulerCatalogPresented = true }
                 .disabled(workspace == nil)
             Button("智能标尺推定…") { workspace?.windowState.isSmartRulerPresented = true }
                 .disabled(workspace?.document.trains.isEmpty != false)
-            Button("按方向标尺插值…") { workspace?.windowState.isRulerInterpolationPresented = true }
-                .disabled(workspace?.document.trains.isEmpty != false)
+            Divider()
+            Button("天窗编辑…") { workspace?.windowState.isForbidEditorPresented = true }
+                .disabled(workspace?.pageRailways.isEmpty != false)
+            Button("导入天窗 CSV…") { workspace?.importForbidCSV() }
+                .disabled(workspace?.pageRailways.isEmpty != false)
+            Button("导出天窗 CSV…") { workspace?.exportForbidCSV() }
+                .disabled(workspace?.pageRailways.isEmpty != false)
         }
         CommandMenu("列车") {
             Button("新增列车…") { workspace?.windowState.isRulerPaintPresented = true }
             .keyboardShortcut("t", modifiers: [.command, .shift])
             .disabled(workspace == nil)
+            Button("列车径路…") { workspace?.isRouteFinderPresented = true }
+                .disabled(workspace == nil)
+            Button("按方向标尺插值…") { workspace?.windowState.isRulerInterpolationPresented = true }
+                .disabled(workspace?.document.trains.isEmpty != false)
             Button("编辑所选列车…") {
                 workspace?.isInspectorVisible = true
                 workspace?.windowState.inspectorFocusRequest = UUID()
@@ -148,38 +189,6 @@ private struct WorkspaceCommands: Commands {
                 .disabled(workspace == nil)
             Button("识别交路虚拟车次") { workspace?.identifyRoutingEntries() }
                 .disabled(workspace == nil)
-        }
-        CommandMenu("导入与导出") {
-            Button("导入 TRC 运行图…") { workspace?.isImporting = true }
-            Button("从运行图导入线路…") { workspace?.importRailways() }
-            Button("从运行图导入列车…") { workspace?.importTrainsFromDiagram() }
-            Button("导入列车时刻表 CSV…") { workspace?.importTimetableCSV() }
-            Button("导入列车基本信息 CSV…") { workspace?.importTrainInfoCSV() }
-            Button("批量导入列车 TRF…") { workspace?.importTRF() }
-            Button("导入线路车站 CSV…") { workspace?.importStationCSV() }
-            Button("导入标尺 CSV…") { workspace?.importRulerCSV() }
-            Button("导入天窗 CSV…") { workspace?.importForbidCSV() }
-            Divider()
-            Button("导出列车时刻表 CSV…") { workspace?.exportTimetableCSV() }
-            Button("导出列车基本信息 CSV…") { workspace?.exportTrainInfoCSV() }
-            Button("导出线路车站 CSV…") { workspace?.exportStationCSV() }
-            Button("导出列车事件表 CSV…") { workspace?.exportEventCSV() }
-            Button("导出断面对数表 CSV…") { workspace?.exportIntervalCountCSV() }
-            Button("导出当前标尺 CSV…") { workspace?.exportRulerCSV() }
-            Button("导出天窗 CSV…") { workspace?.exportForbidCSV() }
-            Divider()
-            Button("导出当前运行图页面…") { workspace?.exportActivePage() }
-            Button("导出当前线路运行图…") { workspace?.exportActiveRailway() }
-            Button("导出 TRC 运行图…") { workspace?.exportTRC() }
-            Menu("导出完整页面") {
-                Button("PNG 图片…") { workspace?.exportDiagramPNG(scope:.fullPage) }
-                Button("向量 PDF…") { workspace?.exportDiagramPDF(scope:.fullPage) }
-                Button("分页向量 PDF（每页4小时）…") { workspace?.exportPagedDiagramPDF() }
-            }
-            Menu("导出当前视图") {
-                Button("PNG 图片…") { workspace?.exportDiagramPNG(scope:.currentView) }
-                Button("向量 PDF…") { workspace?.exportDiagramPDF(scope:.currentView) }
-            }
         }
     }
 }

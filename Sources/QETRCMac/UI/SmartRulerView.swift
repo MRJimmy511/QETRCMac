@@ -159,7 +159,7 @@ struct SmartRulerView: View {
                         Text("按实测区间时分识别").font(.headline)
                         Text("先按方向比较通通时分；指定附加作为固定约束，否则用同区间停车差估计。字头仅用于结果命名。")
                         Text("至少 3 个共同区间。起停独立指定或推定；未知附加不参与反推，缺段留空。")
-                        Text("结果供本窗口查看和导出。文档修改后需重新推定，不覆盖已有标尺。")
+                        Text("拟合结果可直接用于自动排图，也可生成文件标尺；文档修改后未保存的推定需重新计算。")
                             .foregroundStyle(.secondary)
                         Spacer()
                     }.frame(width: 250)
@@ -348,6 +348,12 @@ struct SmartRulerView: View {
                     Button("复制完整报告") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(study.report,forType:.string)
+                    }
+                    if let railway=workspace.document.railways.first(where:{$0.id==study.railwayID}) {
+                        Button("生成文件标尺") {
+                            if workspace.persistFittedPaintRulers(on:railway) {dismiss()}
+                        }.disabled(!workspace.paintRulerOptions(on:railway).contains{$0.fitted != nil && $0.materialize(on:railway) != nil})
+                        .help("将起停附加已知的拟合标尺加入当前文档，不覆盖原标尺。")
                     }
                     Button("在左栏显示 \(study.rulers.count) 套") {
                         guard study.documentID == workspace.session.documentID, study.revision == workspace.session.revision else {

@@ -853,7 +853,7 @@ init(railways: [Railway], trains: [Train], paths: [TrainPath], routings: [TrainR
     /// permit it; data presence alone is not a display instruction.
     func isForbidDisplayed(_ window: ForbidWindow, on railway: Railway) -> Bool {
         guard let settings = railway.forbidSettings[window.name] else { return false }
-        guard settings.different else { return settings.downShow }
+        guard settings.different || window.fourClock != nil else { return settings.downShow }
         guard let from = railway.stations.firstIndex(where: { $0.name == window.from }),
               let to = railway.stations.firstIndex(where: { $0.name == window.to }) else { return false }
         return to >= from ? settings.downShow : settings.upShow
@@ -1035,27 +1035,12 @@ var renderer: DiagramRenderer {
 
     var body: some View {
         let r=renderer
-        return GeometryReader { geometry in
-            VStack(spacing:0) {
-                // Reserve a constant header height: crossing the narrow-layout
-                // threshold during a pinch must not move the gesture origin.
-                HStack {
-                    if geometry.size.width/r.scale < r.leftMargin+r.rightMargin+320 {
-                        Text("窗口较窄，辅助表格随页面滚动。").lineLimit(1)
-                        Spacer()
-                        if let state=windowState,!state.sideTablesCollapsed {
-                            Button("折叠辅助表格") {state.sideTablesCollapsed=true}.fixedSize()
-                        }
-                    } else {
-                        Text("⌘ 滚轮：时间轴　⌥ 滚轮：车站轴　⇧ 滚轮：左右滚动").lineLimit(1)
-                        Spacer()
-                    }
-                }.font(.caption).padding(.horizontal,8).frame(height:28).background(.bar)
-                DiagramNativeViewport(renderer:r,state:windowState ?? localWindowState,
-                    selectedTrainID:$selectedTrainID,captureDragIdentity:captureDragIdentity,
-                    onTimeDrag:onTimeDrag,onViewportChange:onViewportChange,onFocusInspector:onFocusInspector)
-            }
-        }
+        // The workspace status bar owns the operation hints. With no canvas
+        // header, changing the narrow-layout threshold never moves the native
+        // viewport's origin; auxiliary-table folding stays in the View menu.
+        return DiagramNativeViewport(renderer:r,state:windowState ?? localWindowState,
+            selectedTrainID:$selectedTrainID,captureDragIdentity:captureDragIdentity,
+            onTimeDrag:onTimeDrag,onViewportChange:onViewportChange,onFocusInspector:onFocusInspector)
         .overlay(alignment:.topLeading) {
             if !typography.substitutions.isEmpty {
                 Text("字体替换："+typography.substitutions.joined(separator:"；"))

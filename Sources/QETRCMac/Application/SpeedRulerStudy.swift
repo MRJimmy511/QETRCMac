@@ -9,6 +9,7 @@ struct SpeedRulerStudy {
     let revision: DocumentRevision
     let railwayID: UUID
     var rulers: [SidebarRuler] = []
+    var paintAllowances: [UUID: [Bool: SpeedRulerFit.Allowance]] = [:]
     var report = ""
 
     struct Share {
@@ -54,6 +55,7 @@ struct SpeedRulerStudy {
         }
         let trains = doc.trains.filter { selected.contains($0.id) }
         let graph = session.bindingResult
+        let knownStationBases = Set(doc.railways.flatMap { $0.stations.map { $0.name.components(separatedBy: "::")[0] } })
         let numbers = trains.map(\.number)
         var directions: [Direction] = []
         var notes = [String]()
@@ -69,8 +71,8 @@ struct SpeedRulerStudy {
                 var seen = Set<Int>()
                 for run in binding.runs where run.railwayID == railwayID && run.direction == dir {
                     for (a,b) in zip(run.stops,run.stops.dropFirst()) {
-                        guard b.timetableIndex == a.timetableIndex+1,
-                              let edge = positions[RailwayLeg(from:a.stationIndex,to:b.stationIndex)],
+                        guard let edge = positions[RailwayLeg(from:a.stationIndex,to:b.stationIndex)],
+                              SmartRulerDraft.measuredAdjacent(train,a,b,binding:binding,knownStationBases:knownStationBases,period:doc.options.periodHours),
                               train.stops[a.timetableIndex].note != "推定", train.stops[b.timetableIndex].note != "推定",
                               let observation = SmartRulerDraft.observation(train,a,b,run,doc.options.periodHours),
                               let o = observation.removingDepartureWait(departureWait) else { continue }
@@ -188,9 +190,15 @@ struct SpeedRulerStudy {
         for (i,group) in sets.enumerated() {
             let name = labels[i]
             var times = [RailwayLeg:Int]()
+            var representative = [Bool: SpeedRulerFit.Allowance]()
             lines.append("\n\(name) · " + (group.count == 2 ? "双向共同区间互为唯一匹配" : "单方向，未推断反向时分"))
             for side in group {
                 let r = side.result
+                let starts = r.allowances.values.compactMap(\.start), stops = r.allowances.values.compactMap(\.stop)
+                let allowance = SpeedRulerFit.Allowance(start: fixedStart ?? (starts.isEmpty ? nil : SpeedRulerFit.median(starts)),
+                                                         stop: fixedStop ?? (stops.isEmpty ? nil : SpeedRulerFit.median(stops)))
+                representative[side.down] = allowance
+                lines.append("\(side.down ? "下行" : "上行") 排图代表附加：\(allowance.description)（已知逐车值中位数或固定值，不代表每趟列车）")
                 times.merge(side.times) { first,_ in first }
                 let errors = r.errors.values.flatMap { $0 }
                 let mae = errors.isEmpty ? "—" : String(format:"%.1f",Double(errors.map(abs).reduce(0,+))/Double(errors.count))
@@ -219,7 +227,9 @@ struct SpeedRulerStudy {
                 }
                 lines += r.evidence
             }
-            rulers.append(SidebarRuler(id: UUID(), title:"拟合标尺", name:name, seconds:times))
+            let id = UUID()
+            rulers.append(SidebarRuler(id: id, title:"拟合标尺", name:name, seconds:times))
+            paintAllowances[id] = representative
         }
         report = (lines + ["\n覆盖及待核记录"] + notes).joined(separator:"\n")
     }

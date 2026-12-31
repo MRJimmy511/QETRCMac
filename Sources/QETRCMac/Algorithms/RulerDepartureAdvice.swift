@@ -4,6 +4,14 @@ import Foundation
 /// route earlier/later to search for a nearby slot. The legacy greedy painter
 /// remains responsible for its own technical stops and waiting.
 enum RulerDepartureAdvice {
+    /// A direction-specific bypass is not an opposing single-track leg.
+    static func isSingle(_ railway:Railway,from:Int,to:Int)->Bool {
+        let a=min(from,to),b=max(from,to),opposite=from<to ? 2:1
+        return a<b && (railway.stations[a].direction ?? 3)==3 && (railway.stations[b].direction ?? 3)==3 &&
+            railway.stations[b].prevSingle==true &&
+            !(a+1..<b).contains(where:{ (railway.stations[$0].direction ?? 3) & opposite != 0 })
+    }
+
     struct Result {
         let before: Int64?
         let after: Int64?
@@ -12,22 +20,17 @@ enum RulerDepartureAdvice {
 
     static func suggest(document: DiagramDocument, railway: Railway, table: [TimetableStop],
                         gapSeconds: Int64,headwayRules:RailwayHeadwayRules?=nil, windowSeconds: Int = 1800,forwardOnly:Bool=false,
-                        bindings:DocumentBindingResult?=nil, validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
+                        bindings:DocumentBindingResult?=nil, cachedAxis:GreedyEventAxis?=nil, validate: (([TimetableStop]) -> Bool)? = nil) -> Result? {
         let periodHours=document.options.periodHours
         let path=table.compactMap { TrainRailwayBinding.stationIndex(named:$0.station,on:railway) }
         guard path.count == table.count,path.count>=2,gapSeconds>0,windowSeconds>=0,
-              let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:gapSeconds,constraints:[:],headwayRules:headwayRules,bindings:bindings),
-              axis.period<=172800,gapSeconds<axis.period/2,
+              let axis=cachedAxis ?? GreedyEventAxis.build(document:document,railway:railway,excluding:nil,defaultGap:gapSeconds,constraints:[:],headwayRules:headwayRules,bindings:bindings),
+              axis.period==TrainTimeCalculations.periodSeconds(periodHours),axis.defaultGap==gapSeconds,axis.headwayRules==headwayRules,axis.period<=172800,gapSeconds<axis.period/2,
               table.allSatisfy({ $0.arrivalTime.clock?.isValid(periodHours:periodHours)==true && $0.departureTime.clock?.isValid(periodHours:periodHours)==true }) else {return nil}
+        guard let windows=ForbidPolicy.index(on:railway,period:axis.period) else{return nil}
         let direction=path.first!<path.last! ? 0:1
         let former=direction==0 ? 1:2,latter=direction==0 ? 2:1
-        func single(_ from:Int,_ to:Int)->Bool {
-            let a=min(from,to),b=max(from,to),opposite=direction==0 ? 2:1
-            return (railway.stations[a].direction ?? 3)==3 && (railway.stations[b].direction ?? 3)==3 &&
-                !railway.stations.indices.contains(where:{$0>a && $0<b && (railway.stations[$0].direction ?? 3) & opposite != 0}) &&
-                railway.stations[b].prevSingle==true
-        }
-        let singles=zip(path,path.dropFirst()).map { single($0.0,$0.1) }
+        let singles=zip(path,path.dropFirst()).map { isSingle(railway,from:$0,to:$1) }
         struct Check {let station:Int,time:Int64,position:Int,append:Bool,single:Bool}
         var checks:[Check]=[]
         for i in table.indices {
@@ -60,11 +63,8 @@ enum RulerDepartureAdvice {
         }
         for i in 0..<path.count-1 {
             let a=table[i].departureTime.seconds!,b=table[i+1].arrivalTime.seconds!,duration=axis.gap(a,b)
-            for w in railway.forbids where w.from==table[i].station && w.to==table[i+1].station {
-                let begin=Int64(w.start)*60,rawEnd=Int64(w.end)*60
-                guard begin>=0,rawEnd>=0,begin<axis.period,rawEnd<axis.period,begin != rawEnd else{continue}
-                let end=rawEnd<begin ? rawEnd+axis.period:rawEnd
-                forbid(begin-a-duration+1,end-a-1)
+            for w in windows.windows(from:path[i],to:path[i+1]) where duration>0 {
+                if let band=w.shiftedBand(departure:a,arrival:b,period:axis.period) {forbid(band.lowerBound,band.upperBound)}
             }
         }
         var mask=[Bool](repeating:false,count:n),covered=0
@@ -116,7 +116,7 @@ enum RulerDepartureAdvice {
     /// Reject initial event-axis candidates unless the full independent
     /// audit also confirms station, tracking and continuous-line constraints.
     static func verifiedSuggestion(document:DiagramDocument,railway:Railway,proposed:Train,
-                                   rule:RailwayHeadwayRules,windowSeconds:Int=1800,forwardOnly:Bool=false,bindings:DocumentBindingResult?=nil) -> Result? {
+                                   rule:RailwayHeadwayRules,windowSeconds:Int=1800,forwardOnly:Bool=false,bindings:DocumentBindingResult?=nil,cachedAxis:GreedyEventAxis?=nil) -> Result? {
         guard rule.valid,!document.trains.contains(where:{$0.id==proposed.id || $0.number==proposed.number}) else{return nil}
         var configured=document
         var active=railway;active.headwayRules=rule
@@ -125,12 +125,13 @@ enum RulerDepartureAdvice {
         var occupied=configured;occupied.trains.append(proposed)
         let cached=bindings ?? TrainRailwayBinding.bind(document:occupied)
         return suggest(document:configured,railway:active,table:proposed.stops,gapSeconds:rule.trackingSeconds,
-                       headwayRules:rule,windowSeconds:windowSeconds,forwardOnly:forwardOnly,bindings:cached) { table in
+                       headwayRules:rule,windowSeconds:windowSeconds,forwardOnly:forwardOnly,bindings:cached,cachedAxis:cachedAxis) { table in
             var train=proposed;train.stops=table
             var trial=configured;trial.trains.append(train)
             let r=DiagramAnalysis.runningLineConflicts(in:trial,bindings:cached,focusing:train.id)
             return r.validPeriod && r.count==0 && r.bufferViolations==0 && r.uncertain==0 &&
-                DiagramAnalysis.configuredHeadwayConflicts(in:trial,railway:active,focusing:train.id,bindings:cached)?.isEmpty==true
+                DiagramAnalysis.configuredHeadwayConflicts(in:trial,railway:active,focusing:train.id,bindings:cached)?.isEmpty==true &&
+                ForbidPolicy.permits(document:trial,train:train,bindings:cached)
         }
     }
 

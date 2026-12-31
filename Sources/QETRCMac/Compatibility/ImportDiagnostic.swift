@@ -7,6 +7,7 @@ struct ImportDiagnostic: Equatable, Sendable {
     struct Code: RawRepresentable, Hashable, Sendable {
         let rawValue: String
         init(rawValue: String) { self.rawValue = rawValue }
+        static let unsupportedForbidEnvelope = Self(rawValue: "unsupportedForbidEnvelope")
         static let legacyTypeConfig = Self(rawValue: "legacyTypeConfig")
         static let conflictingTypeConfig = Self(rawValue: "conflictingTypeConfig")
         static let unknownPassenger = Self(rawValue: "unknownPassenger")

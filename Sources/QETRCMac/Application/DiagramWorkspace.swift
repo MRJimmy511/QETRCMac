@@ -194,6 +194,21 @@ final class DiagramWorkspace {
     }
     var activeRailwayIndex: Int { document.railways.firstIndex(where: { $0.name == activeRailway.name }) ?? 0 }
 
+    /// Sidebar is the only page/railway selector. Keep a railway when it
+    /// belongs to the newly selected page; otherwise choose its first actual
+    /// line. These are window selections, not document mutations.
+    func selectNavigationPage(_ id:DiagramPage.ID) {
+        guard let page=document.pages.first(where:{$0.id==id}) else{return}
+        selectedPageID=page.id
+        let lines=railways(on:page)
+        if !lines.contains(where:{$0.name==selectedRailwayName}) {selectedRailwayName=lines.first?.name}
+    }
+
+    func selectNavigationRailway(_ id:UUID) {
+        guard let railway=pageRailways.first(where:{$0.id==id}) else{return}
+        selectedRailwayName=railway.name
+    }
+
     func requestOpen(_ url: URL) {
         if let nativeOpenHandler { nativeOpenHandler(url); return }
         do {
@@ -336,21 +351,36 @@ final class DiagramWorkspace {
     }
 
     @discardableResult
+    func commitRulerPaint(_ preview:RulerPaintPlanner.Preview,paintRules:RailwayHeadwayRules?) -> Bool {
+        guard preview.canAdopt else {return false}
+        return commitRulerPaint(preview.train,documentID:preview.docID,revision:preview.revision,
+            adjustmentPlan:preview.adjustment,maximumAdjustedTrains:preview.maximumAdjustedTrains,
+            forbidRailwayID:preview.forbidRailwayID,forbidSelection:preview.forbidSelection,paintRules:paintRules)
+    }
+
     func commitRulerPaint(_ train:Train, documentID:UUID, revision:DocumentRevision,
                           adjustment:ExistingTrainAdjustmentAdvice.Suggestion?=nil,
-                          adjustmentPlan:ExistingTrainAdjustmentAdvice.Plan?=nil)->Bool {
+                          adjustmentPlan:ExistingTrainAdjustmentAdvice.Plan?=nil, maximumAdjustedTrains:Int?=nil,
+                          forbidRailwayID:UUID?=nil,forbidSelection:ForbidPolicy.Selection = .all,paintRules:RailwayHeadwayRules?=nil)->Bool {
         guard documentID == session.documentID, revision == session.revision,
               !document.trains.contains(where:{$0.number==train.number}), train.stops.count>=2 else { return false }
-        if let adjustment=adjustmentPlan ?? adjustment.map({.init(adjustments:[$0])}) {
-            guard session.performTransaction(.init("采纳排图方案：调整既有车与新增列车"),{ candidate in
-                guard let adopted=ExistingTrainAdjustmentAdvice.applying(adjustment,proposed:train,to:candidate) else{return .unchanged}
-                candidate=adopted
-                return .changed
-            }) else{return false}
-            selectedTrainID=train.id
-            let changed=adjustment.adjustments.isEmpty ? "" : "，并调整 \(adjustment.trainNumbers)"
-            status="已铺画 \(train.number)\(changed)；尚未保存，可一次撤销。"
-        } else if !appendNewTrain(train) {return false}
+        guard maximumAdjustedTrains.map({$0>=0}) ?? true else{return false}
+        let plan=adjustmentPlan ?? adjustment.map{.init(adjustments:[$0])} ?? .init(adjustments:[])
+        guard maximumAdjustedTrains.map({plan.affectedCount<=$0}) ?? true,
+              session.performTransaction(.init("采纳排图方案"),{ candidate in
+            if let rules=paintRules {
+                guard rules.valid,let i=candidate.railways.firstIndex(where:{$0.id==forbidRailwayID}) else{return .unchanged}
+                let prior=candidate.railways[i].headwayRules ?? .legacyDiagnostic
+                guard rules.trackingSeconds>=prior.trackingSeconds,rules.stationClearanceSeconds>=prior.stationClearanceSeconds else{return .unchanged}
+                candidate.railways[i].headwayRules=rules
+            }
+            let validation=forbidRailwayID.map{ForbidPolicy.filtering(candidate,railwayID:$0,selection:forbidSelection)} ?? candidate
+            guard let adopted=ExistingTrainAdjustmentAdvice.applying(plan,proposed:train,to:validation) else{return .unchanged}
+            candidate.trains=adopted.trains
+            return .changed
+        }) else{return false}
+        selectedTrainID=train.id
+        status="已铺画 \(train.number)，调整既有车 \(plan.affectedCount) 趟，可一次撤销。"
         windowState.trainRevealRequest=UUID()
         windowState.viewportRequest = .init(action:.revealTrain(train.id))
         return true
@@ -1442,7 +1472,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     }
 
     func greedyPlanSelectedTrain() {
-        guard let ruler = activeRailway.rulers.first else { status = "当前线路没有可用标尺"; return }
+        guard let ruler = paintRulerOptions(on:activeRailway).compactMap({$0.materialize(on:activeRailway)}).first else { status = "当前线路没有可用标尺，拟合附加未知时请在自动排图中输入"; return }
         greedyPlanSelectedTrain(using: ruler)
     }
 
@@ -1503,8 +1533,24 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
     @discardableResult
     func synchronizePaintHeadwayRules(railwayID:UUID,rules:RailwayHeadwayRules)->Bool {
         guard rules.valid,document.railways.contains(where:{$0.id==railwayID}) else{return false}
+        let previous=session.revision
+        let docID=session.documentID
         setRailwayHeadwayRules(railwayID:railwayID,rules:rules)
-        return document.railways.first(where:{$0.id==railwayID})?.headwayRules==rules
+        let applied=document.railways.first(where:{$0.id==railwayID})?.headwayRules==rules
+        // Only this known headway-only transaction may preserve a fit. Times,
+        // station order and all measured train records are unchanged.
+        if applied,session.revision != previous {
+            let next=session.revision
+            func rebased(_ studies:[UUID:SpeedRulerStudy])->[UUID:SpeedRulerStudy] {
+                studies.mapValues { old in
+                    guard old.documentID==docID,old.revision==previous else{return old}
+                    return SpeedRulerStudy(documentID:docID,revision:next,railwayID:old.railwayID,rulers:old.rulers,paintAllowances:old.paintAllowances,report:old.report)
+                }
+            }
+            windowState.rulerCatalogStudies=rebased(windowState.rulerCatalogStudies)
+            windowState.sidebarStudies=rebased(windowState.sidebarStudies)
+        }
+        return applied
     }
 
     func setStationOperationPolicy(railwayID:UUID, stationName:String, meeting:Bool?, overtaking:Bool?) {
@@ -1630,7 +1676,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
                   preservedPayload: $0.preservedPayload)
         }
         let copiedForbids = source.forbids.map {
-            ForbidWindow(name: $0.name, from: $0.from, to: $0.to, start: $0.start, end: $0.end)
+            ForbidWindow(name: $0.name, from: $0.from, to: $0.to, start: $0.start, end: $0.end, fourClock: $0.fourClock, unknownFourClockPayload: $0.unknownFourClockPayload)
         }
         let copy = Railway(
             name: name,
@@ -1658,6 +1704,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         guard document.railways.indices.contains(activeRailwayIndex) else { return }
         let source = document.railways[activeRailwayIndex]
         guard document.railways.filter({ $0.name == source.name }).count == 1 else { status = "线路名称有歧义，未反排"; return }
+        guard !source.forbids.contains(where:{$0.unknownFourClockPayload != nil}) else {status="存在未知格式天窗，未反排";return}
         guard !source.stations.isEmpty else { status = "当前线路没有可反排的车站"; return }
         session.performTransaction(.init("反排线路")) { candidate in
             candidate.resolvePathReferences()
@@ -1692,7 +1739,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
             }, different: ruler.different, preservedPayload: ruler.preservedPayload)
         }
         let forbids = source.forbids.map {
-            ForbidWindow(name: $0.name, from: $0.to, to: $0.from, start: $0.start, end: $0.end)
+            ForbidWindow(name: $0.name, from: $0.to, to: $0.from, start: $0.start, end: $0.end, fourClock: $0.fourClock?.reversed(), unknownFourClockPayload: $0.unknownFourClockPayload)
         }
         var result = source
         result.stations = Array(transformed); result.rulers = rulers; result.forbids = forbids
@@ -1714,7 +1761,10 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
             status = "两条线路都至少需要一个车站才能拼接"
             return false
         }
-        if reverseCurrent { current = reversedRailway(current) }
+        if reverseCurrent {
+            guard !current.forbids.contains(where:{$0.unknownFourClockPayload != nil}) else{status="存在未知格式天窗，未反排";return false}
+            current = reversedRailway(current)
+        }
         let sourceLength = source.stations.last?.kilometer ?? 0
         let sourceCounterLength = source.stations.last?.counter ?? sourceLength
         let currentLength = current.stations.last?.kilometer ?? 0
@@ -2048,9 +2098,25 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
         isDirty = true; status = "已按 (Int(speedKPH)) km/h 生成标尺"
     }
 
+    @discardableResult
+    func commitForbidGap(railwayID:UUID,revision:DocumentRevision,leg:RailwayLeg,category:String,beforeID:String,afterID:String)->Bool {
+        guard revision==session.revision,
+              let i=document.railways.firstIndex(where:{$0.id==railwayID}),
+              let gap=try? ForbidGapDraft.make(document:document,railway:document.railways[i],leg:leg,category:category,beforeID:beforeID,afterID:afterID) else{return false}
+        guard session.performTransaction(.init("按两条运行线手动添加天窗"),{ candidate in
+            guard let j=candidate.railways.firstIndex(where:{$0.id==railwayID}) else{return .unchanged}
+            candidate.railways[j].forbids.append(gap.window)
+            return .changed
+        }) else{return false}
+        status="已按两条运行线间空档添加天窗，尚未保存。"
+        return true
+    }
+
     func addForbid() {
+        guard document.railways.indices.contains(activeRailwayIndex),
+              let leg=(RailwayLeg.chain(activeRailway.stations,down:true)+RailwayLeg.chain(activeRailway.stations,down:false)).first else{return}
         captureUndo()
-        guard document.railways.indices.contains(activeRailwayIndex), let first = activeRailway.stations.first?.name, let last = activeRailway.stations.last?.name else { return }
+        let first=activeRailway.stations[leg.from].name,last=activeRailway.stations[leg.to].name
         document.railways[activeRailwayIndex].forbids.append(ForbidWindow(name: "综合维修", from: first, to: last, start: 60, end: 120))
         isDirty = true; status = "已添加天窗"
     }
@@ -2620,7 +2686,7 @@ let copy = DiagramPage(name: name, railwayNames: source.railwayNames, note: sour
                name: "\(activeRailway.name)-\(centerStation)-区间对数表.csv")
     }
     func exportRulerCSV() { guard let ruler = activeRailway.rulers.first else { status = "当前线路没有标尺"; return }; export(CSVExchange.rulerCSV(for: ruler), name: "\(ruler.name).csv") }
-func exportForbidCSV() { export(CSVExchange.forbidCSV(for: activeRailway.forbids), name: "\(activeRailway.name)-天窗.csv") }
+func exportForbidCSV() { guard !activeRailway.forbids.contains(where:{$0.fourClock != nil || $0.unknownFourClockPayload != nil}) else { status="CSV不能无损保存四时刻天窗，请保存运行图";return }; export(CSVExchange.forbidCSV(for: activeRailway.forbids), name: "\(activeRailway.name)-天窗.csv") }
     func exportDiagramPNG(scope: DiagramOutputScope = .fullPage) {
         let renderer=diagramRenderer(scope:scope,adaptiveTables:true)
         DiagramOutputEvents.record("export.prepare",session:session,detail:"PNG; scope=\(scope); scale=\(renderer.scale); viewport=\(String(describing:windowState.diagramViewport)); scene=\(renderer.makeScene().size); diagnostics=\(renderer.makeScene().diagnostics)")
@@ -2637,6 +2703,7 @@ func exportForbidCSV() { export(CSVExchange.forbidCSV(for: activeRailway.forbids
     }
 
     func exportTRC() {
+        guard !activeRailway.forbids.contains(where:{$0.fourClock != nil || $0.unknownFourClockPayload != nil}) else {status="TRC不能无损保存四时刻天窗，请保存运行图";return}
         do { exportBinary(try TRCExchange.encode(document, railway: activeRailway), name: "\(document.title).trc", type: .qETRCTimetable) }
         catch { status = "TRC 导出失败：\(error.localizedDescription)" }
     }

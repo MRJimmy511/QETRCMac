@@ -86,6 +86,37 @@ struct SmartRulerDraft {
         let from, to: Int
     }
 
+    /// A direct measured line interval may contain timetable-only passage
+    /// points that are intentionally absent from the document's railways.
+    /// Keep their elapsed running time, but refuse any uncertain stop or
+    /// binding, another railway's station, or a second clock wrap.
+    static func measuredAdjacent(_ train: Train, _ a: BoundStation, _ b: BoundStation,
+                                 binding: TrainBindingResult, knownStationBases: Set<String>, period: Int) -> Bool {
+        guard a.timetableIndex < b.timetableIndex,
+              train.stops.indices.contains(a.timetableIndex), train.stops.indices.contains(b.timetableIndex) else { return false }
+        if b.timetableIndex == a.timetableIndex + 1 { return true }
+        guard binding.mode != .ambiguous,
+              !binding.diagnostics.contains(where: { [.ambiguousTrain, .ambiguousStation, .ambiguousRailway, .invalidPath, .invalidSegment].contains($0.code) }),
+              let departure = train.stops[a.timetableIndex].departureTime.clock,
+              let arrival = train.stops[b.timetableIndex].arrivalTime.clock,
+              let total = departure.forwardWithinPeriod(to: arrival, periodHours: period)?.seconds,
+              total > 0 else { return false }
+        let boundIndices = Set((binding.runs + binding.isolatedStations).flatMap { $0.stops.map(\.timetableIndex) }
+                               + binding.segments.flatMap { $0.stops.map(\.timetableIndex) })
+        var previous: Int64 = 0
+        for index in (a.timetableIndex + 1)..<b.timetableIndex {
+            let stop = train.stops[index]
+            let base = stop.station.components(separatedBy: "::")[0]
+            guard !boundIndices.contains(index), !base.isEmpty, !knownStationBases.contains(base),
+                  !stop.business, stop.note != "推定",
+                  let at = stop.arrivalTime.clock, let dt = stop.departureTime.clock,
+                  at == dt, let elapsed = departure.forwardWithinPeriod(to: at, periodHours: period)?.seconds,
+                  elapsed >= previous, elapsed <= total else { return false }
+            previous = elapsed
+        }
+        return true
+    }
+
     static func observation(_ train: Train, _ a: BoundStation, _ b: BoundStation,
                                     _ run: BoundTrainRun, _ period: Int) -> Observation? {
         let u = train.stops[a.timetableIndex], v = train.stops[b.timetableIndex]
@@ -119,6 +150,7 @@ struct SmartRulerDraft {
         draft.periodSeconds = seconds
         draft.grid = grid
         let graph = session.bindingResult
+        let knownStationBases = Set(doc.railways.flatMap { $0.stations.map { $0.name.components(separatedBy: "::")[0] } })
         let selected = doc.trains.filter { grades[$0.id] != nil }
         let groups = Dictionary(grouping: selected) { grades[$0.id]!.trimmingCharacters(in: .whitespacesAndNewlines) }
         for grade in groups.keys.sorted() where !grade.isEmpty {
@@ -145,8 +177,14 @@ struct SmartRulerDraft {
                             let stop = train.stops[b.timetableIndex]
                             if useSpans {
                                 if let visited, b.timetableIndex != visited+1 {
+                                    let safeDirect = previous.map { a in
+                                        a.timetableIndex == visited && allowed.contains(Edge(from:a.stationIndex,to:b.stationIndex)) &&
+                                            measuredAdjacent(train,a,b,binding:binding,knownStationBases:knownStationBases,period:period)
+                                    } ?? false
+                                    if !safeDirect {
                                     previous = nil
                                     draft.diagnostics.append("\(train.number) 非连续绑定，未跨越")
+                                    }
                                 }
                                 visited = b.timetableIndex
                                 if stop.note == "推定" || (stop.arrivalTime.status == .unknown && stop.departureTime.status == .unknown) {
@@ -162,9 +200,10 @@ struct SmartRulerDraft {
                             guard let a = previous else { previous = b; continue }
                             previous = b
                             let key = Edge(from: a.stationIndex, to: b.stationIndex)
-                            let direct = allowed.contains(key) && b.timetableIndex == a.timetableIndex+1
+                            let direct = allowed.contains(key) && measuredAdjacent(train,a,b,binding:binding,knownStationBases:knownStationBases,period:period)
                             guard direct || useSpans,
                                   let lower = positions[a.stationIndex], let upper = positions[b.stationIndex], upper > lower,
+                                  train.stops[a.timetableIndex].note != "推定", train.stops[b.timetableIndex].note != "推定",
                                   let o = observation(train, a, b, run, period) else {
                                 draft.diagnostics.append("\(train.number) \(a.stationID)→\(b.stationID) 跨站、缺测或时差无效")
                                 continue

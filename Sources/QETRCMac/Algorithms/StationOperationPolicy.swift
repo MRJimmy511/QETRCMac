@@ -20,6 +20,11 @@ enum StationOperationPolicy {
     static func violations(document:DiagramDocument,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->[String] {
         guard hasRestrictions(railway) else{return []}
         guard let axis=GreedyEventAxis.build(document:document,railway:railway,excluding:excluding,defaultGap:0,constraints:[:]) else{return ["存在禁止会让或超越的车站，但事件数据不完整，无法核查。"]}
+        if let excluding, let train=document.trains.first(where:{$0.id==excluding && $0.stops==table}) {
+            let bindings=TrainRailwayBinding.bind(document:document)
+            return boundEvaluation(axis:axis,railway:railway,train:train,binding:bindings.trains[train.id],
+                                   knownStationBases:stationBases(document),periodHours:document.options.periodHours).messages
+        }
         return violations(axis:axis,railway:railway,table:table)
     }
 
@@ -37,6 +42,52 @@ enum StationOperationPolicy {
 
     static func blockers(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->[UUID:Set<String>] {
         evaluate(axis:axis,railway:railway,table:table,excluding:excluding).blockers
+    }
+
+    static func stationBases(_ document:DiagramDocument)->Set<String> {
+        Set(document.railways.flatMap{$0.stations.map{$0.name.components(separatedBy:"::")[0]}})
+    }
+
+    /// Existing services often include timetable rows before or after the
+    /// displayed railway. Check only verified runs on this railway, never
+    /// silently discard a same-line row or an unverified intervening stop.
+    static func boundEvaluation(axis:GreedyEventAxis,railway:Railway,train:Train,binding:TrainBindingResult?,
+                                knownStationBases:Set<String>,periodHours:Int)->(messages:[String],blockers:[UUID:Set<String>]) {
+        guard hasRestrictions(railway) else{return ([],[:])}
+        let failed=(["运行径路绑定不完整，无法核查车站作业限制。"],[UUID:Set<String>]())
+        guard let binding,binding.mode != .ambiguous,
+              !binding.diagnostics.contains(where:{[.ambiguousTrain,.ambiguousStation,.ambiguousRailway,.invalidPath,.invalidSegment].contains($0.code)}),
+              !binding.isolatedStations.contains(where:{$0.railwayID==railway.id}) else{return failed}
+        let runs=binding.runs.filter{$0.railwayID==railway.id}
+        guard !runs.isEmpty else{return failed}
+        let covered=Set(runs.flatMap{$0.stops.map(\.timetableIndex)})
+        let localBases=Set(railway.stations.map{$0.name.components(separatedBy:"::")[0]})
+        guard !train.stops.indices.contains(where:{!covered.contains($0) && localBases.contains(train.stops[$0].station.components(separatedBy:"::")[0])}) else{return failed}
+        var messages:[String]=[]
+        var blockers:[UUID:Set<String>]=[:]
+        for run in runs {
+            guard run.stops.count>=2,(0...1).contains(run.direction),
+                  run.stops.allSatisfy({train.stops.indices.contains($0.timetableIndex) && railway.stations.indices.contains($0.stationIndex)}) else{return failed}
+            let legs=Set(RailwayLeg.chain(railway.stations,down:run.direction==0))
+            for (a,b) in zip(run.stops,run.stops.dropFirst()) {
+                guard a.timetableIndex<b.timetableIndex, (run.direction==0 ? a.stationIndex<b.stationIndex:a.stationIndex>b.stationIndex) else{return failed}
+                if b.timetableIndex != a.timetableIndex+1 {
+                    guard legs.contains(.init(from:a.stationIndex,to:b.stationIndex)),
+                          SmartRulerDraft.measuredAdjacent(train,a,b,binding:binding,knownStationBases:knownStationBases,period:periodHours) else{return failed}
+                }
+                // A restricted traversable station omitted from the raw
+                // timetable has no measured event. Keep that case conservative.
+                let low=min(a.stationIndex,b.stationIndex),high=max(a.stationIndex,b.stationIndex),mask=run.direction==0 ? 1:2
+                guard !(low+1..<high).contains(where:{let st=railway.stations[$0];return (st.direction ?? 3)&mask != 0 && (!st.allowsMeeting || !st.allowsOvertaking)}) else{return failed}
+            }
+            let table=run.stops.map{item -> TimetableStop in
+                var row=train.stops[item.timetableIndex];row.station=railway.stations[item.stationIndex].name;return row
+            }
+            let result=evaluate(axis:axis,railway:railway,table:table,excluding:train.id)
+            messages += result.messages
+            for (id,stations) in result.blockers {blockers[id,default:[]].formUnion(stations)}
+        }
+        return (messages,blockers)
     }
 
     private static func evaluate(axis:GreedyEventAxis,railway:Railway,table:[TimetableStop],excluding:UUID?=nil)->(messages:[String],blockers:[UUID:Set<String>]) {

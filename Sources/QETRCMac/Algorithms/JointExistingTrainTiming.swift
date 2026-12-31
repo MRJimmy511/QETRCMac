@@ -10,7 +10,6 @@ enum JointExistingTrainTiming {
         let offsets:[Int64] // one offset per interval
         let cost:Int64
     }
-    private struct State {let cost:Int64;let offsets:[Int64]}
     static func candidates(source:Train,focus:[Train],railway:Railway,periodHours:Int,maxShift:Int64,limit:Int=3)->[Candidate] {
         guard let period=TrainTimeCalculations.periodSeconds(periodHours),let rule=railway.headwayRules,
               source.stops.count>=2,maxShift>0,limit>0,
@@ -34,66 +33,135 @@ enum JointExistingTrainTiming {
             }}
         }}
         let shifts=values.sorted(),m=shifts.count
-        // Precompute arrival/departure event feasibility. A pass is an event on
-        // both sides; stopping arrival/departure use distinct event sides.
-        func eventClear(_ index:Int,_ delta:Int64,_ arrival:Bool)->Bool {
-            if (arrival && index==0) || (!arrival && index==n-1) {return true}
-            let stop=table[index],t=arrival ? stop.arrivalTime.seconds!:stop.departureTime.seconds!
-            for peer in peers {guard let other=peer[stop.station] else{continue}
-                let pass = !other.hasStop
-                for (v,sameSide) in [(other.arrivalTime.seconds,arrival),(other.departureTime.seconds,!arrival)] {
-                    guard let v else{continue}
-                    let req=pass || !stop.hasStop || sameSide ? gap:rule.stationClearanceSeconds
-                    if abs(signed(t+delta-v))<req{return false}
+        // Decode each peer event once. The candidate grid can contain many
+        // thousands of offsets on a long line; no dictionary or clock decoding
+        // should happen inside the offset loops.
+        let times = table.map { (arrival:$0.arrivalTime.seconds!, departure:$0.departureTime.seconds!, stops:$0.hasStop) }
+        let peerEvents = table.map { stop in
+            peers.compactMap { peer -> (arrival:Int64?,departure:Int64?,stops:Bool)? in
+                guard let row=peer[stop.station] else{return nil}
+                return (row.arrivalTime.seconds,row.departureTime.seconds,row.hasStop)
+            }
+        }
+        func eventChecks(_ index:Int,_ arrival:Bool)->[(difference:Int64,minimum:Int64)] {
+            if (arrival && index==0) || (!arrival && index==n-1) {return []}
+            let row=times[index], clock=arrival ? row.arrival:row.departure
+            return peerEvents[index].flatMap { peer in
+                let pass = !peer.stops || !row.stops
+                return [(peer.arrival,pass || arrival ? gap:rule.stationClearanceSeconds),
+                        (peer.departure,pass || !arrival ? gap:rule.stationClearanceSeconds)].compactMap { value, minimum in
+                    value.map { (clock-$0,minimum) }
                 }
             }
-            return true
         }
-        let arrivals=table.indices.map{i in shifts.map{eventClear(i,$0,true)}}
-        let departures=table.indices.map{i in shifts.map{eventClear(i,$0,false)}}
-        let allowedLeg=(0..<n-1).map { i in shifts.enumerated().map { j,delta -> Bool in
-            guard departures[i][j],arrivals[i+1][j] else{return false}
-            for peer in peers {
-                guard let a=peer[table[i].station]?.departureTime.seconds,let b=peer[table[i+1].station]?.arrivalTime.seconds else{continue}
-                let left=signed(table[i].departureTime.seconds!+delta-a),right=signed(table[i+1].arrivalTime.seconds!+delta-b)
-                // Ignore a spurious half-period order flip between distant runs.
-                if abs(left-right)>period/2 {continue}
-                if !((left >= gap && right >= gap) || (left <= -gap && right <= -gap)){return false}
+        let arrivals=table.indices.map { i in
+            let checks=eventChecks(i,true)
+            return shifts.map { offset in checks.allSatisfy { abs(signed($0.difference+offset)) >= $0.minimum } }
+        }
+        let departures=table.indices.map { i in
+            let checks=eventChecks(i,false)
+            return shifts.map { offset in checks.allSatisfy { abs(signed($0.difference+offset)) >= $0.minimum } }
+        }
+        let allowedLeg=(0..<n-1).map { i in
+            let differences=peers.compactMap { peer -> (Int64,Int64)? in
+                guard let a=peer[table[i].station]?.departureTime.seconds,let b=peer[table[i+1].station]?.arrivalTime.seconds else{return nil}
+                return (times[i].departure-a,times[i+1].arrival-b)
             }
-            return true
-        }}
-        var states:[State?]=shifts.enumerated().map { j,d in allowedLeg[0][j] ? State(cost:abs(d),offsets:[d]):nil }
+            return shifts.enumerated().map { j,delta -> Bool in
+                guard departures[i][j],arrivals[i+1][j] else{return false}
+                for (a,b) in differences {
+                    let left=signed(a+delta),right=signed(b+delta)
+                    // Ignore a spurious half-period order flip between distant runs.
+                    if abs(left-right)>period/2 {continue}
+                    if !((left >= gap && right >= gap) || (left <= -gap && right <= -gap)){return false}
+                }
+                return true
+            }
+        }
+        var costs=shifts.indices.map { allowedLeg[0][$0] ? abs(shifts[$0]) : Int64.max }
+        var travel=shifts.map { abs($0) }
+        var parents=[[Int32]]()
         if n>2 {for i in 1..<n-1 {
             if Task.isCancelled{return []}
-            let stop=table[i],a=stop.arrivalTime.seconds!,d=stop.departureTime.seconds!
-            let dwell=(d-a+period)%period
+            let stop=table[i],row=times[i]
+            let dwell=(row.departure-row.arrival+period)%period
             let permission=TrainRailwayBinding.stationIndex(named:stop.station,on:railway).map{railway.stations[$0].allowsOvertaking} ?? false
-            var next=[State?](repeating:nil,count:m)
-            for j in 0..<m where allowedLeg[i][j] {
-                let out=shifts[j]
-                for k in 0..<m {guard let previous=states[k] else{continue};let incoming=shifts[k]
-                    guard stop.hasStop ? dwell+out-incoming>0 : out==incoming else{continue}
-                    if !permission && peers.contains(where:{peer in
-                        guard let p=peer[stop.station],let pa=p.arrivalTime.seconds,let pd=p.departureTime.seconds else{return false}
-                        let l=signed(a+incoming-pa),r=signed(d+out-pd)
-                        return abs(l-r)<period/2 && (l<0) != (r<0)
-                    }) {continue}
-                    let cost=previous.cost+abs(out-incoming)
-                    if let existing=next[j],existing.cost<=cost {continue}
-                    next[j]=State(cost:cost,offsets:previous.offsets+[out])
+            let peerDifferences:[(Int64,Int64)]=permission ? []:peerEvents[i].compactMap { peer in
+                guard let a=peer.arrival,let d=peer.departure else{return nil}
+                return (row.arrival-a,row.departure-d)
+            }
+            func lawful(_ incoming:Int64,_ outgoing:Int64)->Bool {
+                !peerDifferences.contains { a,b in
+                    let l=signed(a+incoming),r=signed(b+outgoing)
+                    return abs(l-r)<period/2 && (l<0) != (r<0)
                 }
             }
-            states=next
+            var next=[Int64](repeating:.max,count:m), distance=[Int64](repeating:0,count:m)
+            var parent=[Int32](repeating:-1,count:m)
+            func consider(_ k:Int,_ j:Int) {
+                let cost=costs[k]+abs(shifts[j]-shifts[k])
+                guard cost<next[j] || (cost==next[j] && k<Int(parent[j])) else{return}
+                next[j]=cost
+                distance[j]=travel[k]+abs(shifts[j])
+                parent[j]=Int32(k)
+            }
+            if !row.stops {
+                for j in shifts.indices where allowedLeg[i][j] && costs[j] != .max && lawful(shifts[j],shifts[j]) {
+                    consider(j,j)
+                }
+            } else {
+                // min(cost[k]+|out-in|) splits into two sliding minima.
+                // Require a positive dwell strictly shorter than one period.
+                for side:Int64 in [1,-1] {
+                    var queue=[Int](),head=0
+                    let span=side==1 ? period-dwell : dwell
+                    func key(_ k:Int)->Int64 {costs[k]-side*shifts[k]}
+                    for step in shifts.indices {
+                        let j=side==1 ? step:m-1-step
+                        if costs[j] != .max {
+                            while queue.count>head,let k=queue.last,
+                                  key(k)>key(j) || (key(k)==key(j) && k>j) {queue.removeLast()}
+                            queue.append(j)
+                        }
+                        while head<queue.count && abs(shifts[j]-shifts[queue[head]])>=span {head+=1}
+                        guard allowedLeg[i][j],head<queue.count else{continue}
+                        let best=queue[head]
+                        if lawful(shifts[best],shifts[j]) {
+                            consider(best,j)
+                        } else {
+                            // A no-overtake rule depends on both offsets.
+                            // Check alternatives exactly if the minimum is illegal.
+                            var k=j
+                            while shifts.indices.contains(k), abs(shifts[j]-shifts[k])<span {
+                                if costs[k] != .max && lawful(shifts[k],shifts[j]) {consider(k,j)}
+                                k-=Int(side)
+                            }
+                        }
+                    }
+                }
+            }
+            parents.append(parent)
+            costs=next
+            travel=distance
         }}
-        return states.compactMap{$0}.filter{$0.offsets.contains(where:{$0 != 0})}.sorted{($0.cost,$0.offsets.map{abs($0)}.reduce(0,+))<($1.cost,$1.offsets.map{abs($0)}.reduce(0,+))}.prefix(limit).compactMap { state in
+        let ranked=shifts.indices.filter{costs[$0] != .max && travel[$0]>0}.sorted {
+            (costs[$0],travel[$0],$0)<(costs[$1],travel[$1],$1)
+        }
+        return ranked.prefix(limit).compactMap { end in
+            var cursor=end,offsets=[shifts[end]]
+            for parent in parents.reversed() {
+                cursor=Int(parent[cursor])
+                offsets.append(shifts[cursor])
+            }
+            offsets.reverse()
             var output=table
             for i in output.indices {
-                let incoming=state.offsets[max(0,i-1)],outgoing=state.offsets[min(i,n-2)]
+                let incoming=offsets[max(0,i-1)],outgoing=offsets[min(i,n-2)]
                 guard let a=table[i].arrivalTime.clock?.shifted(bySeconds:incoming,periodHours:periodHours),let d=table[i].departureTime.clock?.shifted(bySeconds:outgoing,periodHours:periodHours) else{return nil}
                 output[i].arrivalTime=table[i].arrivalTime.replacingClock(a); output[i].departureTime=table[i].departureTime.replacingClock(d)
             }
             guard TrainTimeCalculations.expand(output,periodHours:periodHours) != nil else{return nil}
-            return Candidate(stops:output,offsets:state.offsets,cost:state.cost)
+            return Candidate(stops:output,offsets:offsets,cost:costs[end])
         }
     }
 }

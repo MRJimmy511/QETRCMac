@@ -11,7 +11,7 @@ enum GreedyPlanner {
     /// native GreedyPainter candidate is committed atomically; partial results
     /// never replace existing rows. Minute grid scanning is no longer used.
     static func plan(trainID: Train.ID, ruler: Ruler, in document: inout DiagramDocument,
-                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3,headwayRules:RailwayHeadwayRules?=nil,fixedDeparture:Bool=false) -> Result? {
+                     earliestDeparture: Int, railwayID: UUID? = nil, maxBackoffs: Int = 3,headwayRules:RailwayHeadwayRules?=nil,fixedDeparture:Bool=false,maxIterations:Int?=nil,normalizedForbids:Bool=false) -> Result? {
         guard let index = document.trains.firstIndex(where: { $0.id == trainID }),
               let first = document.trains[index].stops.first,
               let startClock = first.departureTime.clock,
@@ -64,7 +64,7 @@ enum GreedyPlanner {
         let request = GreedyPaintEngine.Request(railway: railway, ruler: ruler, direction: direction, start: start, end: end,
             anchor: start, anchorTime: clock,
             localStarting: general(original.origin, first.station),
-            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, gapSeconds:activeRules?.trackingSeconds ?? 360,headwayRules:activeRules,maxBackoffs: maxBackoffs)
+            localTerminal: general(original.destination, original.stops.count == 1 ? railway.stations[end].name : original.stops.last!.station), stations: configs, gapSeconds:activeRules?.trackingSeconds ?? 360,headwayRules:activeRules,maxBackoffs: maxBackoffs,maxIterations:maxIterations,normalizedForbids:normalizedForbids)
         guard let engine = GreedyPaintEngine(document: document, request: request, excluding: trainID) else { return nil }
         let output = engine.paint()
         guard output.status == .complete, let departure = output.stops.first?.departureTime.seconds,
@@ -87,15 +87,9 @@ enum GreedyPlanner {
         // but never publish a candidate that crosses an actual selected window.
         let route = candidate.stops.compactMap { TrainRailwayBinding.stationIndex(named: $0.station, on: railway) }
         guard route.count == candidate.stops.count else { return nil }
-        for (a, b) in zip(candidate.stops.indices, candidate.stops.indices.dropFirst()) {
-            for window in railway.forbids where window.from == railway.stations[route[a]].name && window.to == railway.stations[route[b]].name {
-                let begin = Int64(window.start) * 60, rawEnd = Int64(window.end) * 60
-                guard begin != rawEnd else { continue }
-                let end = rawEnd < begin ? rawEnd + period : rawEnd
-                let departure = candidate.stops[a].departureTime.seconds!, rawArrival = candidate.stops[b].arrivalTime.seconds!
-                let arrival = rawArrival < departure ? rawArrival + period : rawArrival
-                for shift in [-period, Int64(0), period] where max(departure, begin + shift) < min(arrival, end + shift) { return nil }
-            }
+        guard let windows=ForbidPolicy.index(on:railway,period:period) else{return nil}
+        for (a,b) in zip(candidate.stops.indices,candidate.stops.indices.dropFirst()) {
+            guard !windows.overlaps(from:route[a],to:route[b],departure:candidate.stops[a].departureTime.seconds!,arrival:candidate.stops[b].arrivalTime.seconds!) else{return nil}
         }
         guard StationOperationPolicy.violations(document:document,railway:railway,table:candidate.stops,excluding:trainID).isEmpty else{return nil}
         var checkDocument=document
@@ -104,7 +98,7 @@ enum GreedyPlanner {
         if let activeRules {checkRail.headwayRules=activeRules; if let i=checkDocument.railways.firstIndex(where:{$0.id==railway.id}) {checkDocument.railways[i].headwayRules=activeRules}}
         guard let gaps=DiagramAnalysis.configuredHeadwayConflicts(in:checkDocument,railway:checkRail,focusing:trainID),gaps.isEmpty else{return nil}
         let report=DiagramAnalysis.runningLineConflicts(in:checkDocument,focusing:trainID)
-        guard report.validPeriod,report.count==0,report.bufferViolations==0,report.uncertain==0 else{return nil}
+        guard ForbidPolicy.permits(document:checkDocument,train:candidate),report.validPeriod,report.count==0,report.bufferViolations==0,report.uncertain==0 else{return nil}
         document.trains[index] = candidate
         return .init(departure: Int(departure / 60), departureSeconds: departure, attempts: output.iterations)
     }

@@ -9,6 +9,9 @@ struct Conflict: Identifiable, Hashable {
     var secondTrain: String
     var gapSeconds: Int64
     var requiredGapSeconds: Int64
+    // Only bound event conflicts can identify both trains unambiguously.
+    var firstTrainID: UUID?
+    var secondTrainID: UUID?
     var gap: Int { Int(gapSeconds / 60) }
     var requiredGap: Int { Int(requiredGapSeconds / 60) }
     /// Station alarm follows the selected station clearance, not a fixed value.
@@ -110,6 +113,10 @@ enum DiagramAnalysis {
         var labels: [String: String] = [:]
         var seenStations = Set<String>()
         for railway in document.railways {
+            let windows=ForbidPolicy.index(on:railway,period:period)
+            if windows==nil {
+                result.append(Conflict(kind:.forbid,location:"\(railway.name)：天窗数据无效，线路未通过核验",firstTrain:"—",secondTrain:"请检查天窗时刻、图周期或未知扩展",gapSeconds:0,requiredGapSeconds:0))
+            }
             for train in document.trains where train.visible {
                 let stops = normalised(train.stops, periodHours: document.options.periodHours)
                 guard stops.count == train.stops.count else { continue }
@@ -132,14 +139,8 @@ enum DiagramAnalysis {
                         labels[key] = "\(from)→\(to)"
                         let departure = stops[first.timetableIndex].departureSeconds, arrival = stops[last.timetableIndex].arrivalSeconds
                         intervalEvents[key, default: []].append((departure, train.number, train.id))
-                        for window in railway.forbids where window.from == from && window.to == to {
-                            guard window.start >= 0, window.end >= 0,
-                                  window.start <= Int.max / 60, window.end <= Int.max / 60 else { continue }
-                            let start = Int64(window.start) * 60, rawEnd = Int64(window.end) * 60
-                            let (wrappedEnd, overflow) = rawEnd.addingReportingOverflow(period)
-                            guard rawEnd >= start || !overflow else { continue }
-                            let end = rawEnd >= start ? rawEnd : wrappedEnd
-                            if departure < end && arrival > start {
+                        for window in windows?.windows(from:first.stationIndex,to:last.stationIndex) ?? [] {
+                            if window.overlaps(departure:departure,arrival:arrival,period:period) {
                                 result.append(Conflict(kind: .forbid, location: "\(window.name)：\(from)→\(to)", firstTrain: train.number, secondTrain: "天窗", gapSeconds: 0, requiredGapSeconds: 0))
                             }
                         }

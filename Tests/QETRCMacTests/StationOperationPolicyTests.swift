@@ -72,4 +72,23 @@ struct StationOperationPolicyTests {
         #expect(StationOperationPolicy.violations(axis:axis,railway:railway,table:midnight)==["乙：禁止超越"])
     }
 
+    @Test func projectedServiceIgnoresUnrelatedLineButNotActualRestriction() throws {
+        var railway=Railway(name:"测试",stations:[.init(name:"甲",kilometer:0),.init(name:"反向站",kilometer:1,direction:2),.init(name:"乙",kilometer:2),.init(name:"丙",kilometer:3)])
+        railway.stations[1].allowsOvertaking=false
+        func stop(_ name:String,_ t:Int64)->TimetableStop {
+            let clock=TrainTimeValue(secondsSinceStart:t)!
+            return .init(station:name,arrivalTime:.init(clock),departureTime:.init(clock))
+        }
+        let train=Train(number:"跨线",category:"K",origin:"外站",destination:"外站2",color:.blue,
+                        stops:[stop("外站",25100),stop("甲",25200),stop("乙",25380),stop("丙",25560),stop("外站2",25700)])
+        let doc=DiagramDocument(title:"测试",railways:[railway],pages:[],trains:[train])
+        let binding=try #require(TrainRailwayBinding.bind(document:doc).trains[train.id])
+        var axis=GreedyEventAxis(period:86400,defaultGap:0)
+        axis.events[2]=[.init(line:1,time:25260,direction:0,position:1,append:true), .init(line:1,time:25500,direction:0,position:2,append:true)]
+        let bases=StationOperationPolicy.stationBases(doc)
+        #expect(StationOperationPolicy.boundEvaluation(axis:axis,railway:railway,train:train,binding:binding,knownStationBases:bases,periodHours:24).messages.isEmpty)
+        railway.stations[2].allowsOvertaking=false
+        #expect(StationOperationPolicy.boundEvaluation(axis:axis,railway:railway,train:train,binding:binding,knownStationBases:bases,periodHours:24).messages==["乙：禁止超越"])
+        #expect(!StationOperationPolicy.boundEvaluation(axis:axis,railway:railway,train:train,binding:nil,knownStationBases:bases,periodHours:24).messages.isEmpty)
+    }
 }

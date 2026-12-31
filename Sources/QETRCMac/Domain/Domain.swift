@@ -43,6 +43,9 @@ struct ForbidWindow: Identifiable, Hashable {
     var to: String
     var start: Int
     var end: Int
+    var sharedLegacy = false
+    var fourClock: FourClockEnvelope? = nil
+    var unknownFourClockPayload: Data? = nil
 }
 
 /// Presentation and directional semantics stored on a whole qETRC forbid set,
@@ -462,9 +465,15 @@ struct DiagramDocument {
 }
 
 enum QETRCFileDecoder {
-    enum DecodeError: LocalizedError {
+    enum DecodeError: LocalizedError, Equatable {
         case emptyDocument
-        var errorDescription: String? { "运行图 JSON 为空或根对象无效。" }
+        case unsupportedForbidSet
+        var errorDescription: String? {
+            switch self {
+            case .emptyDocument:return "运行图 JSON 为空或根对象无效。"
+            case .unsupportedForbidSet:return "天窗扩展版本未知或数据不完整。为避免丢失精确边界，本次拒绝加载；原文件保持不变。"
+            }
+        }
     }
 
     /// Imports the pyETRC/qETRC JSON dialect, including multi-line pages.
@@ -482,7 +491,32 @@ enum QETRCFileDecoder {
         var rawLines: [[String: Any]] = []
         if let line = root["line"] as? [String: Any], !line.isEmpty { rawLines.append(line) }
         rawLines += root["lines"] as? [[String: Any]] ?? []
-        let railways = rawLines.enumerated().map { index, line in decodeRailway(line, fallbackName: index == 0 ? fallbackName : "线路 \(index + 1)") }
+        // Never let a future or damaged native set extension fall back to the
+        // approximate Qt projection and then silently overwrite exact data.
+        for line in rawLines {
+            for key in ["forbid","forbid2"] {
+                guard let payload=line[key] as? [String:Any] else{continue}
+                var nodes=payload["nodes"] as? [[String:Any]] ?? []
+                if let raw=payload["qetrc_mac_legacy_settings"] {
+                    guard let ext=raw as? [String:Any],integer(ext["version"])==1,
+                          let exact=ext["exact_nodes"] as? [[String:Any]],
+                          ext["different"] is Bool,ext["downShow"] is Bool,ext["upShow"] is Bool,
+                          Set(ext.keys).isSubset(of:["version","exact_nodes","different","downShow","upShow","old_reader_unsupported"]) else{throw DecodeError.unsupportedForbidSet}
+                    nodes=exact
+                }
+                for node in nodes where payload["qetrc_mac_legacy_settings"] != nil || node["qetrc_mac_four_clock"] != nil {
+                    guard node["fazhan"] is String,node["daozhan"] is String,
+                          minutes(node["begin"] as? String) != nil,minutes(node["end"] as? String) != nil else{throw DecodeError.unsupportedForbidSet}
+                }
+            }
+        }
+        let rawOptions = (root["options"] as? [String: Any]) ?? (root["config"] as? [String: Any]) ?? [:]
+        let parsedPeriod = integer(rawOptions["period_hours"])
+        let periodHours = rawOptions["period_hours"] == nil ? 24 : parsedPeriod ?? 0
+        let railways = rawLines.enumerated().map { index, line in decodeRailway(line, periodHours:periodHours, fallbackName: index == 0 ? fallbackName : "线路 \(index + 1)") }
+        for railway in railways where railway.forbids.contains(where: { $0.unknownFourClockPayload != nil }) {
+            diagnostics.append(.init(severity: .warning, code: .unsupportedForbidEnvelope, path: "$.line", message: "\(railway.name) 含未知四时刻天窗扩展；保留原数据，禁止按未知边界自动排图。"))
+        }
         let palette: [Color] = [.blue, .red, .green, .orange, .purple, .pink, .teal, .indigo]
         let rawTrains = root["trains"] as? [[String: Any]] ?? []
         let decodedTrains = rawTrains.enumerated().compactMap { index, item -> (sourceIndex: Int, train: Train)? in
@@ -644,9 +678,6 @@ enum QETRCFileDecoder {
             if ui["LineWidth"] == nil || trains[index].lineWidth == 0 { trains[index].lineWidth = style.lineWidth }
             if ui["LineStyle"] == nil { trains[index].lineStyle = ui.isEmpty ? style.lineStyle : 1 }
         }
-        let rawOptions = (root["options"] as? [String: Any]) ?? (root["config"] as? [String: Any]) ?? [:]
-        let parsedPeriod = integer(rawOptions["period_hours"])
-        let periodHours = rawOptions["period_hours"] == nil ? 24 : parsedPeriod ?? 0
         let options = DiagramOptions(maxPassedStations: integer(rawOptions["max_passed_stations"]) ?? 3,
                                      periodHours: periodHours,
                                      preservedPayload: rawOptions,
@@ -692,7 +723,7 @@ enum QETRCFileDecoder {
         return QETRCImportResult(document: document, diagnostics: diagnostics)
     }
 
-    private static func decodeRailway(_ line: [String: Any], fallbackName: String) -> Railway {
+    private static func decodeRailway(_ line: [String: Any], periodHours:Int, fallbackName: String) -> Railway {
         let rawStations = line["stations"] as? [[String: Any]] ?? []
         let stations = rawStations.compactMap { item -> Station? in
             guard let name = item["zhanming"] as? String else { return nil }
@@ -707,15 +738,45 @@ enum QETRCFileDecoder {
         let rawForbids = [("综合维修", line["forbid"] as? [String: Any]), ("综合施工", line["forbid2"] as? [String: Any])]
         let forbidSettings = Dictionary(uniqueKeysWithValues: rawForbids.compactMap { name, payload -> (String, ForbidDisplaySettings)? in
             guard let payload else { return nil }
-            return (name, ForbidDisplaySettings(different: payload["different"] as? Bool ?? true,
-                                                downShow: payload["downShow"] as? Bool ?? false,
-                                                upShow: payload["upShow"] as? Bool ?? false))
+            let ext=payload["qetrc_mac_legacy_settings"] as? [String: Any]
+            let source=integer(ext?["version"])==1 ? (ext ?? payload):payload
+            return (name, ForbidDisplaySettings(different: source["different"] as? Bool ?? true,
+                                                downShow: source["downShow"] as? Bool ?? false,
+                                                upShow: source["upShow"] as? Bool ?? false))
         })
         let forbids = rawForbids.flatMap { name, payload in
-            (payload?["nodes"] as? [[String: Any]] ?? []).compactMap { node -> ForbidWindow? in
+            let ext=payload?["qetrc_mac_legacy_settings"] as? [String:Any]
+            let nodes=integer(ext?["version"])==1 ? (ext?["exact_nodes"] as? [[String:Any]] ?? payload?["nodes"] as? [[String:Any]] ?? []):(payload?["nodes"] as? [[String:Any]] ?? [])
+            return nodes.compactMap { node -> ForbidWindow? in
+                if integer(ext?["version"])==1,node["qetrc_mac_projection_only"] as? Bool == true {return nil}
                 guard let from = node["fazhan"] as? String, let to = node["daozhan"] as? String,
                       let start = minutes(node["begin"] as? String), let end = minutes(node["end"] as? String) else { return nil }
-                return ForbidWindow(name: name, from: from, to: to, start: start, end: end)
+                var window = ForbidWindow(name: name, from: from, to: to, start: start, end: end)
+                window.sharedLegacy=node["qetrc_mac_shared"] as? Bool == true
+                if node["qetrc_mac_four_clock"] == nil,
+                   let a=clockParts(node["begin"] as? String),let b=clockParts(node["end"] as? String),
+                   a.second != 0 || b.second != 0 {
+                    let x=Int64(start*60+a.second),y=Int64(end*60+b.second)
+                    if let period=TrainTimeCalculations.periodSeconds(periodHours),
+                       let exact=FourClockEnvelope.manual(x,y,x,y,period:period),exact.conservativeQt != nil {
+                        window.fourClock=exact
+                        window.sharedLegacy=forbidSettings[name]?.different==false
+                    } else {window.unknownFourClockPayload=Data("null".utf8)}
+                }
+                if let raw = node["qetrc_mac_four_clock"] {
+                    if let ext = raw as? [String: Any], integer(ext["version"]) == 1,
+                       let fs = integer(ext["from_start"]), let fe = integer(ext["from_end"]),
+                       let ts = integer(ext["to_start"]), let te = integer(ext["to_end"]),
+                       let period = integer(ext["period"]),
+                       let envelope = FourClockEnvelope(fromStart: Int64(fs), fromEnd: Int64(fe), toStart: Int64(ts), toEnd: Int64(te), period: Int64(period)),
+                       let fallback = envelope.conservativeQt {
+                        window.fourClock = envelope
+                        window.start = Int(fallback.begin / 60); window.end = Int(fallback.end / 60)
+                    } else {
+                        window.unknownFourClockPayload = try? JSONSerialization.data(withJSONObject: raw, options: [.fragmentsAllowed, .sortedKeys])
+                    }
+                }
+                return window
             }
         }
         let ordinate = (line["ordinate"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -779,8 +840,17 @@ enum QETRCFileEncoder {
         var root = document.preservedPayload
         root["qetrc_version"] = document.version
         root["markdown"] = document.note
-        root["line"] = railwayPayload(document.railways.first)
-        root["lines"] = document.railways.dropFirst().map(railwayPayload)
+        let encodedLines = document.railways.map(railwayPayload)
+        for line in encodedLines {
+            for key in ["forbid","forbid2"] {
+                if let group=line[key] as? [String:Any],let ext=group["qetrc_mac_legacy_settings"] as? [String:Any],
+                   ext["old_reader_unsupported"] as? Bool == true {
+                    throw EncodingError.invalidValue(key,.init(codingPath:[],debugDescription:"天窗无法安全投影至旧格式（可能全天封锁），未保存。"))
+                }
+            }
+        }
+        root["line"] = encodedLines.first ?? railwayPayload(nil)
+        root["lines"] = Array(encodedLines.dropFirst())
         root["trains"] = document.trains.map { trainPayload($0, typeStyles: document.typeStyles, originalStyles: document.typeConfigSource?.styles ?? [:]) }
         QETRCTypeConfigCompatibility.write(rules: document.typeRules, styles: document.typeStyles, source: document.typeConfigSource, into: &root)
         var tagManager = root["tag_manager"] as? [String: Any] ?? [:]
@@ -919,15 +989,81 @@ enum QETRCFileEncoder {
             payload["nodes"] = ruler.intervals.map { ["fazhan": $0.from, "daozhan": $0.to, "interval": $0.runtime, "start": $0.startAllowance, "stop": $0.stopAllowance] }; return payload
         }
         result["ordinate"] = railway.ordinateRulerName ?? NSNull()
-        result["forbid"] = forbidPayload(groupedForbids["综合维修"] ?? [], settings: railway.forbidSettings["综合维修"])
-        result["forbid2"] = forbidPayload(groupedForbids["综合施工"] ?? [], settings: railway.forbidSettings["综合施工"])
+        result["forbid"] = forbidPayload(groupedForbids["综合维修"] ?? [], settings: railway.forbidSettings["综合维修"],railway:railway)
+        result["forbid2"] = forbidPayload(groupedForbids["综合施工"] ?? [], settings: railway.forbidSettings["综合施工"],railway:railway)
         return result
     }
 
-    private static func forbidPayload(_ windows: [ForbidWindow], settings: ForbidDisplaySettings?) -> [String: Any] {
+    private static func forbidPayload(_ windows: [ForbidWindow], settings: ForbidDisplaySettings?,railway:Railway) -> [String: Any] {
         let settings = settings ?? ForbidDisplaySettings()
-        return ["different": settings.different, "downShow": settings.downShow, "upShow": settings.upShow,
-                "nodes": windows.map { ["fazhan": $0.from, "daozhan": $0.to, "begin": clock($0.start), "end": clock($0.end)] }]
+        let nodes=windows.map { window -> [String: Any] in
+                    let fallback = window.fourClock?.conservativeQt
+                    var row: [String: Any] = ["fazhan": window.from, "daozhan": window.to,
+                        "begin": clock(fallback.map { Int($0.begin / 60) } ?? window.start),
+                        "end": clock(fallback.map { Int($0.end / 60) } ?? window.end)]
+                    if window.sharedLegacy {row["qetrc_mac_shared"]=true}
+                    if let e = window.fourClock {
+                        row["qetrc_mac_four_clock"] = ["version": 1, "from_start": e.fromStart, "from_end": e.fromEnd,
+                           "to_start": e.toStart, "to_end": e.toEnd, "period": e.period]
+                    } else if let raw = window.unknownFourClockPayload {
+                        row["qetrc_mac_four_clock"] = try? JSONSerialization.jsonObject(with: raw, options: .fragmentsAllowed)
+                    }
+                    return row
+        }
+        // Old Qt has one node per actual directed leg and overwrites
+        // duplicates. Keep exact original rows in a versioned native sidecar;
+        // the old nodes are a union hull (complement of largest uncovered arc).
+        guard let first=windows.compactMap(\.fourClock).first else {
+            return ["different":settings.different,"downShow":settings.downShow,"upShow":settings.upShow,"nodes":nodes]
+        }
+        let period=Int(first.period/60)
+        let down=RailwayLeg.chain(railway.stations,down:true),up=RailwayLeg.chain(railway.stations,down:false)
+        let actual=Set(down+up)
+        var unsupported=false, projected=[RailwayLeg:[Range<Int>]]()
+        for window in windows {
+            let fallback=window.fourClock?.conservativeQt
+            let start=fallback.map{Int($0.begin/60)} ?? window.start
+            let end=fallback.map{Int($0.end/60)} ?? window.end
+            guard window.unknownFourClockPayload==nil,window.fourClock.map({Int($0.period/60)==period && fallback != nil}) ?? true,
+                  (0..<period).contains(start),(0..<period).contains(end),
+                  let i=TrainRailwayBinding.stationIndex(named:window.from,on:railway),
+                  let j=TrainRailwayBinding.stationIndex(named:window.to,on:railway),i != j else {unsupported=true;continue}
+            if start==end {continue}
+            let low=min(i,j),high=max(i,j)
+            let legs=(i<j ? down:up).filter{min($0.from,$0.to)>=low && max($0.from,$0.to)<=high}
+            guard legs.first?.from==i,legs.last?.to==j else{unsupported=true;continue}
+            let ranges:[Range<Int>]=end>start ? [start..<end]:[start..<period,0..<end]
+            for leg in legs {
+                projected[leg,default:[]].append(contentsOf:ranges)
+                let reverse=RailwayLeg(from:leg.to,to:leg.from)
+                if actual.contains(reverse) && (RulerDepartureAdvice.isSingle(railway,from:leg.from,to:leg.to) || window.sharedLegacy || (window.fourClock==nil && !settings.different)) {
+                    projected[reverse,default:[]].append(contentsOf:ranges)
+                }
+            }
+        }
+        var oldRows=[[String:Any]]()
+        for leg in projected.keys.sorted(by:{($0.from,$0.to)<($1.from,$1.to)}) {
+            let sorted=(projected[leg] ?? []).filter{!$0.isEmpty}.sorted{$0.lowerBound<$1.lowerBound}
+            var merged=[Range<Int>]()
+            for arc in sorted {
+                if let last=merged.last,last.upperBound>=arc.lowerBound {
+                    merged[merged.count-1]=last.lowerBound..<max(last.upperBound,arc.upperBound)
+                } else {merged.append(arc)}
+            }
+            guard let begin=merged.first,let last=merged.last else{continue}
+            var gap=(start:last.upperBound,end:begin.lowerBound+period)
+            for (left,right) in zip(merged,merged.dropFirst()) where right.lowerBound-left.upperBound>gap.end-gap.start {
+                gap=(left.upperBound,right.lowerBound)
+            }
+            guard gap.end>gap.start else {unsupported=true;continue}
+            oldRows.append(["fazhan":railway.stations[leg.from].name,"daozhan":railway.stations[leg.to].name,
+                            "begin":clock(gap.end%period),"end":clock(gap.start%period)])
+        }
+        return ["different":true,"downShow":settings.downShow,"upShow":settings.different ? settings.upShow:settings.downShow,
+                "qetrc_mac_legacy_settings":["version":1,"different":settings.different,"downShow":settings.downShow,"upShow":settings.upShow,"exact_nodes":nodes,
+                   "old_reader_unsupported":unsupported],
+                "nodes":oldRows]
+
     }
 
     private static func trainPayload(_ train: Train, typeStyles: [String: TrainTypeStyle], originalStyles: [String: TrainTypeStyle]) -> [String: Any] {

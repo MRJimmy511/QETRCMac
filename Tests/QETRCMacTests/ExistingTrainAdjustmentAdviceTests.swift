@@ -62,10 +62,15 @@ struct ExistingTrainAdjustmentAdviceTests {
         let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new))
         #expect(Set(plan.adjustments.map(\.train))==Set(["S1","S3"]))
         #expect(plan.adjustments.count==2)
+        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxAffected:0)==nil)
+        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxAffected:1)==nil)
+        #expect(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxAffected:2)?.affectedCount==2)
         #expect(plan.adjustments.allSatisfy{abs($0.waitSeconds)>=70})
         let workspace=DiagramWorkspace(document:doc)
         let revision=workspace.session.revision, saved=workspace.session.savedStateID
-        #expect(workspace.commitRulerPaint(new,documentID:workspace.session.documentID,revision:revision,adjustmentPlan:plan))
+        #expect(!workspace.commitRulerPaint(new,documentID:workspace.session.documentID,revision:revision,adjustmentPlan:plan,maximumAdjustedTrains:1))
+        #expect(workspace.document.trains.count==2 && workspace.session.revision==revision)
+        #expect(workspace.commitRulerPaint(new,documentID:workspace.session.documentID,revision:revision,adjustmentPlan:plan,maximumAdjustedTrains:2))
         #expect(workspace.document.trains.count==3)
         #expect(workspace.document.trains.last?.stops==new.stops)
         for change in plan.adjustments {
@@ -184,4 +189,52 @@ struct ExistingTrainAdjustmentAdviceTests {
         #expect(ExistingTrainAdjustmentAdvice.applying(joint,proposed:fast,to:doc) != nil)
     }
 
+}
+
+@Test func opposingSingleTrackMeetingPropagatesToFollowingService() throws {
+    var rail=Railway(name:"单线会让",stations:["甲","乙","丙"].enumerated().map {
+        Station(name:$0.element,kilometer:Double($0.offset),prevSingle:$0.offset>0)
+    })
+    rail.headwayRules = .init(trackingSeconds:30,stationClearanceSeconds:30)
+    func stop(_ name:String,_ a:Int64,_ d:Int64)->TimetableStop {
+        .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:a)!),departureTime:.init(TrainTimeValue(secondsSinceStart:d)!))
+    }
+    let old=Train(number:"OLD",category:"K",origin:"丙",destination:"甲",color:.blue,
+                  stops:[stop("丙",950,950),stop("乙",1250,1260),stop("甲",1560,1560)])
+    let following=Train(number:"FOLLOW",category:"K",origin:"乙",destination:"甲",color:.blue,
+                   stops:[stop("乙",1340,1340),stop("甲",1640,1640)])
+    let new=Train(number:"NEW",category:"K",origin:"甲",destination:"丙",color:.blue,
+                  stops:[stop("甲",1000,1000),stop("乙",1300,1300),stop("丙",1600,1600)])
+    let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old,following])
+    let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:new,maxWait:100,maxTrials:96))
+    #expect(Set(plan.adjustments.map(\.train))==["OLD","FOLLOW"])
+    let meeting=try #require(plan.adjustments.first(where:{$0.train=="OLD"}))
+    #expect(meeting.adjustedStops[1].arrivalTime.seconds==1250)
+    #expect(meeting.adjustedStops[1].departureTime.seconds==1330)
+    let accepted=try #require(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:doc))
+    #expect(accepted.trains.count==3 && accepted.trains.last?.stops==new.stops)
+    rail.stations[1].allowsMeeting=false
+    var restricted=doc;restricted.railways=[rail]
+    #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:new,to:restricted)==nil)
+}
+
+@Test func wholeShiftPreservesConfirmedOffLinePassageRows() throws {
+    var rail=Railway(name:"表外通过点",stations:[Station(name:"甲",kilometer:0),Station(name:"乙",kilometer:1,prevSingle:false)])
+    rail.headwayRules = .init(trackingSeconds:30,stationClearanceSeconds:30)
+    func stop(_ name:String,_ t:Int64)->TimetableStop {
+        .init(station:name,arrivalTime:.init(TrainTimeValue(secondsSinceStart:t)!),departureTime:.init(TrainTimeValue(secondsSinceStart:t)!))
+    }
+    let old=Train(number:"S1",category:"S",origin:"甲",destination:"乙",color:.blue,
+                  stops:[stop("甲",25080),stop("线路外通过点",25380),stop("乙",25680)])
+    let express=Train(number:"S2",category:"S",origin:"甲",destination:"乙",color:.blue,
+                   stops:[stop("甲",25200),stop("乙",25400)])
+    let following=Train(number:"S3",category:"S",origin:"甲",destination:"乙",color:.blue,
+                     stops:[stop("甲",25542),stop("乙",26142)])
+    let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old,following])
+    let plan=try #require(ExistingTrainAdjustmentAdvice.suggestCombined(document:doc,railway:rail,proposed:express,maxTrials:1,beamWidth:1))
+    let change=try #require(plan.adjustments.first)
+    #expect(change.train==old.number && change.waitSeconds==150)
+    #expect(change.adjustedStops.map(\.station)==old.stops.map(\.station))
+    #expect(change.adjustedStops[1].arrivalTime.seconds==25530 && change.adjustedStops[1].departureTime.seconds==25530)
+    #expect(ExistingTrainAdjustmentAdvice.applying(plan,proposed:express,to:doc) != nil)
 }

@@ -67,7 +67,8 @@ extension DiagramAnalysis {
                     let tracking=first.position & last.position != 0
                     let diagnosticLimit=requested
                     guard difference<diagnosticLimit else{continue}
-                    result.append(Conflict(kind:tracking ? .interval:.station,location:name,firstTrain:a.name,secondTrain:b.name,gapSeconds:difference,requiredGapSeconds:diagnosticLimit))
+                    result.append(Conflict(kind:tracking ? .interval:.station,location:name,firstTrain:a.name,secondTrain:b.name,
+                                           gapSeconds:difference,requiredGapSeconds:diagnosticLimit,firstTrainID:a.id,secondTrainID:b.id))
                 }
             }
         }

@@ -18,6 +18,16 @@ struct GreedyEventAxis {
     var headwayRules: RailwayHeadwayRules? = nil
     var lineTrains: [Int:(id:UUID,name:String)] = [:]
 
+    /// Filter one service from an immutable event-axis snapshot. Event order
+    /// and run identities of every other service are preserved exactly.
+    func excludingTrain(_ id:UUID)->Self {
+        let removed=Set(lineTrains.filter{$0.value.id==id}.keys)
+        guard !removed.isEmpty else{return self}
+        var copy=self
+        copy.events=events.mapValues{$0.filter{!removed.contains($0.line)}}
+        copy.lineTrains=lineTrains.filter{!removed.contains($0.key)}
+        return copy
+    }
     func shifted(_ time: Int64, _ offset: Int64) -> Int64 { let r = (time + offset) % period; return r < 0 ? r + period : r }
     func gap(_ first: Int64, _ last: Int64) -> Int64 { let d = last - first; return d < 0 ? d + period : d }
     func before(_ first: Int64, _ last: Int64) -> Bool {
@@ -109,6 +119,10 @@ struct GreedyEventAxis {
               document.trains.allSatisfy({ $0.stops.allSatisfy { $0.arrivalTime.clock?.isValid(periodHours: document.options.periodHours) == true && $0.departureTime.clock?.isValid(periodHours: document.options.periodHours) == true } }) else { return nil }
         var result = Self(period: period, defaultGap: defaultGap, constraints: constraints,headwayRules:headwayRules)
         let graph = bindings ?? TrainRailwayBinding.bind(document: document), y = InterpolationGeometry.coefficients(on: railway)
+        // A monotone ordinate permits one advancing lower bound per run.
+        // Keep the original lookup for reordered or incomplete geometries.
+        let ordered = y.compactMap{$0}
+        let monotone = ordered.count == y.count && zip(ordered,ordered.dropFirst()).allSatisfy{$0 <= $1}
         var lineID = 0
         func general(_ a: String, _ b: String) -> Bool {
             let a = a.components(separatedBy: "::"), b = b.components(separatedBy: "::")
@@ -121,14 +135,21 @@ struct GreedyEventAxis {
                 lineID += 1
                 result.lineTrains[lineID]=(train.id,train.number)
                 let former = run.direction == 0 ? 1 : 2, latter = run.direction == 0 ? 2 : 1
-                for index in railway.stations.indices where (railway.stations[index].direction ?? 3) != 0 {
+                let forward = run.direction == 0
+                let indices = forward ? Array(railway.stations.indices) : Array(railway.stations.indices.reversed())
+                var cursor = 0
+                for index in indices where (railway.stations[index].direction ?? 3) != 0 {
                     // Qt stationFromYCoeff uses directional lower_bound BEFORE
                     // testing station identity. Equal-y distinct stations can
                     // therefore have a calculated pass at the latter bound.
-                    guard let yi = y[index], let position = run.stops.firstIndex(where: { st in
-                        guard let bound = y[st.stationIndex] else { return false }
-                        return run.direction == 0 ? bound >= yi : bound <= yi
-                    }) else { continue }
+                    guard let yi=y[index] else {continue}
+                    if !monotone {cursor=0}
+                    while cursor<run.stops.count {
+                        if let bound=y[run.stops[cursor].stationIndex], forward ? bound>=yi : bound<=yi {break}
+                        cursor+=1
+                    }
+                    guard cursor<run.stops.count else {continue}
+                    let position=cursor
                     let bound = run.stops[position]
                     if bound.stationIndex == index {
                         let stop = train.stops[bound.timetableIndex]

@@ -82,7 +82,7 @@ struct FittedRulerOverviewView: View {
 
     private func grid(_ dir: FittedRulerOverview.Direction) -> some View {
         VStack(alignment:.leading,spacing:4) {
-            Text(dir.name + " · " + String(dir.columns.count) + " 套标尺").font(.headline).padding(.vertical,5)
+            Text(dir.name + " · 本方向 " + String(dir.columns.count) + " 套标尺").font(.headline).padding(.vertical,5)
             Grid(alignment:.leading,horizontalSpacing:0,verticalSpacing:0) {
                 GridRow {
                     cell("区间",width:260,header:true)
@@ -124,7 +124,8 @@ struct FittedRulerOverviewView: View {
                 }
                 .disabled(overview.directions.isEmpty)
             }
-            Text(overview.showAdditions ? "通通 / 起车 / 停车（秒）；拟合的逐车附加请见完整报告。— 表示缺测，不表示0秒。" : "通通时分，单位秒；各方向分列，— 表示缺测，不表示0秒。")
+            Text("合计 \(overview.rulers.count) 套不同标尺；双向标尺在上下行各显示一次，单向标尺仅在所属方向显示。").font(.caption).foregroundStyle(.secondary)
+            Text(overview.showAdditions ? "通通 / 起车 / 停车（秒）；拟合项显示排图代表值；逐车附加见完整报告。— 表示缺测，不表示0秒。" : "通通时分，单位秒；各方向分列，— 表示缺测，不表示0秒。")
                 .font(.caption).foregroundStyle(.secondary)
             if overview.directions.isEmpty {
                 Text("当前选择没有可查看的标尺。").foregroundStyle(.secondary)
@@ -168,7 +169,15 @@ struct RulerCatalogSheet: View {
     var body: some View {
         let rail = workspace.document.railways.first { $0.id == railwayID } ?? workspace.activeRailway
         let study = workspace.windowState.currentRulerStudy(railwayID:rail.id,documentID:workspace.session.documentID,revision:workspace.session.revision)
-        let fitted = study?.rulers ?? []
+        let fitted = study?.rulers.map { model -> SidebarRuler in
+            var result=model
+            for leg in model.seconds.keys {
+                if let pair=study?.paintAllowances[model.id]?[leg.isDown],let a=pair.start,let b=pair.stop {
+                    result.additions[leg] = .init(start:a,stop:b)
+                }
+            }
+            return result
+        } ?? []
         let stored = SidebarRuler.stored(on:rail)
         VStack(alignment:.leading,spacing:12) {
             Text("查看标尺").font(.title2.bold())
@@ -183,7 +192,7 @@ struct RulerCatalogSheet: View {
                 }.pickerStyle(.segmented).frame(width:340)
                 Toggle("显示起停附加",isOn:$showAdditions)
             }
-            if stored.isEmpty { Text("该线路没有文件标尺，可按需使用智能标尺推定。").foregroundStyle(.secondary).font(.caption) }
+            if stored.isEmpty { Text("无文件标尺；拟合标尺也可直接用于自动排图。").foregroundStyle(.secondary).font(.caption) }
             if fitted.isEmpty { Text("当前线路尚无有效拟合结果；已有文件标尺可直接使用。").foregroundStyle(.secondary).font(.caption) }
             FittedRulerOverviewView(overview:.catalog(railway:rail,fitted:fitted,includeFile:source != 2,includeFitted:source != 1,showAdditions:showAdditions))
             Divider()
@@ -214,6 +223,12 @@ struct RulerCatalogSheet: View {
                         }
                     }
                 }.disabled(stored.isEmpty && fitted.isEmpty)
+                if !fitted.isEmpty {
+                    Button("生成文件标尺") {
+                        if workspace.persistFittedPaintRulers(on:rail) { dismiss() }
+                    }.disabled(!workspace.paintRulerOptions(on:rail).contains{$0.fitted != nil && $0.materialize(on:rail) != nil})
+                    .help("仅将起停附加已知的拟合标尺写入当前文档；缺段不补造，文件仍须手动保存。")
+                }
                 Spacer()
                 Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
             }

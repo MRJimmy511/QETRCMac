@@ -193,3 +193,63 @@ private func smartFixture() -> DiagramDocument {
     #expect(!draft.apply(to: session))
     #expect(!session.isDirty)
 }
+
+@MainActor @Test func rulerMeasuredOffLinePassagesAreIncludedWithoutDwell() throws {
+    var doc = smartFixture()
+    for i in doc.trains.indices {
+        let stamp = TrainTimeValue(secondsSinceStart: 75)!
+        doc.trains[i].stops.insert(.init(station:"线路所",arrivalTime:.init(stamp),departureTime:.init(stamp)),at:1)
+    }
+    let session = DocumentSession(document:doc)
+    let draft = infer(session)
+    #expect(draft.rows.map(\.interval.runtime) == [300,600,300,600])
+    #expect(draft.rows.allSatisfy { $0.observations.count == 4 })
+    // The same safe line-adjacent measurement is allowed in cross-interval mode.
+    let spans = SmartRulerDraft.prepare(session:session, railwayID:doc.railway.id,
+        grades: Dictionary(uniqueKeysWithValues:doc.trains.map { ($0.id,$0.category) }), missingArePasses:true)
+    #expect(spans.rows.map(\.interval.runtime) == [300,600,300,600])
+    #expect(spans.spans.isEmpty)
+    let train = doc.trains[0]
+    let binding = try #require(session.bindingResult.trains[train.id])
+    let run = try #require(binding.runs.first)
+    let a = run.stops[0], b = run.stops[1]
+    let bases: Set<String> = ["甲","乙","丙"]
+    #expect(SmartRulerDraft.measuredAdjacent(train,a,b,binding:binding,knownStationBases:bases,period:24))
+    for mode in ["dwell","unknown","predicted","outside","business","known","ambiguous"] {
+        var bad = train
+        var bound = binding
+        var known = bases
+        switch mode {
+        case "dwell": bad.stops[1].departureTime = .imported("00:01:16")
+        case "unknown": bad.stops[1].arrivalTime = .imported(nil)
+        case "predicted": bad.stops[1].note = "推定"
+        case "outside":
+            bad.stops[1].arrivalTime = .imported("00:20:00")
+            bad.stops[1].departureTime = bad.stops[1].arrivalTime
+        case "business": bad.stops[1].business = true
+        case "known": known.insert("线路所")
+        case "ambiguous": bound.mode = .ambiguous
+        default: break
+        }
+        #expect(!SmartRulerDraft.measuredAdjacent(bad,a,b,binding:bound,knownStationBases:known,period:24))
+    }
+}
+
+@MainActor @Test func speedRulerRecoversMeasuredTechnicalPassageAndRepresentativeAllowance() throws {
+    let rail = Railway(name:"实测", stations:(0...6).map { Station(name:"站\($0)",kilometer:Double($0)*10) })
+    let trains = (0..<6).map { i -> Train in
+        var stops = rail.stations.indices.map { j -> TimetableStop in
+            let t = (1438 + j*4)%1440
+            return .init(station:rail.stations[j].name,arrival:t,departure:t)
+        }
+        stops.insert(.init(station:"线路所",arrival:0,departure:0),at:1)
+        return .init(number:"K\(i)",category:"快速",origin:"",destination:"",color:.blue,stops:stops)
+    }
+    let session = DocumentSession(document:.init(title:"跨天",railways:[rail],pages:[],trains:trains))
+    let study = SpeedRulerStudy.prepare(session:session,railwayID:rail.id,selected:Set(trains.map(\.id)),direction:0,fixedStart:10,fixedStop:15)
+    let ruler = try #require(study.rulers.first)
+    #expect(ruler.seconds.count == 6)
+    #expect(ruler.seconds[.init(from:0,to:1)] == 240)
+    #expect(study.paintAllowances[ruler.id]?[true] == .init(start:10,stop:15))
+    #expect(study.paintAllowances[ruler.id]?[false] == nil)
+}

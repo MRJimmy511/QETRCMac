@@ -71,8 +71,13 @@ struct RulerPaintPlannerTests {
         let old=Train(number:"LOCAL",category:"S",origin:"甲",destination:"丙",color:.blue,stops:[stop("甲",25000),stop("乙",25230),stop("丙",25460)])
         let doc=DiagramDocument(title:"",railways:[rail],pages:[],trains:[old])
         let fixed=RulerPaintPlanner.Request(document:doc,rail:rail,ruler:input.ruler,documentID:input.documentID,revision:input.revision,number:"FAST",category:"S",origin:"甲",destination:"丙",departure:"07:00:00",latestDeparture:"07:00:00",clock:input.clock,rangeMode:false,avoidConflicts:true,searchLimit:0,durations:[:],priority:.originalGraph)
-        let result=RulerPaintPlanner.compute(fixed)
+        guard case .failure=RulerPaintPlanner.compute(fixed) else{Issue.record("legacy waiting exceeded zero budget");return}
+        var allowed=fixed
+        allowed.technicalWaitLimit=3600
+        let result=RulerPaintPlanner.compute(allowed)
         guard case .preview(let p)=result else{Issue.record("legacy waiting should be available: \(result)");return}
+        #expect(p.technicalWaitSeconds>0 && p.technicalWaitSeconds<=3600)
+        #expect(p.newTrainAdjustmentCost>0)
         #expect(p.adjustment==nil && p.departureShift==0)
         #expect(!p.newTrainChanges.isEmpty && p.train.stops[1].hasStop && !p.train.stops[1].business)
         #expect(p.same==0 && p.opposite==0 && p.pending==0)

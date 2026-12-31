@@ -30,20 +30,44 @@ enum RulerDirectScheduler {
     }
     static func generate(railway: Railway, ruler: Ruler, origin: String, destination: String,
                          departure: TrainTimeValue, dwell: [String:Int64], periodHours: Int) throws -> [TimetableStop] {
-        let path = route(railway:railway,origin:origin,destination:destination)
-        guard path.count >= 2 else { throw Failure.route }
+        let resolved = try resolve(railway:railway,ruler:ruler,origin:origin,destination:destination)
+        return try generate(resolved,departure:departure,dwell:dwell,periodHours:periodHours)
+    }
+
+    /// Immutable for one request. No clock or trial dwell is cached.
+    struct ResolvedRoute {
+        let path:[Int]
+        let names:[String]
+        let legs:[RulerInterval]
+        fileprivate init(path:[Int],names:[String],legs:[RulerInterval]) {
+            self.path=path;self.names=names;self.legs=legs
+        }
+    }
+
+    static func resolve(railway:Railway,ruler:Ruler,origin:String,destination:String) throws -> ResolvedRoute {
+        let path=route(railway:railway,origin:origin,destination:destination)
+        guard path.count>=2 else {throw Failure.route}
+        let legs=try zip(path,path.dropFirst()).map { from,to -> RulerInterval in
+            let name=railway.stations[from].name+" → "+railway.stations[to].name
+            guard let node=AlgorithmRulerLookup.node(in:ruler,railway:railway,from:from,to:to) else {throw Failure.missing(name)}
+            guard node.runtime > 0, node.startAllowance >= 0, node.stopAllowance >= 0,
+                  node.runtime <= Int32.max, node.startAllowance <= Int32.max, node.stopAllowance <= Int32.max else {throw Failure.invalid(name)}
+            return node
+        }
+        return ResolvedRoute(path:path,names:path.map{railway.stations[$0].name},legs:legs)
+    }
+
+    static func generate(_ resolved:ResolvedRoute,departure:TrainTimeValue,dwell:[String:Int64],periodHours:Int) throws -> [TimetableStop] {
+        let origin=resolved.names[0],destination=resolved.names[resolved.names.count-1]
         guard let period = TrainTimeCalculations.periodSeconds(periodHours),
               departure.isValid(periodHours:periodHours), let initial = departure.secondsSinceStart else { throw Failure.time }
-        let intermediate = Set(path.dropFirst().dropLast().map { railway.stations[$0].name })
+        let intermediate = Set(resolved.names.dropFirst().dropLast())
         guard dwell.allSatisfy({ intermediate.contains($0.key) && $0.value >= 0 && $0.value < period }) else { throw Failure.dwell }
         var clock = departure
         var elapsed: Int64 = 0
         var result: [TimetableStop] = [.init(station:origin,arrivalTime:.init(clock),departureTime:.init(clock),business:true)]
-        for (from,to) in zip(path,path.dropFirst()) {
-            let a=railway.stations[from].name,b=railway.stations[to].name, name="\(a) → \(b)"
-            guard let node=AlgorithmRulerLookup.node(in:ruler,railway:railway,from:from,to:to) else { throw Failure.missing(name) }
-            guard node.runtime > 0, node.startAllowance >= 0, node.stopAllowance >= 0,
-                  node.runtime <= Int32.max, node.startAllowance <= Int32.max, node.stopAllowance <= Int32.max else { throw Failure.invalid(name) }
+        for (i,node) in resolved.legs.enumerated() {
+            let a=resolved.names[i],b=resolved.names[i+1]
             let stopping = b == destination || (dwell[b] ?? 0) > 0
             let starting = a == origin || (dwell[a] ?? 0) > 0
             let travel = Int64(node.runtime) + (starting ? Int64(node.startAllowance) : 0) + (stopping ? Int64(node.stopAllowance) : 0)

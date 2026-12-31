@@ -49,20 +49,21 @@ struct DiagramCGPainter {
         // and plot bounds as train geometry.
         for region in r.forbidRegions() where region.frame.intersects(clip) {
             context.saveGState();context.clip(to:region.frame)
-            context.setLineDash(phase:0,lengths:[]);context.setLineWidth(1)
-            let ink=CGColor(srgbRed:85/255,green:85/255,blue:region.construction ? 1 : 85/255,alpha:200/255)
+            if let polygon=region.polygon {context.beginPath();context.addLines(between:polygon);context.closePath();context.clip()}
+            context.setLineDash(phase:0,lengths:[]);context.setLineWidth(DiagramForbidRegion.hatchStrokeWidth)
+            let ink=CGColor(srgbRed:85/255,green:85/255,blue:region.construction ? 1 : 85/255,alpha:DiagramForbidRegion.hatchOpacity)
             context.setStrokeColor(ink)
-            // Qt's built-in diagonal masks repeat every eight device-independent
-            // pixels. Bound iteration by the already validated scene extent.
-            let rect=region.frame,step:CGFloat=8
+            // Sparse, thin, low-opacity background hatching is intentionally
+            // quieter than train strokes and all labels, drawn below.
+            let rect=region.frame,step=DiagramForbidRegion.hatchSpacing
             let first=floor((rect.minX-rect.maxY)/step)*step
             let last=ceil((rect.maxX+rect.maxY)/step)*step
             for index in 0...max(0,Int((last-first)/step)) {
                 let x=first+CGFloat(index)*step
-                if region.hatch != .backward { line(.init(x:x,y:rect.maxY),.init(x:x+rect.height,y:rect.minY),1,ink) }
-                if region.hatch != .forward { line(.init(x:x,y:rect.minY),.init(x:x+rect.height,y:rect.maxY),1,ink) }
+                if region.hatch != .backward { line(.init(x:x,y:rect.maxY),.init(x:x+rect.height,y:rect.minY),DiagramForbidRegion.hatchStrokeWidth,ink) }
+                if region.hatch != .forward { line(.init(x:x,y:rect.minY),.init(x:x+rect.height,y:rect.maxY),DiagramForbidRegion.hatchStrokeWidth,ink) }
             }
-            if region.construction { context.setFillColor(CGColor(srgbRed:170/255,green:170/255,blue:170/255,alpha:80/255));context.fill(rect) }
+            if region.construction { context.setFillColor(CGColor(srgbRed:170/255,green:170/255,blue:170/255,alpha:DiagramForbidRegion.constructionTintOpacity));context.fill(rect) }
             context.restoreGState()
         }
         let annotation=r.annotations(in:scene)

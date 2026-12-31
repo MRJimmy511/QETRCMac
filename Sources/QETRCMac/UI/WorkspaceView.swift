@@ -42,6 +42,7 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                              onHeadwayRules: workspace.setRailwayHeadwayRules)
             }
             .sheet(isPresented: $workspace.isRailwayEditorPresented) { RailwayEditorView(workspace: workspace) }
+            .sheet(isPresented: $windowState.isForbidEditorPresented) { ForbidEditorView(workspace:workspace) }
             .sheet(isPresented: $workspace.isPageEditorPresented) { PageEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isRoutingEditorPresented) { RoutingEditorView(workspace: workspace) }
             .sheet(isPresented: $workspace.isRouteFinderPresented) { RouteFinderView(workspace: workspace) }
@@ -89,15 +90,28 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
     private var navigationList: some View {
         List(selection: $workspace.selectedTrainIDs) {
             Section("运行图") {
-                Label(workspace.document.railway.name, systemImage: "point.topleft.down.curvedto.point.bottomright.up")
-                Label("\(workspace.document.railway.stations.count) 个车站", systemImage: "building.2")
+                ForEach(workspace.pageRailways) { railway in
+                    Button {workspace.selectNavigationRailway(railway.id)} label: {
+                        Label(railway.name,systemImage:workspace.activeRailway.id==railway.id ? "checkmark.circle.fill" : "point.topleft.down.curvedto.point.bottomright.up")
+                            .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("线路：\(railway.name)")
+                    .accessibilityAddTraits(workspace.activeRailway.id==railway.id ? .isSelected:[])
+                }
+                if workspace.pageRailways.isEmpty {Text("本页未设置有效线路").foregroundStyle(.secondary)}
+                Label("\(workspace.activeRailway.stations.count) 个车站", systemImage: "building.2")
                 Label("\(workspace.document.trains.count) 列车", systemImage: "train.side.front.car")
             }
             Section("页面") {
                 ForEach(workspace.document.pages) { page in
-                    Label(page.name, systemImage: page.id == workspace.selectedPageID ? "rectangle.inset.filled" : "rectangle")
-                        .contentShape(Rectangle())
-                        .onTapGesture { workspace.selectedPageID = page.id }
+                    Button {workspace.selectNavigationPage(page.id)} label: {
+                        Label(page.name,systemImage:page.id==workspace.activePage.id ? "rectangle.inset.filled" : "rectangle")
+                            .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("页面：\(page.name)")
+                    .accessibilityAddTraits(page.id==workspace.activePage.id ? .isSelected:[])
                 }
             }
             Section("列车", isExpanded: $trainsExpanded) {
@@ -159,22 +173,23 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
     }
 
     private var workspaceToolbar: some View {
-        HStack(spacing: 16) {
-            Picker("运行图页面", selection: $workspace.selectedPageID) {
-                ForEach(workspace.document.pages) { Text($0.name).tag(Optional($0.id)) }
-            }
-            .labelsHidden().frame(maxWidth: 180)
-            Picker("当前线路", selection: $workspace.selectedRailwayName) {
-                ForEach(workspace.pageRailways) { railway in
-                    Text(railway.name).tag(Optional(railway.name))
-                }
-            }
-            .labelsHidden().frame(maxWidth: 180)
-            Divider().frame(height: 20)
-            Toggle(isOn: Binding(get: { workspace.document.trains.allSatisfy(\.visible) }, set: { value in
-                workspace.setAllTrainVisibility(value)
-            })) { Label("列车运行线", systemImage: "point.3.connected.trianglepath.dotted") }
-            Spacer()
+        HStack(spacing:12) {
+            globalRunningLinesToggle
+            Spacer(minLength:8)
+            viewportControls
+        }
+        .padding(.horizontal,16).padding(.vertical,8).background(.bar)
+    }
+
+    private var globalRunningLinesToggle:some View {
+        Toggle(isOn:Binding(get:{workspace.document.trains.allSatisfy(\.visible)},set:{workspace.setAllTrainVisibility($0)})) {
+            Label("列车运行线",systemImage:"point.3.connected.trianglepath.dotted")
+        }
+        .fixedSize()
+        .accessibilityLabel("全局列车运行线显示")
+    }
+
+    private var viewportControls:some View {
             ViewThatFits(in:.horizontal) {
                 HStack(spacing:8) {
                     scaleControl("X",value:Binding(get:{workspace.windowState.axisScaleX},set:{workspace.windowState.viewportRequest = .init(action:.setScale(.horizontal,$0))}),range:0.1...8)
@@ -198,9 +213,6 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
                 }.fixedSize().layoutPriority(1)
             }
 
-        }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(.bar)
     }
 
     private func scaleControl(_ title:String,value:Binding<CGFloat>,range:ClosedRange<CGFloat>) -> some View {
@@ -222,22 +234,21 @@ DiagramCanvas(railways: workspace.pageRailways, trains: workspace.canvasTrains, 
             Button("重置车站轴") {workspace.windowState.viewportRequest = .init(action:.resetY)}
             Divider()
             Toggle("折叠辅助表格",isOn:Binding(get:{workspace.windowState.sideTablesCollapsed},set:{workspace.windowState.sideTablesCollapsed=$0}))
-            Text("⌘滚轮：时间轴 · ⌥滚轮：车站轴")
         }
         .fixedSize()
     }
 
     private var statusBar: some View {
-        HStack {
-            Text(workspace.status).lineLimit(1).truncationMode(.middle)
-            Spacer()
-            RunningLineBadge(workspace: workspace, monitor: lineCheck)
+        HStack(spacing:8) {
+            Text(workspace.status).lineLimit(1).truncationMode(.middle).help(workspace.status)
+            Spacer(minLength:4)
+            RunningLineBadge(workspace:workspace,monitor:lineCheck)
             Text("\(workspace.document.trains.filter(\.visible).count) / \(workspace.document.trains.count) 列车")
             Text("·")
-            Text("\(workspace.document.railway.stations.count) 车站")
+            Text("\(workspace.activeRailway.stations.count) 车站")
         }
         .font(.caption).foregroundStyle(.secondary)
-        .padding(.horizontal, 12).padding(.vertical, 6).background(.bar)
+        .padding(.horizontal,12).padding(.vertical,6).background(.bar)
     }
 }
 
@@ -626,20 +637,22 @@ private struct TrainInspectorActions: View {
             }
             Section("运行图工具") {
                 VStack(alignment: .leading, spacing: 10) {
-                    if workspace.activeRailway.rulers.isEmpty {
+                    let paintOptions=workspace.paintRulerOptions(on:workspace.activeRailway)
+                    let usable=paintOptions.filter{$0.materialize(on:workspace.activeRailway) != nil}
+                    if usable.isEmpty {
                         Button { workspace.greedyPlanSelectedTrain() } label: { actionLabel("贪心排图") }
                             .accessibilityLabel("贪心排图")
                             .disabled(true)
-                        unavailable("贪心排图需要当前线路具有标尺。")
+                        unavailable("贪心排图需要有效标尺；拟合附加未知时可在自动排图中输入。")
                     } else {
                         Menu {
-                            ForEach(workspace.activeRailway.rulers) { ruler in
-                                Button(ruler.name) { workspace.greedyPlanSelectedTrain(using: ruler) }
+                            ForEach(usable) { option in
+                                Button(option.label) { if let ruler=option.materialize(on:workspace.activeRailway) {workspace.greedyPlanSelectedTrain(using:ruler)} }
                             }
                         } label: { actionLabel("贪心排图") }
                         Menu {
-                            ForEach(workspace.activeRailway.rulers) { ruler in
-                                Button(ruler.name) { workspace.applyRuler(ruler, to: train.id) }
+                            ForEach(usable) { option in
+                                Button(option.label) { if let ruler=option.materialize(on:workspace.activeRailway) {workspace.applyRuler(ruler,to:train.id)} }
                             }
                         } label: { actionLabel("按标尺生成") }
                     }
@@ -1542,26 +1555,7 @@ private struct RailwayEditorView: View {
                         .disabled(workspace.document.trains.isEmpty)
                     Button { showingSpeedRuler = true } label: { Label("按速度生成标尺", systemImage: "speedometer") }
                 }
-                Section("天窗") {
-                    ForEach(["综合维修", "综合施工"], id: \.self) { name in
-                        let settings = workspace.activeRailway.forbidSettings[name] ?? ForbidDisplaySettings()
-                        DisclosureGroup(name) {
-                            Toggle("上下行分别设置", isOn: Binding(get: { settings.different }, set: { workspace.updateForbidDisplaySettings(named: name, different: $0) }))
-                            Toggle("显示下行天窗", isOn: Binding(get: { settings.downShow }, set: { workspace.updateForbidDisplaySettings(named: name, downShow: $0) }))
-                            Toggle("显示上行天窗", isOn: Binding(get: { settings.upShow }, set: { workspace.updateForbidDisplaySettings(named: name, upShow: $0) }))
-                                .disabled(!settings.different)
-                        }
-                    }
-                    if workspace.activeRailway.forbids.isEmpty { Text("当前线路未设置天窗").foregroundStyle(.secondary) }
-                    ForEach(workspace.document.railways[workspace.activeRailwayIndex].forbids.indices, id: \.self) { index in
-                        ForbidEditor(forbid: workspace.document.railways[workspace.activeRailwayIndex].forbids[index]) {
-                            workspace.updateForbid(at: index, to: $0)
-                        } onRemove: {
-                            workspace.removeForbid(at: index)
-                        }
-                    }
-                    Button { workspace.addForbid() } label: { Label("添加天窗", systemImage: "plus") }
-                }
+
             }
             .navigationTitle("线路编辑")
             .toolbar {
@@ -1703,26 +1697,135 @@ private struct RulerDetailEditor: View {
     }
 }
 
+/// The dedicated menu entry edits only the active page's chosen railway.
+/// All existing window settings, manual creation and train-line selection
+/// stay together; the main line editor no longer duplicates this content.
+private struct ForbidEditorView:View {
+    let workspace:DiagramWorkspace
+    @Environment(\.dismiss) private var dismiss
+    @State private var showingForbidGap=false
+
+    var body:some View {
+        NavigationStack {
+            List {
+                Section("当前线路") {Text(workspace.activeRailway.name)}
+                Section("天窗") {
+                    ForEach(["综合维修", "综合施工"], id: \.self) { name in
+                        let settings = workspace.activeRailway.forbidSettings[name] ?? ForbidDisplaySettings()
+                        DisclosureGroup(name) {
+                            Toggle("旧版天窗上下行分别设置（关闭则双向共用）", isOn: Binding(get: { settings.different }, set: { workspace.updateForbidDisplaySettings(named: name, different: $0) }))
+                            Toggle("显示下行天窗", isOn: Binding(get: { settings.downShow }, set: { workspace.updateForbidDisplaySettings(named: name, downShow: $0) }))
+                            Toggle("显示上行天窗", isOn: Binding(get: { settings.upShow }, set: { workspace.updateForbidDisplaySettings(named: name, upShow: $0) }))
+                                .disabled(!settings.different && !workspace.activeRailway.forbids.contains(where:{$0.name==name && $0.fourClock != nil}))
+                        }
+                    }
+                    if workspace.activeRailway.forbids.isEmpty { Text("当前线路未设置天窗").foregroundStyle(.secondary) }
+                    if workspace.activeRailway.forbids.contains(where:{$0.fourClock != nil || $0.unknownFourClockPayload != nil}) {
+                        Text("四时刻为新版Mac扩展；旧版仅能读取保守矩形，部分整周期配置不兼容。请勿用旧版排图。").font(.caption).foregroundStyle(.orange)
+                    }
+                    ForEach(workspace.document.railways[workspace.activeRailwayIndex].forbids.indices, id: \.self) { index in
+                        ForbidEditor(forbid: workspace.document.railways[workspace.activeRailwayIndex].forbids[index],railway:workspace.activeRailway,periodHours:workspace.document.options.periodHours) {
+                            workspace.updateForbid(at: index, to: $0)
+                        } onRemove: {
+                            workspace.removeForbid(at: index)
+                        }
+                    }
+                    Button { workspace.addForbid() } label: { Label("手动输入天窗", systemImage: "plus") }
+                    Button { showingForbidGap=true } label: { Label("按两条运行线设置天窗…",systemImage:"line.diagonal") }
+                        .disabled(workspace.document.trains.isEmpty)
+                }
+            }
+            .navigationTitle("天窗编辑")
+            .toolbar {
+                ToolbarItem(placement:.confirmationAction){Button("完成"){dismiss()}}
+            }
+            .sheet(isPresented:$showingForbidGap){ForbidGapView(workspace:workspace)}
+        }.frame(minWidth:620,minHeight:480)
+    }
+}
+
 private struct ForbidEditor: View {
     let forbid: ForbidWindow
-    let onUpdate: (ForbidWindow) -> Void
-    let onRemove: () -> Void
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack { TextField("类别", text: binding(\.name)); Button(role: .destructive, action: onRemove) { Image(systemName: "minus.circle") }.buttonStyle(.borderless) }
-            HStack { TextField("发站", text: binding(\.from)); TextField("到站", text: binding(\.to)) }
-            HStack { TextField("开始", text: time(\.start)); TextField("结束", text: time(\.end)) }
-        }
+    let railway: Railway
+    let periodHours:Int
+    let onUpdate:(ForbidWindow)->Void
+    let onRemove:()->Void
+    @State private var fs=""
+    @State private var fe=""
+    @State private var ts=""
+    @State private var te=""
+    @State private var message=""
+    @State private var rulerID:UUID?
+    @State private var terminalCycle:Int64?
+    private var period:Int64 {TrainTimeCalculations.periodSeconds(periodHours) ?? 86400}
+    private func display(_ seconds:Int64)->String {TrainTimeCalculations.display(FourClockEnvelope.modulo(seconds,period))}
+    private func parse(_ text:String)->Int64? {
+        let parts=text.split(separator:":",omittingEmptySubsequences:false)
+        guard (2...3).contains(parts.count),let hour=Int64(parts[0]),let minute=Int64(parts[1]),
+              hour>=0,hour<Int64(periodHours),(0..<60).contains(minute) else{return nil}
+        let sec=parts.count==3 ? Int64(parts[2]):0
+        guard let sec,(0..<60).contains(sec) else{return nil}
+        return hour*3600+minute*60+sec
     }
-    private func binding(_ keyPath: WritableKeyPath<ForbidWindow, String>) -> Binding<String> {
-        Binding(get: { forbid[keyPath: keyPath] }, set: { value in
-            var updated = forbid; updated[keyPath: keyPath] = value; onUpdate(updated)
-        })
+    private func reload() {
+        fs=display(forbid.fourClock?.fromStart ?? Int64(forbid.start)*60)
+        fe=display(forbid.fourClock?.fromEnd ?? Int64(forbid.end)*60)
+        if let e=forbid.fourClock,!e.rectangular {ts=display(e.toStart);te=display(e.toEnd);terminalCycle=FourClockEnvelope.floorDiv(e.toStart,e.period)}
+        else {ts="";te="";terminalCycle=nil}
+        if !railway.rulers.contains(where:{$0.id==rulerID}) {rulerID=railway.rulers.first?.id}
+        message=""
     }
-    private func time(_ keyPath: WritableKeyPath<ForbidWindow, Int>) -> Binding<String> {
-        Binding(get: { String(format: "%02d:%02d", forbid[keyPath: keyPath] / 60, forbid[keyPath: keyPath] % 60) }, set: { value in
-            if let minutes = QETRCFileDecoder.minutes(value) { var updated = forbid; updated[keyPath: keyPath] = minutes; onUpdate(updated) }
-        })
+    private func edit(_ keyPath:WritableKeyPath<ForbidWindow,String>)->Binding<String> {
+        Binding(get:{forbid[keyPath:keyPath]},set:{var updated=forbid;updated[keyPath:keyPath]=$0;onUpdate(updated)})
+    }
+    private func envelope()->FourClockEnvelope? {
+        guard let a=parse(fs),let b=parse(fe),let c=parse(ts.isEmpty ? fs:ts),let d=parse(te.isEmpty ? fe:te) else{return nil}
+        return FourClockEnvelope.manual(a,b,c,d,period:period,toStartCycle:ts.isEmpty ? nil:terminalCycle)
+    }
+    private func apply() {
+        guard TrainTimeCalculations.periodSeconds(periodHours) != nil,let e=envelope(),!e.empty,let fallback=e.conservativeQt else{message="时刻不合法、边界不清或旧格式无法安全保存。";return}
+        guard let from=TrainRailwayBinding.stationIndex(named:forbid.from,on:railway),let to=TrainRailwayBinding.stationIndex(named:forbid.to,on:railway),from != to,
+              e.rectangular || RailwayLeg.chain(railway.stations,down:from<to).contains(RailwayLeg(from:from,to:to)) else{message="斜天窗只能设置在实际相邻区间";return}
+        var updated=forbid
+        if forbid.fourClock == e || (forbid.fourClock == nil && e.rectangular && e.fromStart == Int64(forbid.start)*60 && e.fromEnd % period == Int64(forbid.end)*60) {return}
+        updated.sharedLegacy = forbid.sharedLegacy || (forbid.fourClock == nil && railway.forbidSettings[forbid.name]?.different == false)
+        updated.fourClock=e;updated.start=Int(fallback.begin/60);updated.end=Int(fallback.end/60)
+        onUpdate(updated);message="已更新时刻（尚未保存）"
+    }
+    private func infer() {
+        guard let a=parse(fs),let b=parse(fe),let r=railway.rulers.first(where:{$0.id==rulerID}) else{message="请先选择标尺并输入起端时刻";return}
+        let matched=r.intervals.filter{$0.from==forbid.from && $0.to==forbid.to}
+        let rows=matched.isEmpty && !r.different ? r.intervals.filter{$0.from==forbid.to && $0.to==forbid.from}:matched
+        guard rows.count==1,let row=rows.first,row.runtime>0,Int64(row.runtime)<period else{message="没有唯一有效的通通标尺";return}
+        ts=display(a+Int64(row.runtime));te=display(b+Int64(row.runtime));terminalCycle=FourClockEnvelope.floorDiv(a+Int64(row.runtime),period);message="已按通通时分推定，可继续编辑"
+    }
+    var body:some View {
+        VStack(alignment:.leading) {
+            HStack {Picker("类别",selection:edit(\.name)){Text("综合维修").tag("综合维修");Text("综合施工").tag("综合施工")}.disabled(forbid.unknownFourClockPayload != nil);Button(role:.destructive,action:onRemove){Image(systemName:"minus.circle")}.buttonStyle(.borderless)}
+            HStack {
+                TextField("发站",text:edit(\.from));TextField("到站",text:edit(\.to))
+                if let i=TrainRailwayBinding.stationIndex(named:forbid.from,on:railway),let j=TrainRailwayBinding.stationIndex(named:forbid.to,on:railway),i != j {
+                    let shared=forbid.sharedLegacy || RulerDepartureAdvice.isSingle(railway,from:i,to:j) || (forbid.fourClock==nil && railway.forbidSettings[forbid.name]?.different==false)
+                    Text(shared ? "双向":(i<j ? "下行":"上行")).foregroundStyle(.secondary)
+                    Button("反向"){var updated=forbid;updated.from=forbid.to;updated.to=forbid.from;updated.fourClock=forbid.fourClock?.reversed();onUpdate(updated)}.disabled(shared)
+                }
+            }.disabled(forbid.unknownFourClockPayload != nil)
+            if forbid.unknownFourClockPayload != nil {Text("未知四时刻格式，数据已保留；无法编辑。").foregroundStyle(.orange)}
+            else {
+                HStack {Text("起端");TextField("开始",text:$fs);TextField("结束",text:$fe)}
+                HStack {Text("终端");TextField(fs,text:$ts);TextField(fe,text:$te)}
+                HStack {
+                    Button("同步终端"){ts="";te="";terminalCycle=nil}
+                    Picker("终端跨期",selection:$terminalCycle) {
+                        Text("自动").tag(Int64?.none);Text("上周期").tag(Optional(Int64(-1)));Text("同周期").tag(Optional(Int64(0)));Text("下周期").tag(Optional(Int64(1)))
+                    }.disabled(ts.isEmpty)
+                    Picker("标尺",selection:$rulerID){Text("请选择").tag(UUID?.none);ForEach(railway.rulers){Text($0.name).tag(Optional($0.id))}}
+                    Button("按标尺推定",action:infer)
+                    Button("应用时刻",action:apply)
+                }
+                if !message.isEmpty {Text(message).font(.caption).foregroundStyle(.secondary)}
+            }
+        }.onAppear(perform:reload).onChange(of:forbid){reload()}
     }
 }
 

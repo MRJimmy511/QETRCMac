@@ -298,3 +298,50 @@ import os
     #expect(try Data(contentsOf: directory.appendingPathComponent("projection.trc")) == trc)
     #expect(workspace.session.revision == revision && !workspace.isDirty)
 }
+
+
+@Test @MainActor func sidebarNavigationSwitchesPagesAndActualLinesWithoutEditingDocument() throws {
+    var document=windowFixture()
+    let original=document.railways[0],other=document.railways[1]
+    let third=Railway(name:"第三线路",stations:[])
+    document.railways.append(third)
+    document.pages[0].railwayNames=[original.name,other.name]
+    document.pages[1].railwayNames=[other.name,third.name]
+    document.pages.append(.init(name:"第三页面",railwayNames:[third.name]))
+    document.pages.append(.init(name:"无效页面",railwayNames:["未绑定线路"]))
+    let workspace=DiagramWorkspace(document:document)
+    let revision=workspace.session.revision,bytes=try QETRCFileEncoder.encode(workspace.document)
+    workspace.selectNavigationRailway(other.id)
+    #expect(workspace.activeRailway.id==other.id)
+    workspace.selectNavigationRailway(third.id)
+    #expect(workspace.activeRailway.id==other.id)
+    workspace.selectNavigationPage(document.pages[1].id)
+    #expect(workspace.activeRailway.id==other.id && workspace.activePage.id==document.pages[1].id)
+    workspace.selectNavigationRailway(third.id)
+    #expect(workspace.activeRailway.id==third.id)
+    workspace.selectNavigationPage(document.pages[0].id)
+    #expect(workspace.selectedRailwayName==original.name && workspace.activeRailway.id==original.id)
+    workspace.selectNavigationPage(document.pages[2].id)
+    #expect(workspace.selectedRailwayName==third.name && workspace.activeRailway.id==third.id)
+    workspace.selectNavigationPage(document.pages[3].id)
+    #expect(workspace.pageRailways.isEmpty && workspace.selectedRailwayName==nil)
+    workspace.selectNavigationPage(UUID())
+    #expect(workspace.activePage.id==document.pages[3].id)
+    #expect(workspace.session.revision==revision && !workspace.isDirty)
+    #expect(try QETRCFileEncoder.encode(workspace.document)==bytes)
+}
+
+
+@Test @MainActor func dedicatedForbidEditorMenuStateIsWindowLocal() throws {
+    let document=windowFixture()
+    let first=DiagramWorkspace(document:document),second=DiagramWorkspace(document:document)
+    first.selectNavigationPage(document.pages[1].id)
+    let revision=first.session.revision,bytes=try QETRCFileEncoder.encode(first.document)
+    first.windowState.isForbidEditorPresented=true
+    #expect(first.activeRailway.name=="第二线路")
+    #expect(first.windowState.isForbidEditorPresented && !second.windowState.isForbidEditorPresented)
+    #expect(!first.isRailwayEditorPresented)
+    first.windowState.isForbidEditorPresented=false
+    #expect(first.session.revision==revision && !first.isDirty)
+    #expect(try QETRCFileEncoder.encode(first.document)==bytes)
+}

@@ -53,6 +53,7 @@ final class WindowState {
     var isInspectorVisible: Bool = true
     var isAnalysisPresented: Bool = false
     var isRailwayEditorPresented: Bool = false
+    var isForbidEditorPresented: Bool = false
     var isPageEditorPresented: Bool = false
     var isRoutingEditorPresented: Bool = false
     var isRouteFinderPresented: Bool = false

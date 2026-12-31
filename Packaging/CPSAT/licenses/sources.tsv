@@ -1,0 +1,21 @@
+ortools-LICENSE.txt	verified official v9.15 arm64 SDK share/doc/ortools/LICENSE
+abseil-LICENSE.txt	https://api.github.com/repos/abseil/abseil-cpp/contents/LICENSE?ref=20250814.1
+protobuf-LICENSE.txt	https://raw.githubusercontent.com/protocolbuffers/protobuf/v33.1/LICENSE
+protobuf-utf8_range-LICENSE.txt	https://raw.githubusercontent.com/protocolbuffers/protobuf/v33.1/third_party/utf8_range/LICENSE
+re2-LICENSE.txt	https://raw.githubusercontent.com/google/re2/2025-08-12/LICENSE
+zlib-LICENSE.txt	https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE
+bzip2-LICENSE.txt	https://gitlab.com/bzip2/bzip2/-/raw/master/COPYING
+highs-LICENSE.txt	https://raw.githubusercontent.com/ERGO-Code/HiGHS/v1.12.0/LICENSE.txt
+scip-LICENSE.txt	https://raw.githubusercontent.com/scipopt/scip/v10.0.0/LICENSE
+soplex-LICENSE.txt	https://raw.githubusercontent.com/scipopt/soplex/v8.0.0/LICENSE
+coinutils-LICENSE.txt	https://api.github.com/repos/Mizux/CoinUtils/contents/LICENSE?ref=cmake%2F2.11.12
+osi-LICENSE.txt	https://raw.githubusercontent.com/Mizux/Osi/cmake/0.108.11/LICENSE
+clp-LICENSE.txt	https://raw.githubusercontent.com/Mizux/Clp/cmake/1.17.10/LICENSE
+cgl-LICENSE.txt	https://api.github.com/repos/Mizux/Cgl/contents/LICENSE?ref=cmake%2F0.60.9
+cbc-LICENSE.txt	https://raw.githubusercontent.com/Mizux/Cbc/cmake/2.10.12/LICENSE
+eigen-COPYING.MPL2.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.MPL2
+eigen-COPYING.BSD.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.BSD
+eigen-COPYING.MINPACK.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.MINPACK
+eigen-COPYING.README.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.README
+eigen-COPYING.LGPL.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.LGPL
+eigen-COPYING.GPL.txt	https://gitlab.com/libeigen/eigen/-/raw/3.4.0/COPYING.GPL
