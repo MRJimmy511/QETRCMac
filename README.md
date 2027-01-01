@@ -8,9 +8,9 @@ qETRC 的 macOS 原生版本，使用 Swift 和 SwiftUI 开发，用于铁路运
 
 ## 下载与安装
 
-**当前公开下载为 1.3.0，main 源码为 1.3.1。** 新增列车可用 CP-SAT 联合排图，分别设置既有车调整数量和技术停车时长上限。两项均为零时可查看标尺线冲突预览。求解支持限时、提前结束和取消。结果不保证全局最优，不能作为实际行车许可。
+**当前正式版本为 1.3.1。** 新增列车可用 CP-SAT 联合排图，分别设置既有车调整数量和技术停车时长上限。两项均为零时可查看标尺线冲突预览。求解支持限时、提前结束和取消。结果不保证全局最优，不能作为实际行车许可。
 
-[下载 1.3.0 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.3.0/qETRC-macOS-1.3.0.dmg) · [1.3.0 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.3.0)
+[下载 1.3.1 安装包](https://github.com/MRJimmy511/QETRCMac/releases/download/1.3.1/qETRC-macOS-1.3.1.dmg) · [1.3.1 发布说明](https://github.com/MRJimmy511/QETRCMac/releases/tag/1.3.1)
 
 打开 DMG，将 qETRC 拖入“应用程序”。支持 macOS 14 及以上，安装包包含 Apple Silicon 和 Intel 两种架构。当前安装包尚未经过 Apple 公证；如被系统拦截，请按系统“隐私与安全性”提示处理。
 
